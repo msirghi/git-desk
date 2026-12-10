@@ -600,6 +600,13 @@ export const RU: Record<string, string> = {
   Markdown: 'Markdown',
   Added: 'Добавлен',
   Changed: 'Изменён',
+  'Open the pull request that brought this line in': 'Открыть pull request, который принёс эту строку',
+  'Review threads nobody resolved yet': 'Обсуждения в ревью, которые ещё не закрыты',
+  Comments: 'Комментарии',
+  'Versions and changelog on npm': 'Версии и changelog на npm',
+  major: 'мажорное',
+  added: 'добавлен',
+  removed: 'удалён',
 }
 
 const n = (k: number, one: string, few: string, many: string) => {
@@ -725,6 +732,16 @@ export const RU_PATTERNS: Pattern[] = [
       `${b} ушла вперёд на ${c} ${n(+c, 'коммит', 'коммита', 'коммитов')} с момента ответвления, в ${f} ${n(+f, 'файле', 'файлах', 'файлах')}.`,
   ],
   [/^(.+) hasn't moved since you left it\.$/, (b) => `${b} не изменилась с момента ответвления.`],
+  [/^(\d+) unresolved$/, (c) => `не закрыто: ${c}`],
+  [
+    /^(Dependencies|Packages in the lock file): (.+?)( \(at least: the diff is cut\))?$/,
+    (what, list, cut) =>
+      `${what === 'Dependencies' ? 'Зависимости' : 'Пакеты в lock-файле'}: ${list
+        .replace(/(\d+) updated/, 'обновлено $1')
+        .replace(/(\d+) added/, 'добавлено $1')
+        .replace(/(\d+) removed/, 'удалено $1')
+        .replace(/(\d+) major/, 'мажорных $1')}${cut ? ' (как минимум: дифф обрезан)' : ''}`,
+  ],
 ]
 
 /** Only in toasts: these could match a commit message elsewhere. */
@@ -763,6 +780,17 @@ export const RU_TOASTS: Pattern[] = [
     (f) => `Изменение в ${f} скопировано для агента: допишите вопрос после «My question:»`,
   ],
   [/^(.+): (\d+) new on origin\/(.+)$/, (r, c, b) => `${r}: ${c} новых в origin/${b}`],
+  [
+    /^No pull request found for this commit: it may have been pushed straight to the branch$/,
+    () => 'Pull request для этого коммита не найден: возможно, его запушили прямо в ветку',
+  ],
+  [/^Checks failed: (.+)$/, (t) => `Проверки упали: ${t}`],
+  [/^Checks passed: (.+)$/, (t) => `Проверки прошли: ${t}`],
+  [/^Approved: (.+)$/, (t) => `Одобрено: ${t}`],
+  [/^Changes requested: (.+)$/, (t) => `Просят изменений: ${t}`],
+  [/^Review requested by (\S+): (.+)$/, (a, t) => `${a} просит ревью: ${t}`],
+  [/^New comment from (\S+): (.+)$/, (a, t) => `Новый комментарий от ${a}: ${t}`],
+  [/^(\d+) new comments, the last from (\S+): (.+)$/, (c, a, t) => `Новых комментариев: ${c}, последний от ${a}: ${t}`],
 ]
 
 /** Only in labels and tooltips. */

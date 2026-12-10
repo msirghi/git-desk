@@ -65,9 +65,14 @@ export function MyPulls({ desk }: { desk: Desk }) {
                     {review && <span className={review[1]}>{review[0]}</span>}
                     {p.conflict && <span className="text-del">Conflicts</span>}
                     {p.draft && <span>Draft</span>}
-                    {p.comments > 0 && (
-                      <span className="inline-flex items-center gap-1">
-                        <MessageSquare size={12} /> {p.comments}
+                    {p.talk > 0 && (
+                      <span className="inline-flex items-center gap-1" title="Comments">
+                        <MessageSquare size={12} /> {p.talk}
+                      </span>
+                    )}
+                    {p.unresolved > 0 && (
+                      <span className="text-warn" title="Review threads nobody resolved yet">
+                        {`${p.unresolved} unresolved`}
                       </span>
                     )}
                     <span>{ago(p.updatedAt)}</span>

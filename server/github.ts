@@ -75,7 +75,8 @@ async function hosts(): Promise<string[]> {
 const FIELDS = `number title url isDraft createdAt updatedAt additions deletions changedFiles
   headRefName baseRefName headRefOid mergeable reviewDecision
   author { login } repository { nameWithOwner }
-  comments { totalCount }
+  comments(last: 1) { totalCount nodes { author { login } createdAt } }
+  reviewThreads(first: 100) { nodes { isResolved comments(last: 1) { totalCount nodes { author { login } createdAt } } } }
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`
 
 const QUERY = `query($review: String!, $reviewed: String!, $mine: String!) {
@@ -102,8 +103,25 @@ interface RawPr {
   reviewDecision: string | null
   author: { login: string } | null
   repository: { nameWithOwner: string }
-  comments: { totalCount: number }
+  comments: RawComments
+  reviewThreads: { nodes: { isResolved: boolean; comments: RawComments }[] }
   commits: { nodes: { commit: { statusCheckRollup: { state: string } | null } }[] }
+}
+
+interface RawComments {
+  totalCount: number
+  nodes: { author: { login: string } | null; createdAt: string }[]
+}
+
+/** All the talk on a pull request: how much, and who said the newest thing. */
+function talkOf(raw: RawPr) {
+  const all = [raw.comments, ...raw.reviewThreads.nodes.map((t) => t.comments)]
+  const newest = all.flatMap((c) => c.nodes).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  return {
+    talk: all.reduce((n, c) => n + c.totalCount, 0),
+    lastBy: newest?.author?.login ?? null,
+    unresolved: raw.reviewThreads.nodes.filter((t) => !t.isResolved).length,
+  }
 }
 
 const CHECKS: Record<string, PullRequest['checks']> = {
@@ -151,6 +169,7 @@ function toPull(host: string, raw: RawPr, local: Map<string, RepoRef>): PullRequ
     review: raw.reviewDecision ? (REVIEW[raw.reviewDecision] ?? null) : null,
     conflict: raw.mergeable === 'CONFLICTING',
     comments: raw.comments.totalCount,
+    ...talkOf(raw),
     localRepoId: local.get(raw.repository.nameWithOwner.toLowerCase())?.id,
   }
 }

@@ -40,6 +40,7 @@ import { SHORTCUTS, fileId, useReviewNav } from './review/useReviewNav'
 import { FileFilter, FileTree } from './FileTree'
 import { sinceText, useLatest } from './review/useLatest'
 import { recordFile } from '../lib/recentFiles'
+import { Deps } from './review/Deps'
 
 const WIDTH_KEY = 'git-desk:tree-width'
 const HIDDEN_KEY = 'git-desk:tree-hidden'
@@ -464,6 +465,7 @@ export function Review({
                       {onViewed && <ReviewCheck checked={f.reviewed} onToggle={() => toggleViewed(f)} />}
                     </span>
                   </header>
+                  <Deps file={f} />
                   {expanded && (
                     <div className="overflow-hidden rounded-b-xl">
                       <DiffView

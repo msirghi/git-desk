@@ -79,16 +79,19 @@ export function useDesk(): Desk {
     }
   }, [fail, toast])
 
-  const loadPulls = useCallback(async (refresh = false) => {
-    try {
-      const lists = await api.pulls(refresh)
-      setPulls(lists)
-      notifyPulls(lists)
-      setPullsError(null)
-    } catch (e) {
-      if (!(e instanceof ApiError && e.status === 401)) setPullsError(e instanceof Error ? e.message : String(e))
-    }
-  }, [])
+  const loadPulls = useCallback(
+    async (refresh = false) => {
+      try {
+        const lists = await api.pulls(refresh)
+        setPulls(lists)
+        notifyPulls(lists, toast)
+        setPullsError(null)
+      } catch (e) {
+        if (!(e instanceof ApiError && e.status === 401)) setPullsError(e instanceof Error ? e.message : String(e))
+      }
+    },
+    [toast],
+  )
 
   const bump = useCallback(() => {
     setVersion((v) => v + 1)

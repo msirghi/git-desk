@@ -1,6 +1,6 @@
-// Desktop notifications about new commits on the server, and about pull requests: someone asked for your review, checks
-// failed or passed on yours, a reviewer approved or asked for changes. Compared with what was
-// seen last time, so each event notifies once.
+// Notices about new commits on the server, and about pull requests: someone asked for your review, checks
+// failed or passed on yours, a reviewer approved, asked for changes or commented. In the app always,
+// on the desktop with notifications on. Compared with what was seen last time, so each event notifies once.
 import type { PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
 
 const ON = 'git-desk:notify'
@@ -8,7 +8,7 @@ const SEEN = 'git-desk:notify-seen'
 
 interface Seen {
   requested: string[]
-  mine: Record<string, { checks: PullRequest['checks']; review: PullRequest['review'] }>
+  mine: Record<string, { checks: PullRequest['checks']; review: PullRequest['review']; talk?: number }>
 }
 
 const keyOf = (p: PullRequest) => `${p.host}/${p.repo}#${p.number}`
@@ -29,7 +29,8 @@ export async function setNotify(on: boolean): Promise<boolean> {
   return true
 }
 
-function show(title: string, body: string, p: PullRequest) {
+function desktop(title: string, body: string, p: PullRequest) {
+  if (!notifyOn()) return
   const n = new Notification(title, { body, tag: keyOf(p) + title, icon: '/icon-192.png' })
   n.onclick = () => {
     window.focus()
@@ -38,34 +39,39 @@ function show(title: string, body: string, p: PullRequest) {
   }
 }
 
-export function notifyPulls(lists: PullLists) {
+/** Shown in the app (a toast) and, with notifications on, on the desktop. */
+export function notifyPulls(lists: PullLists, toast: (text: string, tone?: 'error') => void = () => {}) {
   const now: Seen = {
     requested: lists.reviewRequested.map(keyOf),
-    mine: Object.fromEntries(lists.mine.map((p) => [keyOf(p), { checks: p.checks, review: p.review }])),
+    mine: Object.fromEntries(lists.mine.map((p) => [keyOf(p), { checks: p.checks, review: p.review, talk: p.talk }])),
   }
   const raw = localStorage.getItem(SEEN)
   localStorage.setItem(SEEN, JSON.stringify(now))
-  // First look (or notifications off): remember the state, notify nothing.
-  if (!raw || !notifyOn()) return
+  // First look: remember the state, notify nothing.
+  if (!raw) return
   let before: Seen
   try {
     before = JSON.parse(raw) as Seen
   } catch {
     return
   }
+  const say = (title: string, p: PullRequest, bad = false) => {
+    toast(`${title}: ${p.title} (#${p.number})`, bad ? 'error' : undefined)
+    desktop(title, `${p.title}\n${p.repo}#${p.number}`, p)
+  }
   for (const p of lists.reviewRequested)
-    if (!before.requested.includes(keyOf(p)))
-      show('Review requested', `${p.title}\n${p.repo}#${p.number} · ${p.author}`, p)
+    if (!before.requested.includes(keyOf(p))) say(`Review requested by ${p.author}`, p)
   for (const p of lists.mine) {
     const was = before.mine[keyOf(p)]
     if (!was) continue
-    if (p.checks === 'failure' && was.checks !== 'failure')
-      show('Checks failed', `${p.title}\n${p.repo}#${p.number}`, p)
-    if (p.checks === 'success' && was.checks === 'pending')
-      show('Checks passed', `${p.title}\n${p.repo}#${p.number}`, p)
-    if (p.review === 'approved' && was.review !== 'approved') show('Approved', `${p.title}\n${p.repo}#${p.number}`, p)
-    if (p.review === 'changes' && was.review !== 'changes')
-      show('Changes requested', `${p.title}\n${p.repo}#${p.number}`, p)
+    if (p.checks === 'failure' && was.checks !== 'failure') say('Checks failed', p, true)
+    if (p.checks === 'success' && was.checks === 'pending') say('Checks passed', p)
+    if (p.review === 'approved' && was.review !== 'approved') say('Approved', p)
+    if (p.review === 'changes' && was.review !== 'changes') say('Changes requested', p, true)
+    if (was.talk !== undefined && p.talk > was.talk && p.lastBy && p.lastBy !== lists.login) {
+      const more = p.talk - was.talk
+      say(more === 1 ? `New comment from ${p.lastBy}` : `${more} new comments, the last from ${p.lastBy}`, p)
+    }
   }
 }
 

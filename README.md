@@ -82,6 +82,15 @@ base moved apart, the files changed on both sides and the ones that would confli
 nothing is touched). When new commits land on your upstream or on the base, Git Desk says so, on the desktop
 too with notifications on; the base's lead shows next to the repository (`main +3`).
 
+**Your pull requests, as they move.** Checks failing or passing, an approval, a request for changes, a new
+comment from someone else, a review asked of you: Git Desk says so in the app, and on the desktop with
+notifications on. Your pull requests show how many review threads are still unresolved.
+
+**Dependencies in plain words.** Above a `package.json` the changed packages read as `react ^19.1.0 → ^19.2.0`,
+major bumps marked, each linked to its versions on npm; a lock file (pnpm, npm, yarn) gets one line, such as
+"12 updated · 3 added", with the list a click away. In blame, **PR** next to a commit opens the pull request
+that brought the line in.
+
 **Find things.** ⇧U also searches the code of every repository (`git grep`, new files included). ⌘E lists
 the files you worked with lately in every repository: Enter opens one in your editor, ⌥Enter its repository.
 Star a repository (or press `s` on it) to keep it at the top of the start page. Commits → **Branch graph**

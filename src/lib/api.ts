@@ -9,6 +9,7 @@ import type {
   ReflogEntry,
   RepoSettings,
   CodeHit,
+  CommitPull,
   MarkdownFile,
   MergePreview,
   Snapshot,
@@ -208,6 +209,8 @@ export const api = {
         ? `${repo(src.repoId)}/file?${qs({ path, rev: src.rev ?? '' })}`
         : `/api/pull/file?${qs({ host: src.host, repo: src.repo, sha: src.sha, path })}`,
     ).then((r) => r.text),
+  commitPull: (id: string, hash: string, subject: string) =>
+    call<CommitPull | null>(`${repo(id)}/commit-pull?${qs({ hash, subject })}`),
   blame: (id: string, path: string, rev = '') => call<BlameLine[]>(`${repo(id)}/blame?${qs({ path, rev })}`),
   branches: (id: string) => call<Branch[]>(`${repo(id)}/branches`),
   switchBranch: (id: string, name: string, remote: boolean) =>

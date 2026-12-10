@@ -1,12 +1,12 @@
 // Blame and history of one file, in a panel over the review.
 import { Dialog } from '../Dialog'
 import { useEffect, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { GitPullRequest, Loader2, X } from 'lucide-react'
 import { DiffView } from '../../ui'
 import type { BlameLine, Commit } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { editorName, openFile } from '../../lib/editor'
-import { cx } from '../../lib/format'
+import { cx, pullHash } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
 
@@ -99,7 +99,7 @@ function Blame({ repoId, path, rev }: { repoId: string; path: string; rev?: stri
           const first = i === 0 || data[i - 1].hash !== l.hash || (!l.hash && !!data[i - 1].hash)
           return (
             <tr key={i} className={cx('group', first && i > 0 && 'border-t border-line')}>
-              <BlameCell line={l} first={first} />
+              <BlameCell repoId={repoId} line={l} first={first} />
               <td
                 className="w-10 cursor-pointer pr-2 text-right text-ink3 select-none hover:text-acc"
                 title={`Open in ${editorName()}`}
@@ -116,7 +116,37 @@ function Blame({ repoId, path, rev }: { repoId: string; path: string; rev?: stri
   )
 }
 
-function BlameCell({ line, first }: { line: BlameLine; first: boolean }) {
+/** The pull request that brought this commit in: GitHub knows it, or a squash merge's "(#123)". */
+function PullLink({ repoId, line }: { repoId: string; line: BlameLine }) {
+  const [busy, setBusy] = useState(false)
+  if (!line.hash) return null
+  const go = async () => {
+    setBusy(true)
+    try {
+      const p = await api.commitPull(repoId, line.hash, line.summary)
+      if (p) location.hash = pullHash(p).slice(1)
+      else notify('No pull request found for this commit: it may have been pushed straight to the branch')
+    } catch (e) {
+      notify(errorText(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button
+      onClick={() => void go()}
+      title="Open the pull request that brought this line in"
+      className={cx(
+        'inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[11px] text-acc hover:bg-acc-soft',
+        !busy && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+      )}
+    >
+      {busy ? <Loader2 size={11} className="animate-spin" /> : <GitPullRequest size={11} />} PR
+    </button>
+  )
+}
+
+function BlameCell({ repoId, line, first }: { repoId: string; line: BlameLine; first: boolean }) {
   return (
     <td className="w-72 max-w-72 border-r border-line px-3 align-top font-sans text-[12px] text-ink2">
       {first && (
@@ -125,6 +155,7 @@ function BlameCell({ line, first }: { line: BlameLine; first: boolean }) {
             {line.hash ? line.hash.slice(0, 7) : '·······'}
           </span>
           <span className="min-w-0 flex-1 truncate">{line.summary}</span>
+          <PullLink repoId={repoId} line={line} />
           <span className="shrink-0 text-[11px] text-ink3">{line.time ? ago(line.time) : ''}</span>
         </div>
       )}

@@ -137,6 +137,11 @@ export interface PullRequest {
   review: 'approved' | 'changes' | 'required' | null
   conflict: boolean
   comments: number
+  /** Review threads nobody resolved yet. */
+  unresolved: number
+  /** Comments of every kind, and who wrote the newest: to notice a new one. */
+  talk: number
+  lastBy: string | null
   localRepoId?: string
 }
 
@@ -300,6 +305,14 @@ export interface Job {
   /** Characters of output so far (ask for more from here). */
   offset: number
   out: string
+}
+
+export interface CommitPull {
+  host: string
+  repo: string
+  number: number
+  title: string
+  merged: boolean
 }
 
 export interface BlameLine {

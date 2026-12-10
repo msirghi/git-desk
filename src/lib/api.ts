@@ -1,4 +1,4 @@
-import type { Commit, CommitHit, FileChange, RepoSummary, SyncOp } from '../../shared/types.ts'
+import type { Commit, CommitDetail, CommitHit, FileChange, RepoSummary, SyncOp } from '../../shared/types.ts'
 
 export class ApiError extends Error {
   status: number
@@ -42,6 +42,7 @@ export const api = {
   search: (q: string) => call<CommitHit[]>(`/api/search?q=${encodeURIComponent(q)}`),
   changes: (id: string) => call<FileChange[]>(`${repo(id)}/changes`),
   commits: (id: string, q = '') => call<Commit[]>(`${repo(id)}/commits?q=${encodeURIComponent(q)}`),
+  commit: (id: string, hash: string) => call<CommitDetail>(`${repo(id)}/commits/${hash}`),
   sync: (id: string, op: SyncOp) => call<RepoSummary>(`${repo(id)}/sync`, { body: { op } }),
   branch: (id: string, name: string, hash: string) =>
     call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),

@@ -1,13 +1,14 @@
 // History of the current branch; a query searches every branch of this repo.
-// Clicking a commit opens an inline form: name → Enter creates the branch and switches to it.
+// Clicking a commit opens its details: full message, changed files with diffs, and "New branch".
 import { useEffect, useState } from 'react'
-import { GitBranch, GitCommitHorizontal, Loader2, Search } from 'lucide-react'
+import { GitCommitHorizontal, Loader2, Search } from 'lucide-react'
+import { CommitDetails } from './CommitDetails'
 import type { Commit, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
-import { Button, Refs } from '../ui'
-import { cx, isBranchName, short } from '../lib/format'
+import { Refs } from '../ui'
+import { cx, short } from '../lib/format'
 
 export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [query, setQuery] = useState('')
@@ -63,30 +64,29 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                   c.refs.includes('HEAD') ? 'border-acc bg-acc' : 'border-line2 bg-bg',
                 )}
               />
-              <button
-                onClick={() => setPicked(picked === c.hash ? null : c.hash)}
+              <div
                 className={cx(
-                  'w-full rounded-xl border px-4 py-3 text-left transition-colors',
-                  picked === c.hash ? 'border-acc bg-surface' : 'border-transparent hover:border-line hover:bg-surface',
+                  'rounded-xl border transition-colors',
+                  picked === c.hash ? 'border-line2 bg-surface' : 'border-transparent hover:border-line hover:bg-surface',
                 )}
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-medium">{c.message}</span>
-                  <Refs refs={c.refs} />
-                </div>
-                <div className="mt-1 flex items-center gap-2 text-[12px] text-ink3">
-                  <GitCommitHorizontal size={13} />
-                  <span className="font-mono text-acc">{short(c.hash)}</span>·<span>{c.author}</span>·
-                  <span title={new Date(c.date).toLocaleString()}>{ago(c.date)}</span>
-                </div>
-              </button>
-              {picked === c.hash && (
-                <InlineBranch
-                  commit={c}
-                  onCreate={(name) => desk.createBranch(repo.id, name, c.hash)}
-                  onDone={() => setPicked(null)}
-                />
-              )}
+                <button
+                  onClick={() => setPicked(picked === c.hash ? null : c.hash)}
+                  className="w-full px-4 py-3 text-left"
+                  aria-expanded={picked === c.hash}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium">{c.message}</span>
+                    <Refs refs={c.refs} />
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 text-[12px] text-ink3">
+                    <GitCommitHorizontal size={13} />
+                    <span className="font-mono text-acc">{short(c.hash)}</span>·<span>{c.author}</span>·
+                    <span title={new Date(c.date).toLocaleString()}>{ago(c.date)}</span>
+                  </div>
+                </button>
+                {picked === c.hash && <CommitDetails repo={repo} commit={c} desk={desk} />}
+              </div>
             </li>
           ))}
           {list.length === 0 && (
@@ -94,46 +94,6 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
           )}
         </ol>
       )}
-    </div>
-  )
-}
-
-function InlineBranch({
-  commit,
-  onCreate,
-  onDone,
-}: {
-  commit: Commit
-  onCreate: (name: string) => Promise<boolean>
-  onDone: () => void
-}) {
-  const [name, setName] = useState('')
-  const [saving, setSaving] = useState(false)
-  const valid = isBranchName(name)
-  const submit = async () => {
-    if (!valid || saving) return
-    setSaving(true)
-    const ok = await onCreate(name)
-    setSaving(false)
-    if (ok) onDone()
-  }
-  return (
-    <div className="mt-2 flex items-center gap-2 rounded-xl bg-acc-soft p-3">
-      <GitBranch size={15} className="shrink-0 text-acc" />
-      <input
-        autoFocus
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') void submit()
-          if (e.key === 'Escape') onDone()
-        }}
-        placeholder={`New branch from ${short(commit.hash)}`}
-        className="h-8 min-w-0 flex-1 rounded-md border border-line2 bg-surface px-3 font-mono text-[13px] outline-none focus:border-acc"
-      />
-      <Button kind="primary" disabled={!valid || saving} onClick={() => void submit()}>
-        {saving && <Loader2 size={14} className="animate-spin" />} Create and switch
-      </Button>
     </div>
   )
 }

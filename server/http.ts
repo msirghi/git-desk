@@ -10,6 +10,7 @@ import type { SyncOp } from '../shared/types.ts'
 import { GitError } from './git.ts'
 import {
   changesOf,
+  commitDetail,
   commitsOf,
   createBranch,
   findRepo,
@@ -112,6 +113,9 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const path = str(b.path, 'path')
     return send(res, 200, b.remove ? removeRoot(path) : addRoot(path))
   }
+
+  const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
+  if (c && method === 'GET') return send(res, 200, await commitDetail(findRepo(c[1]), c[2]))
 
   const m = /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary)$/.exec(pathname)
   if (!m) throw new HttpError(404, 'Not found')

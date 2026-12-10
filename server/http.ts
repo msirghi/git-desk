@@ -6,13 +6,27 @@ import { timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
-import type { DraftComment, ReviewDraft, SyncOp } from '../shared/types.ts'
-import { GhError, checkoutPull, markPullReviewed, pullDetail, pullLists, pullRef, submitReview } from './github.ts'
+import type { DraftComment, EditorId, ReviewDraft, SyncOp } from '../shared/types.ts'
+import {
+  GhError,
+  checkoutPull,
+  markPullReviewed,
+  pullDetail,
+  pullFileText,
+  pullLists,
+  pullRef,
+  submitReview,
+} from './github.ts'
+import { blame, fileText, history, openInEditor } from './files.ts'
+import { subscribe } from './watch.ts'
+import { checkLog, mergePull, replyTo, resolveThread } from './pullActions.ts'
+import { commitChanges, lastCommit, undoLastCommit } from './commit.ts'
+import { conflictsOf, finishOp, markResolved, resolveConflict } from './conflicts.ts'
+import { createPull, deleteBranch, deleteMerged, listBranches, pullDefaults, switchBranch } from './branches.ts'
 import { GitError } from './git.ts'
 import {
   changesOf,
   commitDetail,
-  commitFiles,
   compare,
   discardFile,
   stashAction,
@@ -163,10 +177,34 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const q = url.searchParams
     return send(res, 200, await pullDetail(pullRef(q.get('host'), q.get('repo'), q.get('n'))))
   }
-  const pr = /^\/api\/pull\/(reviewed|checkout|review)$/.exec(pathname)
+  if (method === 'GET' && pathname === '/api/pull/file') {
+    const q = url.searchParams
+    const ref = pullRef(q.get('host'), q.get('repo'), q.get('n') ?? '1')
+    return send(res, 200, { text: await pullFileText(ref, q.get('sha') ?? '', q.get('path') ?? '') })
+  }
+  if (method === 'GET' && pathname === '/api/pull/log') {
+    const q = url.searchParams
+    const ref = pullRef(q.get('host'), q.get('repo'), q.get('n'))
+    return send(res, 200, { log: await checkLog(ref, Number(q.get('job'))) })
+  }
+  const pr = /^\/api\/pull\/(reviewed|checkout|review|reply|resolve|merge)$/.exec(pathname)
   if (pr && method === 'POST') {
     const b = await body(req)
     const ref = pullRef(b.host, b.repo, b.n)
+    if (pr[1] === 'reply') {
+      await replyTo(ref, Number(b.commentId), str(b.body, 'body'))
+      return send(res, 200, { ok: true })
+    }
+    if (pr[1] === 'resolve') {
+      await resolveThread(ref, str(b.threadId, 'threadId'), b.resolved === true)
+      return send(res, 200, { ok: true })
+    }
+    if (pr[1] === 'merge') {
+      const m = str(b.method, 'method')
+      if (m !== 'merge' && m !== 'squash' && m !== 'rebase') throw new HttpError(400, 'Unknown merge method')
+      await mergePull(ref, m, b.deleteBranch === true)
+      return send(res, 200, { ok: true })
+    }
     if (pr[1] === 'reviewed') {
       markPullReviewed(ref, str(b.path, 'path'), str(b.key, 'key'), b.value === true)
       return send(res, 200, { ok: true })
@@ -179,11 +217,26 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
   if (c && method === 'GET') return send(res, 200, await commitDetail(findRepo(c[1]), c[2]))
 
+  const w = /^\/api\/repos\/([0-9a-f]{10})\/watch$/.exec(pathname)
+  if (w && method === 'GET') {
+    // Server-sent events: "change" whenever files in the repository change.
+    const repo = findRepo(w[1])
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
+    res.write(': watching\n\n')
+    const unsubscribe = subscribe(repo, () => res.write('data: change\n\n'))
+    const ping = setInterval(() => res.write(': ping\n\n'), 25_000)
+    req.on('close', () => {
+      clearInterval(ping)
+      unsubscribe()
+    })
+    return
+  }
+
   const st = /^\/api\/repos\/([0-9a-f]{10})\/stashes\/(\d+)$/.exec(pathname)
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -195,6 +248,16 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'compare')
     return send(res, 200, await compare(repo, url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? ''))
   if (method === 'GET' && action === 'stashes') return send(res, 200, await stashes(repo))
+  const q = url.searchParams
+  if (method === 'GET' && action === 'file')
+    return send(res, 200, { text: await fileText(repo, q.get('path') ?? '', q.get('rev') || null) })
+  if (method === 'GET' && action === 'blame')
+    return send(res, 200, await blame(repo, q.get('path') ?? '', q.get('rev') || null))
+  if (method === 'GET' && action === 'last-commit') return send(res, 200, await lastCommit(repo))
+  if (method === 'GET' && action === 'conflicts') return send(res, 200, await conflictsOf(repo))
+  if (method === 'GET' && action === 'branches') return send(res, 200, await listBranches(repo))
+  if (method === 'GET' && action === 'pull-defaults') return send(res, 200, await pullDefaults(repo))
+  if (method === 'GET' && action === 'history') return send(res, 200, await history(repo, q.get('path') ?? ''))
   if (method === 'GET' && action === 'worktrees') return send(res, 200, await worktrees(repo))
   if (method === 'GET' && action === 'commits')
     return send(res, 200, await commitsOf(repo, url.searchParams.get('q') ?? ''))
@@ -209,9 +272,40 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     await createBranch(repo, str(b.name, 'name').trim(), str(b.hash, 'hash'))
   } else if (action === 'commit') {
     const paths = Array.isArray(b.paths) ? b.paths.filter((p): p is string => typeof p === 'string') : []
-    const hash = await commitFiles(repo, str(b.message, 'message'), paths)
+    const hunks: Record<string, string[]> = {}
+    if (b.hunks && typeof b.hunks === 'object')
+      for (const [k, v] of Object.entries(b.hunks as Record<string, unknown>))
+        if (Array.isArray(v)) hunks[k] = v.filter((h): h is string => typeof h === 'string')
+    const hash = await commitChanges(repo, { message: str(b.message, 'message'), paths, hunks, amend: b.amend === true })
     if (b.push === true) await sync(repo, 'push')
     return send(res, 200, { hash, summary: await summarize(repo) })
+  } else if (action === 'undo-commit') {
+    await undoLastCommit(repo)
+  } else if (action === 'resolve') {
+    if (typeof b.text === 'string') await resolveConflict(repo, str(b.path, 'path'), b.text)
+    else await markResolved(repo, str(b.path, 'path'))
+  } else if (action === 'merge-op') {
+    const how = str(b.how, 'how')
+    if (how !== 'continue' && how !== 'abort') throw new HttpError(400, 'Unknown operation')
+    await finishOp(repo, how)
+  } else if (action === 'switch') {
+    await switchBranch(repo, str(b.name, 'name'), b.remote === true)
+  } else if (action === 'delete-branch') {
+    await deleteBranch(repo, str(b.name, 'name'), b.force === true)
+  } else if (action === 'delete-merged') {
+    const deleted = await deleteMerged(repo)
+    return send(res, 200, { deleted, summary: await summarize(repo) })
+  } else if (action === 'create-pull') {
+    const pr = await createPull(repo, {
+      title: str(b.title, 'title'),
+      body: typeof b.body === 'string' ? b.body : '',
+      base: str(b.base, 'base'),
+      draft: b.draft === true,
+    })
+    return send(res, 200, pr)
+  } else if (action === 'open') {
+    await openInEditor(repo, str(b.path, 'path'), Number(b.line), str(b.editor, 'editor') as EditorId)
+    return send(res, 200, { ok: true })
   } else if (action === 'discard') {
     await discardFile(repo, str(b.path, 'path'))
   } else if (action === 'stash') {

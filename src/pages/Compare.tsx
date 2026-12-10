@@ -15,6 +15,7 @@ export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk;
   const [from, setFrom] = useState(repo.base ? `origin/${repo.base}` : 'HEAD~1')
   const [to, setTo] = useState('')
   const [files, setFiles] = useState<FileChange[] | null>(null)
+  const [rev, setRev] = useState('')
   const [busy, setBusy] = useState(false)
 
   const run = async (e?: React.FormEvent) => {
@@ -22,6 +23,7 @@ export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk;
     setBusy(true)
     try {
       setFiles(await api.compare(repo.id, from, to))
+      setRev(to.trim())
     } catch (err) {
       desk.toast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -65,7 +67,11 @@ export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk;
       <div className="mt-6">
         {files &&
           (files.length ? (
-            <Review files={files} back={{ label: 'All repositories', onClick: onBack }} />
+            <Review
+              files={files}
+              back={{ label: 'All repositories', onClick: onBack }}
+              source={{ kind: 'local', repoId: repo.id, rev: rev || undefined }}
+            />
           ) : (
             <Empty icon={<GitCompare size={18} />} title="No differences" text="Both points have the same files." />
           ))}

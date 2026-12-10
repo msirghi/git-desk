@@ -49,9 +49,14 @@ function explain(stderr: string): string {
     .replace(/^(fatal|error): /, '')
 }
 
-export function git(cwd: string, args: string[], timeoutMs = 20_000): Promise<string> {
+export function git(
+  cwd: string,
+  args: string[],
+  timeoutMs = 20_000,
+  env?: Record<string, string>,
+): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile('git', args, { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile('git', args, { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
         reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
       } else resolve(stdout)

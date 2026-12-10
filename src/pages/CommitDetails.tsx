@@ -114,7 +114,7 @@ export function CommitDetails({ repo, commit, desk }: { repo: RepoSummary; commi
                   </button>
                   {expanded && (
                     <div className="border-t border-line">
-                      <DiffView file={f} />
+                      <DiffView file={f} source={{ kind: 'local', repoId: repo.id, rev: commit.hash }} />
                     </div>
                   )}
                 </section>

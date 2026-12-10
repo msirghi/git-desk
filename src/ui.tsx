@@ -14,11 +14,15 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react'
-import type { Commit, DiffLine, FileChange, RepoSummary, SyncOp } from '../shared/types.ts'
+import type { Commit, DiffLine, FileChange, FileSource, RepoSummary, SyncOp } from '../shared/types.ts'
+import { api } from './lib/api'
+import { editorName } from './lib/editor'
+import { contextLines, gapsOf, splitLines } from './lib/gaps'
 import type { Toast } from './useDesk'
 import { ago } from './lib/time'
 import { cx, isBranchName, short } from './lib/format'
 import { highlightHunk } from './lib/highlight'
+import { escapeHtml, markHtml, wordMarks } from './lib/worddiff'
 
 type Repo = RepoSummary
 
@@ -268,17 +272,26 @@ export function ReviewCheck({ checked, onToggle }: { checked: boolean; onToggle:
 export interface Annotations {
   below?: (path: string, line: DiffLine) => ReactNode
   onComment?: (path: string, line: DiffLine) => void
+  /** ⌥-click on a line number: open the file there in the editor. */
+  onOpen?: (path: string, line: number) => void
 }
 
 export function DiffView({
   file,
   split = false,
   annotations,
+  source,
+  whole = false,
 }: {
   file: FileChange
   split?: boolean
   annotations?: Annotations
+  /** Where to load the whole file from, to show the lines around a change. */
+  source?: FileSource
+  /** Show every line of the file, not only the changes. */
+  whole?: boolean
 }) {
+  const ctx = useGaps(file, source, whole)
   if (file.directory)
     return <div className="px-4 py-3 text-[13px] text-ink2">Untracked folder (or a nested repository) — no diff.</div>
   if (file.binary) return <div className="px-4 py-3 text-[13px] text-ink2">Binary file — no text diff.</div>
@@ -299,10 +312,11 @@ export function DiffView({
       <div className={split ? '' : 'w-max min-w-full'}>
         {file.hunks.map((hunk, i) => (
           <div key={i}>
-            <div className="bg-sunken px-3 text-ink3">{hunk.header}</div>
+            <GapView ctx={ctx} i={i} header={hunk.header} path={file.path} split={split} annotations={annotations} />
             <Hunk path={file.path} lines={hunk.lines} split={split} annotations={annotations} />
           </div>
         ))}
+        <GapView ctx={ctx} i={file.hunks.length} path={file.path} split={split} annotations={annotations} />
       </div>
       {file.truncated && (
         <div className="bg-warn-soft px-3 py-2 font-sans text-[12px] text-warn">
@@ -310,6 +324,151 @@ export function DiffView({
         </div>
       )}
     </div>
+  )
+}
+
+const STEP = 20
+type Reveal = Record<number, { top: number; bottom: number }>
+type GapCtx = ReturnType<typeof useGaps>
+
+/** Unchanged lines between hunks, loaded from the whole file when asked for. */
+function useGaps(file: FileChange, source: FileSource | undefined, whole: boolean) {
+  const hasSource = !!source
+  const gaps = useMemo(() => (hasSource ? gapsOf(file) : null), [file, hasSource])
+  const [text, setText] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [reveal, setReveal] = useState<Reveal>({})
+
+  const load = async () => {
+    if (text) return text
+    if (!source) return null
+    setLoading(true)
+    try {
+      const t = splitLines(await api.fileText(source, file.path))
+      setText(t)
+      setError(null)
+      return t
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      return null
+    } finally {
+      setLoading(false)
+    }
+  }
+  const length = (i: number, t = text) => {
+    const g = gaps?.[i]
+    if (!g) return 0
+    if (g.end !== null) return Math.max(0, g.end - g.start + 1)
+    return t ? Math.max(0, t.length - g.start + 1) : null
+  }
+  const expand = async (i: number, how: 'up' | 'down' | 'all') => {
+    const t = await load()
+    if (!t) return
+    setReveal((r) => {
+      const cur = r[i] ?? { top: 0, bottom: 0 }
+      const len = length(i, t) ?? 0
+      const left = len - cur.top - cur.bottom
+      const next =
+        how === 'all'
+          ? { top: cur.top + left, bottom: cur.bottom }
+          : how === 'down'
+            ? { top: cur.top + Math.min(STEP, left), bottom: cur.bottom }
+            : { top: cur.top, bottom: cur.bottom + Math.min(STEP, left) }
+      return { ...r, [i]: next }
+    })
+  }
+  // "Whole file": every gap open while it is on; off, the diff is back as it was.
+  useEffect(() => {
+    if (!whole || text || !source) return
+    let live = true
+    api.fileText(source, file.path).then(
+      (t) => live && setText(splitLines(t)),
+      (e: unknown) => live && setError(e instanceof Error ? e.message : String(e)),
+    )
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the switch flips
+  }, [whole])
+  const shownReveal = useMemo<Reveal>(
+    () =>
+      whole && text && gaps
+        ? Object.fromEntries(gaps.map((_, i) => [i, { top: length(i, text) ?? 0, bottom: 0 }]))
+        : reveal,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- length depends on gaps and text only
+    [whole, text, gaps, reveal],
+  )
+  return { gaps, text, error, loading, reveal: shownReveal, length, expand }
+}
+
+function GapView({
+  ctx,
+  i,
+  header,
+  path,
+  split,
+  annotations,
+}: {
+  ctx: GapCtx
+  i: number
+  header?: string
+  path: string
+  split: boolean
+  annotations?: Annotations
+}) {
+  const g = ctx.gaps?.[i]
+  const r = ctx.reveal[i] ?? { top: 0, bottom: 0 }
+  const len = ctx.length(i)
+  const top = useMemo(
+    () => (g && ctx.text && r.top ? contextLines(ctx.text, g.start, g.start + r.top - 1, g.delta) : null),
+    [g, ctx.text, r.top],
+  )
+  const bottom = useMemo(() => {
+    if (!g || !ctx.text || !r.bottom) return null
+    const end = g.end ?? ctx.text.length
+    return contextLines(ctx.text, end - r.bottom + 1, end, g.delta)
+  }, [g, ctx.text, r.bottom])
+
+  // No whole file to load from: only the hunk header, as git prints it.
+  if (!g) return header ? <div className="bg-sunken px-3 text-ink3">{header}</div> : null
+  if (len === 0) return header ? <div className="bg-sunken px-3 text-ink3">{header}</div> : null
+  const hidden = len === null ? null : len - r.top - r.bottom
+  const last = header === undefined
+  const btn = 'rounded px-1.5 font-sans text-[11px] text-acc hover:bg-acc-soft disabled:opacity-50'
+  return (
+    <>
+      {top && <Hunk path={path} lines={top} split={split} annotations={annotations} />}
+      {hidden !== 0 && (
+        <div className="flex items-center gap-1 bg-sunken px-2 text-ink3">
+          {i > 0 && (
+            <button
+              className={btn}
+              disabled={ctx.loading}
+              onClick={() => void ctx.expand(i, 'down')}
+              title="Show more lines below the change above"
+            >
+              ↓ {STEP}
+            </button>
+          )}
+          {!last && (
+            <button
+              className={btn}
+              disabled={ctx.loading}
+              onClick={() => void ctx.expand(i, 'up')}
+              title="Show more lines above this change"
+            >
+              ↑ {STEP}
+            </button>
+          )}
+          <button className={btn} disabled={ctx.loading} onClick={() => void ctx.expand(i, 'all')}>
+            {hidden === null ? 'Show the rest of the file' : `All ${hidden} lines`}
+          </button>
+          <span className="ml-1 truncate">{ctx.error ?? header}</span>
+        </div>
+      )}
+      {bottom && <Hunk path={path} lines={bottom} split={split} annotations={annotations} />}
+    </>
   )
 }
 
@@ -342,9 +501,16 @@ function Hunk({
 }) {
   const colored = useMemo(() => {
     const html = highlightHunk(path, lines)
-    return html && new Map(lines.map((l, i) => [l, { __html: html[i] ?? '' }]))
+    const marks = wordMarks(lines)
+    return new Map(
+      lines.map((l, i) => {
+        const base = html ? (html[i] ?? '') : escapeHtml(l.text)
+        const m = marks.get(l)
+        return [l, { __html: m && l.type !== 'ctx' ? markHtml(base, m, l.type) : base }]
+      }),
+    )
   }, [path, lines])
-  const code = (l: Line | undefined) => (l && colored ? colored.get(l) : undefined)
+  const code = (l: Line | undefined) => (l ? colored.get(l) : undefined)
   const props = { path, lines, code, annotations }
   return split ? <SplitHunk {...props} /> : <UnifiedHunk {...props} />
 }
@@ -355,14 +521,35 @@ function Code({ html, text, className }: { html?: { __html: string }; text?: str
 }
 
 /** Line number; with comments on, clicking it starts a comment on that line. */
-function Gutter({ n, onClick, className }: { n?: number; onClick?: () => void; className?: string }) {
+function Gutter({
+  n,
+  onClick,
+  onOpen,
+  className,
+}: {
+  n?: number
+  onClick?: () => void
+  onOpen?: (line: number) => void
+  className?: string
+}) {
+  const active = n !== undefined && (onClick || onOpen)
+  const title = [onClick && 'Comment on this line', onOpen && `⌥-click: open in ${editorName()}`]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <td
-      onClick={n !== undefined ? onClick : undefined}
-      title={onClick && n !== undefined ? 'Comment on this line' : undefined}
+      onClick={
+        active
+          ? (e) => {
+              if (onOpen && (e.altKey || !onClick)) onOpen(n!)
+              else onClick?.()
+            }
+          : undefined
+      }
+      title={active ? title : undefined}
       className={cx(
         'w-10 pr-2 text-right text-ink3 select-none',
-        onClick && n !== undefined && 'cursor-pointer hover:bg-acc-soft hover:text-acc',
+        active && 'cursor-pointer hover:bg-acc-soft hover:text-acc',
         className,
       )}
     >
@@ -385,6 +572,7 @@ function Below({ node, span }: { node: ReactNode; span: number }) {
 
 function UnifiedHunk({ path, lines, code, annotations }: HunkProps) {
   const start = annotations?.onComment && ((l: Line) => () => annotations.onComment!(path, l))
+  const open = annotations?.onOpen && ((n: number) => annotations.onOpen!(path, n))
   return (
     <table className="w-full border-collapse">
       <tbody>
@@ -392,7 +580,7 @@ function UnifiedHunk({ path, lines, code, annotations }: HunkProps) {
           <Fragment key={i}>
             <tr className={cx('group', rowTone[l.type])}>
               <Gutter n={l.oldNo} onClick={start ? start(l) : undefined} />
-              <Gutter n={l.newNo} onClick={start ? start(l) : undefined} />
+              <Gutter n={l.newNo} onClick={start ? start(l) : undefined} onOpen={open} />
               <td className={cx('w-4 select-none', l.type === 'add' && 'text-add', l.type === 'del' && 'text-del')}>
                 {start ? (
                   <button
@@ -447,11 +635,17 @@ function SplitHunk({ path, lines, code, annotations }: HunkProps) {
   }
   const start = (l: Line | undefined) =>
     l && annotations?.onComment ? () => annotations.onComment!(path, l) : undefined
+  const open = annotations?.onOpen && ((n: number) => annotations.onOpen!(path, n))
   const cell = (l: Line | undefined, side: 'left' | 'right') => {
     const html = code(l)
     return (
       <>
-        <Gutter n={side === 'left' ? l?.oldNo : l?.newNo} onClick={start(l)} className={l && rowTone[l.type]} />
+        <Gutter
+          n={side === 'left' ? l?.oldNo : l?.newNo}
+          onClick={start(l)}
+          onOpen={side === 'right' ? open : undefined}
+          className={l && rowTone[l.type]}
+        />
         <Code
           className={cx('pr-4 break-all whitespace-pre-wrap', l ? rowTone[l.type] : 'bg-sunken/60')}
           html={html}

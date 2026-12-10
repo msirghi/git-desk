@@ -5,13 +5,14 @@ import { spawn } from 'node:child_process'
 import type { FileChange, PullComment, PullDetail, PullLists, PullRequest, ReviewDraft } from '../shared/types.ts'
 import { GitError, fingerprint, parseDiff } from './git.ts'
 import { listRepos, remoteOf, type RepoRef } from './repos.ts'
+import { checksOf, threadsOf } from './pullActions.ts'
 import { isReviewed, pruneReviewed, setReviewed, wasReviewed } from './store.ts'
 
 export class GhError extends Error {}
 
 const SIGN_IN = 'Pull requests need the GitHub CLI: install gh, then run “gh auth login” in a terminal.'
 
-function gh(args: string[], opts: { input?: string; cwd?: string; timeoutMs?: number } = {}): Promise<string> {
+export function gh(args: string[], opts: { input?: string; cwd?: string; timeoutMs?: number } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn('gh', args, {
       cwd: opts.cwd,
@@ -38,7 +39,7 @@ function gh(args: string[], opts: { input?: string; cwd?: string; timeoutMs?: nu
   })
 }
 
-const withHost = (host: string, args: string[]) => (host === 'github.com' ? args : [...args, '--hostname', host])
+export const withHost = (host: string, args: string[]) => (host === 'github.com' ? args : [...args, '--hostname', host])
 
 async function hosts(): Promise<string[]> {
   const out = await gh(['auth', 'status', '--json', 'hosts'])
@@ -186,7 +187,7 @@ export function pullRef(host: unknown, repo: unknown, number: unknown): PullRef 
   return { host, repo, number: n }
 }
 
-const scope = (p: PullRef) => `pr:${p.host}/${p.repo.toLowerCase()}#${p.number}`
+export const scope = (p: PullRef) => `pr:${p.host}/${p.repo.toLowerCase()}#${p.number}`
 
 interface RawFile {
   filename: string
@@ -235,10 +236,11 @@ async function paginate<T>(p: PullRef, path: string): Promise<T[]> {
 
 export async function pullDetail(p: PullRef): Promise<PullDetail> {
   const base = `repos/${p.repo}/pulls/${p.number}`
-  const [meta, rawFiles, rawComments] = await Promise.all([
+  const [meta, rawFiles, rawComments, threads] = await Promise.all([
     gh(withHost(p.host, ['api', base])),
     paginate<RawFile>(p, `${base}/files?per_page=100`),
     paginate<RawComment>(p, `${base}/comments?per_page=100`),
+    threadsOf(p).catch(() => []),
   ])
   const m = JSON.parse(meta) as {
     title: string
@@ -249,6 +251,7 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
     base: { ref: string }
     state: string
     merged: boolean
+    mergeable: boolean | null
   }
   const files: FileChange[] = parseDiff(filesToDiff(rawFiles))
   rawFiles.forEach((raw, i) => {
@@ -278,6 +281,15 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
       createdAt: c.created_at,
       replyTo: c.in_reply_to_id,
     }))
+  const byRoot = new Map(threads.map((t) => [t.rootId, t]))
+  for (const c of comments) {
+    const t = byRoot.get(c.id)
+    if (t) {
+      c.threadId = t.id
+      c.resolved = t.resolved
+    }
+  }
+  const checks = await checksOf(p, m.head.sha).catch(() => [])
   return {
     title: m.title,
     body: m.body ?? '',
@@ -289,8 +301,21 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
     state: m.merged ? 'merged' : m.state === 'open' ? 'open' : 'closed',
     files,
     comments,
+    checks,
+    mergeable: m.mergeable,
     localRepoId: localByRemote().get(p.repo.toLowerCase())?.id,
   }
+}
+
+/** A file's text at a commit of the pull request (to show the lines around a change). */
+export async function pullFileText(p: PullRef, sha: string, path: string): Promise<string> {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new GhError('Unknown commit')
+  if (!path || path.split('/').includes('..')) throw new GhError('Unknown file')
+  const enc = path.split('/').map(encodeURIComponent).join('/')
+  return gh(
+    withHost(p.host, ['api', '-H', 'Accept: application/vnd.github.raw', `repos/${p.repo}/contents/${enc}?ref=${sha}`]),
+    { timeoutMs: 60_000 },
+  )
 }
 
 export function markPullReviewed(p: PullRef, path: string, key: string, value: boolean) {

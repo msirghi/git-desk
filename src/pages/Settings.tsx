@@ -4,6 +4,8 @@ import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react
 import { useInstall } from '../lib/install'
 import { CODE_SIZES, UI_SCALES, codeSize, setCodeSize, setUiScale, uiScale } from '../lib/appearance'
 import { cx } from '../lib/format'
+import { EDITORS, editor, setEditor } from '../lib/editor'
+import { notifyOn, notifySupported, setNotify } from '../lib/desktopNotify'
 import { FolderPicker } from '../components/FolderPicker'
 import { api, type ReleaseInfo } from '../lib/api'
 import type { Desk } from '../useDesk'
@@ -73,10 +75,67 @@ export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
 
       <TextSize />
 
+      <Editor />
+
+      <Notifications />
+
       <InstallApp />
 
       <About />
     </>
+  )
+}
+
+function Editor() {
+  const [id, setId] = useState(editor)
+  return (
+    <section className="mt-12 border-t border-line pt-6">
+      <h2 className="text-[15px] font-semibold">Editor</h2>
+      <p className="mt-1 text-[13px] text-ink2">
+        “Open in editor” on a file, ⌥-click on a line number, and line numbers in blame open the file here.
+      </p>
+      <div className="mt-4">
+        <Segmented
+          options={EDITORS.map((_, i) => i)}
+          value={EDITORS.findIndex((e) => e.id === id)}
+          label={(i) => EDITORS[i].name}
+          onChange={(i) => {
+            setEditor(EDITORS[i].id)
+            setId(EDITORS[i].id)
+          }}
+        />
+      </div>
+    </section>
+  )
+}
+
+function Notifications() {
+  const [on, setOn] = useState(notifyOn)
+  const [denied, setDenied] = useState(false)
+  if (!notifySupported()) return null
+  return (
+    <section className="mt-12 border-t border-line pt-6">
+      <h2 className="text-[15px] font-semibold">Notifications</h2>
+      <label className="mt-3 flex cursor-pointer items-center gap-2 text-[13px]">
+        <input
+          type="checkbox"
+          checked={on}
+          className="accent-acc"
+          onChange={(e) =>
+            void setNotify(e.target.checked).then((v) => {
+              setOn(v)
+              setDenied(e.target.checked && !v)
+            })
+          }
+        />
+        Desktop notifications: a review is requested from you, checks fail on your pull request, it is approved or
+        changes are requested
+      </label>
+      <p className="mt-1 text-[12px] text-ink3">They come while Git Desk is open in a tab or as the installed app.</p>
+      {denied && (
+        <p className="mt-2 text-[12px] text-del">The browser blocked notifications: allow them in the site settings.</p>
+      )}
+    </section>
   )
 }
 

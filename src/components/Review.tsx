@@ -20,6 +20,10 @@ import {
 import type { FileChange } from '../../shared/types.ts'
 import { cx } from '../lib/format'
 import { matchesFilter, treeOrder } from '../lib/paths'
+import type { FileSource } from '../../shared/types.ts'
+import { localRepo, openFile } from '../lib/editor'
+import { errorText, notify } from '../lib/notify'
+import { FileTools } from './review/FileTools'
 import { Button, DiffView, FileIcon, LineStats, ReviewCheck, type Annotations } from '../ui'
 import { hideWhitespace } from '../lib/whitespace'
 import { SHORTCUTS, fileId, useReviewNav } from './review/useReviewNav'
@@ -72,6 +76,8 @@ export interface ReviewProps {
   barActions?: ReactNode
   /** Keyboard shortcuts (off for reviews nested in a list, like a stash). Default on. */
   keys?: boolean
+  /** Where the files come from: lines around changes, whole file, blame, open in editor. */
+  source?: FileSource
 }
 
 export function Review({
@@ -83,7 +89,20 @@ export function Review({
   back,
   barActions,
   keys = true,
+  source,
 }: ReviewProps) {
+  const [whole, setWhole] = useState<Record<string, boolean>>({})
+  const repoId = localRepo(source)
+  const notes = useMemo<Annotations | undefined>(
+    () =>
+      repoId
+        ? {
+            ...annotations,
+            onOpen: (path, line) => openFile(repoId, path, line).catch((e) => notify(errorText(e), 'error')),
+          }
+        : annotations,
+    [annotations, repoId],
+  )
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [split, setSplit] = useState(() => localStorage.getItem('git-desk:split') === '1')
   const [filter, setFilter] = useState('')
@@ -334,13 +353,19 @@ export function Review({
                     )}
                   </span>
                   <span className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <FileTools
+                      file={f}
+                      source={source}
+                      whole={!!whole[f.path]}
+                      onWhole={(v) => setWhole((w) => ({ ...w, [f.path]: v }))}
+                    />
                     {fileActions?.(f)}
                     {onViewed && <ReviewCheck checked={f.reviewed} onToggle={() => toggleViewed(f)} />}
                   </span>
                 </header>
                 {expanded && (
                   <div className="overflow-hidden rounded-b-xl">
-                    <DiffView file={f} split={split} annotations={annotations} />
+                    <DiffView file={f} split={split} annotations={notes} source={source} whole={!!whole[f.path]} />
                   </div>
                 )}
               </section>

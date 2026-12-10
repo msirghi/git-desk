@@ -198,3 +198,13 @@ button {
 .quiet-scroll:hover {
   scrollbar-color: var(--color-line2) transparent;
 }
+
+/* changed words inside a changed line */
+.word-add {
+  background: color-mix(in srgb, var(--color-add) 28%, transparent);
+  border-radius: 2px;
+}
+.word-del {
+  background: color-mix(in srgb, var(--color-del) 28%, transparent);
+  border-radius: 2px;
+}

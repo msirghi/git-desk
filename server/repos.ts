@@ -101,7 +101,7 @@ export function findRepo(id: string): RepoRef {
   return repo
 }
 
-async function baseBranch(path: string): Promise<string> {
+export async function baseBranch(path: string): Promise<string> {
   const head = await gitMaybe(path, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'])
   if (head) return head.trim().replace(/^origin\//, '')
   for (const b of ['main', 'master', 'develop']) {
@@ -347,7 +347,7 @@ export async function discardFile(repo: RepoRef, path: string): Promise<void> {
   }
 }
 
-async function verifyRef(repo: RepoRef, ref: string): Promise<string> {
+export async function verifyRef(repo: RepoRef, ref: string): Promise<string> {
   const r = ref.trim()
   if (!r || r.startsWith('-') || /\s/.test(r)) throw new GitError(`“${ref}” is not a branch, tag or commit`)
   const full = await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `${r}^{commit}`])
@@ -413,18 +413,4 @@ export async function worktrees(repo: RepoRef): Promise<Worktree[]> {
         repoId: known.has(id) ? id : undefined,
       }
     })
-}
-
-/** Commits exactly these changed files (new, changed, deleted or renamed), nothing else that is staged. */
-export async function commitFiles(repo: RepoRef, message: string, paths: string[]): Promise<string> {
-  if (!message.trim()) throw new GitError('Write a commit message')
-  const changes = await changesOf(repo)
-  const byPath = new Map(changes.map((f) => [f.path, f]))
-  const picked = paths.map((p) => byPath.get(p))
-  if (!picked.length || picked.some((f) => !f)) throw new GitError('Some files have no changes any more: reload')
-  const specs = [...new Set(picked.flatMap((f) => [f!.path, f!.oldPath].filter((x): x is string => !!x)))]
-  await git(repo.path, ['add', '-A', '--', ...specs])
-  // A path list commits those paths only, so other staged work stays staged.
-  await git(repo.path, ['commit', '-m', message.trim(), '--', ...specs], 180_000)
-  return (await git(repo.path, ['rev-parse', '--short', 'HEAD'])).trim()
 }

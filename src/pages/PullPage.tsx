@@ -1,13 +1,15 @@
 // One pull request: its description, the same review screen as local changes (tree,
 // colours, Viewed marks that reset when the author changes a file), comments on lines,
 // and one "Post review" that sends the verdict and every comment to GitHub at once.
+import { Checks } from '../components/pull/Checks'
+import { MergeButton } from '../components/pull/MergeButton'
+import { Thread } from '../components/pull/Thread'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ExternalLink, GitBranch, Loader2, MessageSquarePlus, Send } from 'lucide-react'
 import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api, type PullKey } from '../lib/api'
 import { cx } from '../lib/format'
-import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { PullStatus } from './Pulls'
@@ -35,6 +37,16 @@ function useDrafts(storageKey: string) {
     else localStorage.removeItem(storageKey)
   }
   return [drafts, save] as const
+}
+
+/** Comments on one line, grouped into threads (first comment, then its replies). */
+function threadsOf(comments: PullComment[]): PullComment[][] {
+  const groups = new Map<number, PullComment[]>()
+  for (const c of comments.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const root = c.replyTo ?? c.id
+    groups.set(root, [...(groups.get(root) ?? []), c])
+  }
+  return [...groups.values()].map((g) => g.toSorted((a, b) => Number(!!a.replyTo) - Number(!!b.replyTo)))
 }
 
 export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack: () => void }) {
@@ -121,13 +133,8 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
     if (!existing.length && !mineHere.length && !isEditing) return null
     return (
       <div className="space-y-2">
-        {existing.map((c) => (
-          <div key={c.id} className="rounded-lg border border-line bg-surface px-3 py-2">
-            <div className="text-[12px] text-ink3">
-              <span className="font-medium text-ink">{c.author}</span> · {ago(c.createdAt)}
-            </div>
-            <div className="mt-1 whitespace-pre-wrap">{c.body}</div>
-          </div>
+        {threadsOf(existing).map((t) => (
+          <Thread key={t[0].id} pr={pr} comments={t} canAct={detail.state === 'open'} onChange={load} />
         ))}
         {mineHere.map((c, i) => (
           <div key={i} className="rounded-lg border border-acc/40 bg-acc-soft px-3 py-2">
@@ -235,6 +242,22 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
           >
             <ExternalLink size={14} /> GitHub
           </a>
+          {detail.state === 'open' && (
+            <MergeButton
+              pr={pr}
+              blocked={
+                detail.mergeable === false
+                  ? 'GitHub says it can’t be merged yet (conflicts or required checks).'
+                  : detail.checks.some((c) => c.state === 'failure')
+                    ? 'Some checks failed.'
+                    : null
+              }
+              onDone={() => {
+                load()
+                void loadPulls(true)
+              }}
+            />
+          )}
           {detail.localRepoId && (
             <Button onClick={() => void checkout()} disabled={!!busy}>
               {busy === 'checkout' ? <Loader2 size={14} className="animate-spin" /> : <GitBranch size={14} />} Check out
@@ -263,6 +286,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
       )}
 
       {detail.body.trim() && <Description text={detail.body} />}
+      <Checks pr={pr} checks={detail.checks} />
 
       <p className="mt-6 flex items-center gap-1.5 text-[12px] text-ink3">
         <MessageSquarePlus size={13} /> Click a line number to comment on that line.
@@ -270,6 +294,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
       <div className="mt-3">
         <Review
           files={detail.files}
+          source={{ kind: 'pull', host: pr.host, repo: pr.repo, sha: detail.headSha, localRepoId: detail.localRepoId }}
           back={{ label: 'Pull requests', onClick: onBack }}
           barActions={
             detail.state === 'open' && (

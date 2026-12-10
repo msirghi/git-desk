@@ -1,4 +1,11 @@
 import type {
+  BlameLine,
+  ConflictState,
+  LastCommit,
+  Branch,
+  PullDefaults,
+  EditorId,
+  FileSource,
   Commit,
   CommitDetail,
   CommitHit,
@@ -37,6 +44,7 @@ async function call<T>(path: string, init?: { body: unknown }): Promise<T> {
 }
 
 const repo = (id: string) => `/api/repos/${id}`
+const qs = (o: Record<string, string>) => new URLSearchParams(o).toString()
 
 export interface ReleaseInfo {
   current: string
@@ -64,8 +72,16 @@ export const api = {
   branch: (id: string, name: string, hash: string) => call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),
   reviewed: (id: string, path: string, key: string, value: boolean) =>
     call<{ ok: true }>(`${repo(id)}/reviewed`, { body: { path, key, value } }),
-  commitFiles: (id: string, message: string, paths: string[], push: boolean) =>
-    call<{ hash: string; summary: RepoSummary }>(`${repo(id)}/commit`, { body: { message, paths, push } }),
+  commitFiles: (
+    id: string,
+    c: { message: string; paths: string[]; hunks: Record<string, string[]>; amend: boolean; push: boolean },
+  ) => call<{ hash: string; summary: RepoSummary }>(`${repo(id)}/commit`, { body: c }),
+  lastCommit: (id: string) => call<LastCommit | null>(`${repo(id)}/last-commit`),
+  undoCommit: (id: string) => call<RepoSummary>(`${repo(id)}/undo-commit`, { body: {} }),
+  conflicts: (id: string) => call<ConflictState>(`${repo(id)}/conflicts`),
+  resolve: (id: string, path: string, text?: string) =>
+    call<RepoSummary>(`${repo(id)}/resolve`, { body: { path, text } }),
+  mergeOp: (id: string, how: 'continue' | 'abort') => call<RepoSummary>(`${repo(id)}/merge-op`, { body: { how } }),
   discard: (id: string, path: string) => call<RepoSummary>(`${repo(id)}/discard`, { body: { path } }),
   compare: (id: string, from: string, to: string) =>
     call<FileChange[]>(`${repo(id)}/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
@@ -74,6 +90,26 @@ export const api = {
   stash: (id: string, index: number, action: 'apply' | 'pop' | 'drop') =>
     call<RepoSummary>(`${repo(id)}/stash`, { body: { index, action } }),
   worktrees: (id: string) => call<Worktree[]>(`${repo(id)}/worktrees`),
+  fileText: (src: FileSource, path: string) =>
+    call<{ text: string }>(
+      src.kind === 'local'
+        ? `${repo(src.repoId)}/file?${qs({ path, rev: src.rev ?? '' })}`
+        : `/api/pull/file?${qs({ host: src.host, repo: src.repo, sha: src.sha, path })}`,
+    ).then((r) => r.text),
+  blame: (id: string, path: string, rev = '') => call<BlameLine[]>(`${repo(id)}/blame?${qs({ path, rev })}`),
+  branches: (id: string) => call<Branch[]>(`${repo(id)}/branches`),
+  switchBranch: (id: string, name: string, remote: boolean) =>
+    call<RepoSummary>(`${repo(id)}/switch`, { body: { name, remote } }),
+  deleteBranch: (id: string, name: string, force: boolean) =>
+    call<RepoSummary>(`${repo(id)}/delete-branch`, { body: { name, force } }),
+  deleteMerged: (id: string) =>
+    call<{ deleted: string[]; summary: RepoSummary }>(`${repo(id)}/delete-merged`, { body: {} }),
+  pullDefaults: (id: string) => call<PullDefaults>(`${repo(id)}/pull-defaults`),
+  createPull: (id: string, p: { title: string; body: string; base: string; draft: boolean }) =>
+    call<{ url: string; number: number }>(`${repo(id)}/create-pull`, { body: p }),
+  history: (id: string, path: string) => call<Commit[]>(`${repo(id)}/history?${qs({ path })}`),
+  open: (id: string, path: string, line: number, editor: EditorId) =>
+    call<{ ok: true }>(`${repo(id)}/open`, { body: { path, line, editor } }),
 
   pulls: (refresh = false) => call<PullLists>(`/api/pulls${refresh ? '?refresh' : ''}`),
   pull: (p: PullKey) =>
@@ -81,6 +117,14 @@ export const api = {
   pullViewed: (p: PullKey, path: string, key: string, value: boolean) =>
     call<{ ok: true }>('/api/pull/reviewed', { body: { ...pk(p), path, key, value } }),
   checkout: (p: PullKey) => call<{ repoId: string }>('/api/pull/checkout', { body: pk(p) }),
+  reply: (p: PullKey, commentId: number, body: string) =>
+    call<{ ok: true }>('/api/pull/reply', { body: { ...pk(p), commentId, body } }),
+  resolveThread: (p: PullKey, threadId: string, resolved: boolean) =>
+    call<{ ok: true }>('/api/pull/resolve', { body: { ...pk(p), threadId, resolved } }),
+  checkLog: (p: PullKey, job: number) =>
+    call<{ log: string }>(`/api/pull/log?${qs({ host: p.host, repo: p.repo, n: String(p.number), job: String(job) })}`),
+  merge: (p: PullKey, method: 'merge' | 'squash' | 'rebase', deleteBranch: boolean) =>
+    call<{ ok: true }>('/api/pull/merge', { body: { ...pk(p), method, deleteBranch } }),
   submitReview: (p: PullKey, draft: ReviewDraft) =>
     call<{ ok: true }>('/api/pull/review', { body: { ...pk(p), ...draft } }),
 }

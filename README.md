@@ -59,8 +59,28 @@ new branch from a commit.
 that changes again after you viewed it is flagged. **Discard** puts one file back as it is
 in the last commit. **Commits** opens any commit to its full message and diff.
 **Compare** shows everything between two commits or branches, or from a commit to now —
-say, all an agent changed since it started. **Stash & worktrees** lists stashes (look
-inside, apply, delete) and the repository's worktrees.
+say, all an agent changed since it started. **Branches** lists local branches (how far
+ahead or behind, merged or not) and the ones only on the remote: switch, check out, delete,
+or delete every merged one at once. **Stash & worktrees** lists stashes (look inside,
+apply, delete) and the repository's worktrees.
+
+**Reading a diff.** Changed words inside a changed line are marked. Between hunks, show
+20 more lines or all of them; the unfold button in a file's header shows the whole file.
+⌥-click a line number (or the arrow button in the header) to open the file there in your
+editor — WebStorm, IntelliJ, VS Code, Cursor or Zed, chosen in Settings. The clock button
+shows blame (who changed each line, uncommitted lines included) and the file's history,
+each commit's change to it one click away.
+
+**Working with an agent.** Changes updates by itself while files change on disk. Click a
+line number to leave a note for the agent; **Notes** in the bar lists them and copies them
+all as one message (file, line, code and your note) to paste back to the agent.
+
+**Committing.** **Commit…** commits the files you pick (all, only the viewed ones, or only
+some hunks of a file: open it with ▸), can amend the last commit and push after.
+**Undo last commit** takes it back and leaves its changes in the files. When a merge,
+rebase or cherry-pick stops on conflicts, Changes shows each conflict side by side: use
+ours, theirs or both, then **Continue** (or **Abort**). **New pull request** on a branch
+pushes it and opens the pull request, its title and description taken from the commits.
 
 **Reviewing fast.** The bar at the top stays in view: back, the file you are reading,
 progress, **Next** (marks the file viewed and goes to the next unviewed one), collapse
@@ -75,7 +95,11 @@ the ones you reviewed that are still open, and yours, with checks, approvals and
 conflicts. Open one to review it on the same screen as local changes, comment on lines,
 then **Review** posts the summary, the verdict (comment, approve, request changes) and
 every line comment to GitHub at once. **Check out** switches your local copy to the pull
-request's branch. Git Desk never stores a GitHub token: it asks `gh`.
+request's branch. Reply to a thread or resolve it; see the checks and read the log of a
+failed GitHub Actions job; **Merge** (squash, merge commit or rebase, and delete the
+branch). Desktop notifications (Settings) tell you when a review is requested from you,
+when checks fail on your pull request, and when it is approved or changes are requested.
+Git Desk never stores a GitHub token: it asks `gh`.
 
 **Text size**: in Settings, the size of code in diffs (11–18 px) and a zoom for the whole
 interface (90–125%).
@@ -83,11 +107,11 @@ interface (90–125%).
 **Install as an app**: in Chrome or Edge, the install icon in the address bar, or the
 button in Settings. It opens in its own window; `git-desk` still has to be running.
 
-| Flag             | Meaning                                  |
-| ---------------- | ---------------------------------------- |
-| `--root <dir>`   | Also scan this folder (saved)            |
-| `--port <port>`  | Another port (default 4321)              |
-| `--no-open`      | Do not open the browser                  |
+| Flag            | Meaning                       |
+| --------------- | ----------------------------- |
+| `--root <dir>`  | Also scan this folder (saved) |
+| `--port <port>` | Another port (default 4321)   |
+| `--no-open`     | Do not open the browser       |
 
 Other commands: `git-desk version`, `git-desk stop`, `git-desk update`.
 
@@ -96,13 +120,20 @@ To keep it running in the background, start it with `--no-open` from a login ite
 
 ## What each button does
 
-| Action                | Git                                                        |
-| --------------------- | ---------------------------------------------------------- |
-| Fetch                 | `git fetch --all --prune`                                  |
-| Pull                  | `git pull --ff-only` — never creates a merge commit        |
-| Push                  | `git push`, or `git push -u origin HEAD` for a new branch  |
-| Branch from a commit  | `git switch -c <name> <hash>` (fetches first if the commit is not local) |
-| Changes               | `git diff HEAD` plus untracked files                       |
+| Action               | Git                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| Fetch                | `git fetch --all --prune`                                                                     |
+| Pull                 | `git pull --ff-only` — never creates a merge commit                                           |
+| Push                 | `git push`, or `git push -u origin HEAD` for a new branch                                     |
+| Branch from a commit | `git switch -c <name> <hash>` (fetches first if the commit is not local)                      |
+| Changes              | `git diff HEAD` plus untracked files                                                          |
+| Commit…              | `git commit -- <files>`; with hunks, built in a separate index so nothing else staged goes in |
+| Undo last commit     | `git reset --soft HEAD~1` — the changes stay in the files                                     |
+| Switch / Check out   | `git switch <branch>` / `git switch --track origin/<branch>`                                  |
+| Delete merged        | `git branch -d` for each branch merged into the base                                          |
+| Continue / Abort     | `git commit --no-edit` (merge) or `git <rebase\|cherry-pick> --continue`; `--abort`           |
+| New pull request     | push, then `gh pr create`                                                                     |
+| Merge                | `gh pr merge --squash\|--merge\|--rebase`                                                     |
 
 Anything git refuses (diverged branches, conflicts with uncommitted work, no network) shows as a
 short message; sort those out in the terminal.
@@ -113,7 +144,8 @@ short message; sort those out in the terminal.
   (blocks DNS-rebinding pages).
 - Every API call needs the token cookie (`HttpOnly`, `SameSite=Strict`); writes also need an
   `X-Git-Desk` header and a JSON body, which no other site can send without a CORS preflight.
-- Git runs without a shell and never waits for a password prompt.
+- Git runs without a shell and never waits for a password prompt. File paths are checked
+  to stay inside the repository before a file is read or opened.
 - Data lives in `~/.git-desk` (`config.json`, `reviewed.json`, `token`, all `0600`).
   Delete `token` to sign every browser out.
 

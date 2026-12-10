@@ -143,6 +143,25 @@ export interface PullComment {
   author: string
   createdAt: string
   replyTo?: number
+  /** On the first comment of a thread: the thread, to reply to and resolve. */
+  threadId?: string
+  resolved?: boolean
+}
+
+export interface PullThreadInfo {
+  id: string
+  resolved: boolean
+  rootId: number
+}
+
+export interface CheckRun {
+  id: number
+  name: string
+  state: 'success' | 'failure' | 'pending'
+  conclusion: string | null
+  url: string
+  /** A GitHub Actions job: its log can be read here. */
+  hasLog: boolean
 }
 
 export interface PullDetail {
@@ -156,6 +175,8 @@ export interface PullDetail {
   state: 'open' | 'closed' | 'merged'
   files: FileChange[]
   comments: PullComment[]
+  checks: CheckRun[]
+  mergeable: boolean | null
   localRepoId?: string
 }
 
@@ -172,6 +193,65 @@ export interface ReviewDraft {
   commitId: string
   comments: DraftComment[]
 }
+
+export interface Branch {
+  name: string
+  /** A branch only on the remote (no local branch tracks it). */
+  remote: boolean
+  current: boolean
+  upstream: string | null
+  ahead: number
+  behind: number
+  /** Its upstream was deleted on the remote (usually: the pull request was merged). */
+  gone: boolean
+  date: string
+  subject: string
+  /** Already merged into the base branch: safe to delete. */
+  merged: boolean
+  base: boolean
+}
+
+export interface PullDefaults {
+  branch: string
+  base: string
+  title: string
+  body: string
+  /** Commits on this branch that the base doesn't have. */
+  commits: number
+  pushed: boolean
+  remote: string | null
+}
+
+export interface LastCommit {
+  hash: string
+  message: string
+  /** Already on a remote branch: changing it rewrites shared history. */
+  pushed: boolean
+  merge: boolean
+  root: boolean
+}
+
+export interface ConflictState {
+  op: 'merge' | 'rebase' | 'cherry-pick' | 'revert' | null
+  /** Conflicted files and their text with the markers (null when it can't be read). */
+  files: { path: string; text: string | null }[]
+}
+
+export interface BlameLine {
+  /** Empty for lines not committed yet. */
+  hash: string
+  author: string
+  time: string
+  summary: string
+  text: string
+}
+
+export type EditorId = 'webstorm' | 'idea' | 'vscode' | 'cursor' | 'zed' | 'system'
+
+/** Where a review's files come from, to load whole files (lines around a change, blame). */
+export type FileSource =
+  | { kind: 'local'; repoId: string; rev?: string }
+  | { kind: 'pull'; host: string; repo: string; sha: string; localRepoId?: string }
 
 export interface ApiError {
   error: string

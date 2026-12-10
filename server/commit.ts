@@ -31,14 +31,14 @@ export async function lastCommit(repo: RepoRef): Promise<LastCommit | null> {
 }
 
 /** Raw `git diff` of one file, split into the part before the hunks and each hunk. */
-async function rawHunks(repo: RepoRef, path: string) {
+export async function rawHunks(repo: RepoRef, path: string) {
   const out = await git(repo.path, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '-U3', '--', path])
   const lines = out.split('\n')
   const first = lines.findIndex((l) => l.startsWith('@@'))
   if (first < 0) throw new GitError(`${path} has no changes any more: reload`)
   const head = lines.slice(0, first).join('\n')
   const hunks: { header: string; text: string }[] = []
-  for (let i = first; i < lines.length; ) {
+  for (let i = first; i < lines.length;) {
     let j = i + 1
     while (j < lines.length && !lines[j].startsWith('@@')) j++
     hunks.push({ header: lines[i], text: lines.slice(i, j).join('\n') })
@@ -62,8 +62,9 @@ export async function commitChanges(repo: RepoRef, req: CommitRequest): Promise<
     return headers.length < f.hunks.length
   })
   const whole = picked.filter((f) => !partial.some(([p]) => p === f!.path))
-  const specs = (list: typeof picked) =>
-    [...new Set(list.flatMap((f) => [f!.path, f!.oldPath].filter((x): x is string => !!x)))]
+  const specs = (list: typeof picked) => [
+    ...new Set(list.flatMap((f) => [f!.path, f!.oldPath].filter((x): x is string => !!x))),
+  ]
   const amend = req.amend ? ['--amend'] : []
 
   if (!partial.length) {
@@ -73,7 +74,8 @@ export async function commitChanges(repo: RepoRef, req: CommitRequest): Promise<
     await git(repo.path, ['commit', ...amend, '-m', message, ...(s.length ? ['--', ...s] : ['--only'])], 180_000)
   } else {
     for (const [path] of partial)
-      if (byPath.get(path)!.status !== 'modified') throw new GitError(`Only changed files can be committed in part: ${path}`)
+      if (byPath.get(path)!.status !== 'modified')
+        throw new GitError(`Only changed files can be committed in part: ${path}`)
     // Build the commit in a throwaway index: HEAD + whole files + the chosen hunks.
     const index = join(tmpdir(), `git-desk-index-${randomBytes(6).toString('hex')}`)
     const patchFile = `${index}.patch`

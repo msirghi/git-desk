@@ -277,6 +277,7 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
     state: string
     merged: boolean
     mergeable: boolean | null
+    draft?: boolean
   }
   const files: FileChange[] = parseDiff(filesToDiff(rawFiles))
   rawFiles.forEach((raw, i) => {
@@ -325,6 +326,7 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
     headRef: m.head.ref,
     baseRef: m.base.ref,
     state: m.merged ? 'merged' : m.state === 'open' ? 'open' : 'closed',
+    draft: m.draft === true,
     files,
     comments,
     checks,

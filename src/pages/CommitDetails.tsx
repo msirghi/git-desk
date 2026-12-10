@@ -1,7 +1,8 @@
 // What one commit did: the full message, who and when, the files it changed (each opens
 // to its diff), and "New branch from here".
+import { StartBisect } from '../components/bisect/Bisect'
 import { useEffect, useState } from 'react'
-import { Check, Cherry, ChevronDown, ChevronRight, Copy, GitBranch, History, Loader2, Undo2 } from 'lucide-react'
+import { Bug, Check, Cherry, ChevronDown, ChevronRight, Copy, GitBranch, History, Loader2, Undo2 } from 'lucide-react'
 import type { Commit, CommitDetail, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { cx, isBranchName, short } from '../lib/format'
@@ -28,6 +29,7 @@ export function CommitDetails({
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [branching, setBranching] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [bisecting, setBisecting] = useState(false)
 
   useEffect(() => {
     let stale = false
@@ -105,7 +107,18 @@ export function CommitDetails({
         <Button className="h-7 px-2.5 text-[12px]" onClick={() => setBranching(!branching)}>
           <GitBranch size={13} /> New branch from here
         </Button>
+        {onRewrite && (
+          <Button
+            kind="ghost"
+            className="h-7 px-2.5 text-[12px]"
+            title="Broken here? Find the commit that broke it"
+            onClick={() => setBisecting(true)}
+          >
+            <Bug size={13} /> Find when it broke
+          </Button>
+        )}
       </div>
+      {bisecting && <StartBisect repo={repo} commit={commit} desk={desk} onClose={() => setBisecting(false)} />}
 
       {branching && (
         <InlineBranch

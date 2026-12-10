@@ -25,6 +25,10 @@ export interface RepoSummary {
   removed: number
   /** origin as "owner/name" (lower case), when it has one. */
   remote: string | null
+  /** origin's host (github.com or an Enterprise host), when it has one. */
+  remoteHost?: string | null
+  /** When the oldest uncommitted change was made (ISO), if any. */
+  changedSince?: string | null
   error?: string
 }
 
@@ -192,6 +196,7 @@ export interface PullDetail {
   myReviewSha: string | null
   reviewers: Reviewer[]
   labels: Label[]
+  draft: boolean
   localRepoId?: string
 }
 
@@ -312,3 +317,73 @@ export type FileSource =
 export interface ApiError {
   error: string
 }
+
+/** One move of HEAD: commit, rebase, reset, checkout… */
+export interface ReflogEntry {
+  hash: string
+  /** HEAD@{n} */
+  ref: string
+  action: string
+  message: string
+  date: string
+}
+
+/** A copy of the files Git Desk took while you (or an agent) worked. */
+export interface Snapshot {
+  hash: string
+  at: string
+  files: number
+}
+
+export interface Tag {
+  name: string
+  hash: string
+  date: string
+  subject: string
+  annotated: boolean
+  /** On origin too (as last fetched). */
+  pushed: boolean
+}
+
+export interface BisectState {
+  active: boolean
+  /** The commit to test now (checked out). */
+  current: Commit | null
+  good: string[]
+  bad: string | null
+  /** About how many steps are left. */
+  steps: number
+  /** Found: the first bad commit. */
+  found: Commit | null
+  log: string
+}
+
+export interface ConversationComment {
+  id: number
+  author: string
+  body: string
+  createdAt: string
+}
+
+export interface Issue {
+  host: string
+  repo: string
+  number: number
+  title: string
+  url: string
+  labels: string[]
+  updatedAt: string
+}
+
+export interface CleanupRepo {
+  repoId: string
+  name: string
+  merged: string[]
+}
+
+export interface RepoSettings {
+  /** Script that must pass before Git Desk pushes. */
+  prePush?: string
+}
+
+export type CommitStyle = { conventional: boolean; types: string[] }

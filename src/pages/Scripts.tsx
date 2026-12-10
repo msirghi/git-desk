@@ -1,4 +1,5 @@
 // The project's scripts (package.json): run one and read its output here.
+import { BeforePush } from './scripts/BeforePush'
 import { useEffect, useState } from 'react'
 import { CircleCheck, CircleX, Loader2, Play, Square } from 'lucide-react'
 import type { Job, ProjectScripts, RepoSummary } from '../../shared/types.ts'
@@ -43,31 +44,34 @@ export function Scripts({ repo }: { repo: RepoSummary }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <ul ref={nav} aria-label="Scripts" className="space-y-0.5">
-        {sorted.map((s) => {
-          const mine = job?.script === s.name
-          return (
-            <li key={s.name}>
-              <button
-                data-nav
-                aria-label={`Run ${s.name}: ${s.command}`}
-                onClick={() => void run(s.name)}
-                title={s.command}
-                className={cx(
-                  'group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-sunken',
-                  mine && 'bg-sunken',
-                )}
-              >
-                <Play size={13} className="shrink-0 text-ink3 group-hover:text-acc" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-mono text-[13px]">{s.name}</span>
-                  <span className="block truncate font-mono text-[11px] text-ink3">{s.command}</span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div>
+        <BeforePush repo={repo} info={info} />
+        <ul ref={nav} aria-label="Scripts" className="space-y-0.5">
+          {sorted.map((s) => {
+            const mine = job?.script === s.name
+            return (
+              <li key={s.name}>
+                <button
+                  data-nav
+                  aria-label={`Run ${s.name}: ${s.command}`}
+                  onClick={() => void run(s.name)}
+                  title={s.command}
+                  className={cx(
+                    'group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-sunken',
+                    mine && 'bg-sunken',
+                  )}
+                >
+                  <Play size={13} className="shrink-0 text-ink3 group-hover:text-acc" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-mono text-[13px]">{s.name}</span>
+                    <span className="block truncate font-mono text-[11px] text-ink3">{s.command}</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
       <div className="min-w-0">
         {job ? (
           <>

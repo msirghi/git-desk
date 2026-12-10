@@ -129,6 +129,41 @@ Git Desk never stores a GitHub token: it asks `gh`.
 **Background fetch**: in Settings, fetch every repository every 5–60 minutes, so “behind”
 is current without pressing Fetch.
 
+**Undo anything**: Commits → **Undo…** (or ⌘K) lists every move of the branch — commit, amend,
+rebase, reset, pull — newest first. **Go back** returns there and keeps your uncommitted changes.
+
+**Small fixes in a review**: **Discard this part** on any hunk of an uncommitted change, and the
+pencil on a file opens it in place (⌘S saves).
+
+**Snapshots**: Changes → **Snapshots** keeps copies of your uncommitted files outside every
+branch — by hand, or every 2–30 minutes (Settings) while an agent works. Pick one to see what
+changed since and put any file back.
+
+**A task per folder**: Stash → **New task in its own folder** makes a branch in a worktree next
+to the repository, so a second agent works there without touching your files.
+
+**Tags** (Branches): create (with a message: annotated), push, delete here or on the remote, and
+compare a tag with the one before it.
+
+**Find when it broke**: on a commit, **Find when it broke** starts a bisect from the last commit
+that worked; answer Works / Broken on each commit, or let a script decide.
+
+**Check before push**: Scripts → **Before every push, run** a script; when it fails, nothing is
+pushed (Push, Commit and push, and new pull requests).
+
+**Commit messages**: in a repository that uses Conventional Commits, the commit dialog shows the
+types (the files' guess first) and warns when the title does not follow the format or is long.
+
+**More of a pull request**: edit its title and description, the conversation (comments not on a
+line), **Ready for review** / **Back to draft** / **Close** / **Reopen**, and **Re-run failed**
+for failed GitHub Actions jobs. **Issues** (home page) lists the issues assigned to you and opens
+new ones.
+
+**Clean up**: on the home page, delete merged branches in every repository at once. A repository
+whose uncommitted changes are older than a day is marked.
+
+**Language**: Settings → English or Русский.
+
 **Install as an app**: in Chrome or Edge, the install icon in the address bar, or the
 button in Settings. It opens in its own window; `git-desk` still has to be running.
 
@@ -161,26 +196,34 @@ Everything works without the mouse. The focus ring shows only when you use the k
 
 ## What each button does
 
-| Action               | Git                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| Fetch                | `git fetch --all --prune`                                                                     |
-| Pull                 | `git pull --ff-only` — never creates a merge commit                                           |
-| Push                 | `git push`, or `git push -u origin HEAD` for a new branch                                     |
-| Branch from a commit | `git switch -c <name> <hash>` (fetches first if the commit is not local)                      |
-| Changes              | `git diff HEAD` plus untracked files                                                          |
-| Commit…              | `git commit -- <files>`; with hunks, built in a separate index so nothing else staged goes in |
-| Undo last commit     | `git reset --soft HEAD~1` — the changes stay in the files                                     |
-| Switch / Check out   | `git switch <branch>` / `git switch --track origin/<branch>`                                  |
-| Delete merged        | `git branch -d` for each branch merged into the base                                          |
-| Continue / Abort     | `git commit --no-edit` (merge) or `git <rebase\|cherry-pick> --continue`; `--abort`           |
-| New pull request     | push, then `gh pr create`                                                                     |
-| Merge                | `gh pr merge --squash\|--merge\|--rebase`                                                     |
-| Cherry-pick / Revert | `git cherry-pick <hash>` / `git revert --no-edit <hash>`                                      |
-| Rewrite from here    | `git rebase -i --autostash <parent>` with your plan as the todo list, no editor               |
-| Stash changes        | `git stash push [-m <message>] [--include-untracked] [-- <files>]`                            |
-| Checkpoint           | a commit of the files as they are, under `refs/git-desk/checkpoint` (no branch moves)         |
-| Reviewers / labels   | `gh pr edit --add-reviewer\|--remove-reviewer\|--add-label\|--remove-label`                   |
-| Apply a suggestion   | replaces those lines in the file; you commit it                                               |
+| Action                | Git                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Fetch                 | `git fetch --all --prune`                                                                                   |
+| Pull                  | `git pull --ff-only` — never creates a merge commit                                                         |
+| Push                  | `git push`, or `git push -u origin HEAD` for a new branch                                                   |
+| Branch from a commit  | `git switch -c <name> <hash>` (fetches first if the commit is not local)                                    |
+| Changes               | `git diff HEAD` plus untracked files                                                                        |
+| Commit…               | `git commit -- <files>`; with hunks, built in a separate index so nothing else staged goes in               |
+| Undo last commit      | `git reset --soft HEAD~1` — the changes stay in the files                                                   |
+| Switch / Check out    | `git switch <branch>` / `git switch --track origin/<branch>`                                                |
+| Delete merged         | `git branch -d` for each branch merged into the base                                                        |
+| Continue / Abort      | `git commit --no-edit` (merge) or `git <rebase\|cherry-pick> --continue`; `--abort`                         |
+| New pull request      | push, then `gh pr create`                                                                                   |
+| Merge                 | `gh pr merge --squash\|--merge\|--rebase`                                                                   |
+| Cherry-pick / Revert  | `git cherry-pick <hash>` / `git revert --no-edit <hash>`                                                    |
+| Rewrite from here     | `git rebase -i --autostash <parent>` with your plan as the todo list, no editor                             |
+| Stash changes         | `git stash push [-m <message>] [--include-untracked] [-- <files>]`                                          |
+| Checkpoint            | a commit of the files as they are, under `refs/git-desk/checkpoint` (no branch moves)                       |
+| Reviewers / labels    | `gh pr edit --add-reviewer\|--remove-reviewer\|--add-label\|--remove-label`                                 |
+| Undo… / Go back       | `git log -g` (the reflog) / `git reset --keep <hash>`                                                       |
+| Discard this part     | `git apply -R` of that hunk                                                                                 |
+| Snapshot              | a commit of the files under `refs/git-desk/snapshots`; restore: `git restore --source=<snapshot> -- <file>` |
+| New task              | `git worktree add -b <branch> ../<repo>--<branch>`                                                          |
+| Tags                  | `git tag [-a -m]`, `git push origin refs/tags/<tag>`, `git tag -d` / `git push origin :refs/tags/<tag>`     |
+| Find when it broke    | `git bisect start <bad> <good>`, `good` / `bad` / `skip`, `run <runner> run <script>`, `reset`              |
+| Re-run failed         | `gh run rerun <run> --failed`                                                                               |
+| Ready / draft / close | `gh pr ready [--undo]`, `gh pr close`, `gh pr reopen`                                                       |
+| Apply a suggestion    | replaces those lines in the file; you commit it                                                             |
 
 Anything git refuses (diverged branches, conflicts with uncommitted work, no network) shows as a
 short message; sort those out in the terminal.

@@ -1,4 +1,5 @@
 // What the UI asks for, answered from the real repositories.
+import { changedSince } from './housekeeping.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { open } from 'node:fs/promises'
@@ -139,6 +140,11 @@ export async function summarize(repo: RepoRef): Promise<RepoSummary> {
       added: changes.reduce((n, f) => n + f.additions, 0),
       removed: changes.reduce((n, f) => n + f.deletions, 0),
       remote: remoteOf(repo)?.slug ?? null,
+      remoteHost: remoteOf(repo)?.host ?? null,
+      changedSince: await changedSince(
+        repo,
+        changes.filter((f) => f.status !== 'deleted').map((f) => f.path),
+      ),
     }
   } catch (e) {
     return {

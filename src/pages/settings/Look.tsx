@@ -1,4 +1,6 @@
 // Light, dark, or as the system is.
+import { api } from '../../lib/api'
+import { applyLanguage, lang } from '../../lib/i18n'
 import { useState } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { THEMES, setTheme, theme, type Theme } from '../../lib/appearance'
@@ -9,6 +11,7 @@ const ICON = { system: Monitor, light: Sun, dark: Moon }
 
 export function Look() {
   const [t, setT] = useState(theme)
+  const [language, setLanguage] = useState(lang)
   return (
     <section className="mt-12 border-t border-line pt-6">
       <h2 className="text-[15px] font-semibold">Theme</h2>
@@ -32,6 +35,29 @@ export function Look() {
             </button>
           )
         })}
+      </div>
+      <h2 className="mt-8 text-[15px] font-semibold">Language</h2>
+      <div role="group" aria-label="Language" className="mt-4 flex w-fit rounded-md border border-line2 p-0.5">
+        {(['en', 'ru'] as const).map((l) => (
+          <button
+            key={l}
+            aria-pressed={l === language}
+            onClick={() => {
+              applyLanguage(l)
+              void api.setLanguage(l).catch(() => {})
+              // English back: the page has Russian text in it, so start over
+              if (l === 'en' && language === 'ru') location.reload()
+              setLanguage(l)
+            }}
+            className={cx(
+              'flex h-7 items-center rounded px-2.5 text-[12px]',
+              l === language ? 'bg-acc text-white' : 'text-ink2 hover:bg-sunken hover:text-ink',
+            )}
+            data-no-translate
+          >
+            {l === 'en' ? 'English' : 'Русский'}
+          </button>
+        ))}
       </div>
     </section>
   )

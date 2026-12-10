@@ -18,6 +18,7 @@ import {
   GitBranch,
   Loader2,
   RefreshCw,
+  Undo2,
 } from 'lucide-react'
 import type { Commit, DiffLine, FileChange, FileSource, RepoSummary, SyncOp } from '../shared/types.ts'
 import { api } from './lib/api'
@@ -298,6 +299,8 @@ export interface Annotations {
   onComment?: (path: string, line: DiffLine) => void
   /** ⌥-click on a line number: open the file there in the editor. */
   onOpen?: (path: string, line: number) => void
+  /** Throw away one hunk of an uncommitted change. */
+  onDiscardHunk?: (path: string, header: string) => void
 }
 
 export function DiffView({
@@ -341,6 +344,18 @@ export function DiffView({
       <div className={split ? '' : 'w-max min-w-full'}>
         {file.hunks.map((hunk, i) => (
           <div key={i}>
+            {annotations?.onDiscardHunk && file.hunks.length > 1 && (
+              <div className="sticky left-0 flex w-fit items-center px-1 font-sans">
+                <Confirm
+                  question="Discard this part?"
+                  confirm="Discard"
+                  label={`Discard this part (${hunk.header.split('@@')[1]?.trim() ?? ''})`}
+                  onConfirm={() => annotations.onDiscardHunk!(file.path, hunk.header)}
+                >
+                  <Undo2 size={12} /> <span className="text-[11px]">Discard this part</span>
+                </Confirm>
+              </div>
+            )}
             <GapView ctx={ctx} i={i} header={hunk.header} path={file.path} split={split} annotations={annotations} />
             <Hunk path={file.path} lines={hunk.lines} split={split} annotations={annotations} />
           </div>

@@ -12,20 +12,22 @@ const field =
   'h-8 w-full rounded-md border border-line2 bg-surface px-2.5 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
 export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
-  const [from, setFrom] = useState(repo.base ? `origin/${repo.base}` : 'HEAD~1')
-  const [to, setTo] = useState('')
+  // "?from=v1.3&to=v1.4" in the address (Tags → since…) fills both and compares at once
+  const [asked] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? ''))
+  const [from, setFrom] = useState(asked.get('from') ?? (repo.base ? `origin/${repo.base}` : 'HEAD~1'))
+  const [to, setTo] = useState(asked.get('to') ?? '')
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [rev, setRev] = useState('')
   const [base, setBase] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const run = async (e?: React.FormEvent) => {
+  const run = async (e?: React.FormEvent, a = from, b = to) => {
     e?.preventDefault()
     setBusy(true)
     try {
-      setFiles(await api.compare(repo.id, from, to))
-      setRev(to.trim())
-      setBase(from.trim())
+      setFiles(await api.compare(repo.id, a, b))
+      setRev(b.trim())
+      setBase(a.trim())
     } catch (err) {
       desk.toast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -35,7 +37,16 @@ export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk;
 
   return (
     <>
-      <form onSubmit={(e) => void run(e)} className="flex flex-wrap items-end gap-2">
+      <form
+        onSubmit={(e) => void run(e)}
+        ref={(el) => {
+          // opened with ?from=…: compare once, right away
+          if (!el || el.dataset.ran || !asked.get('from')) return
+          el.dataset.ran = '1'
+          void run(undefined, asked.get('from')!, asked.get('to') ?? '')
+        }}
+        className="flex flex-wrap items-end gap-2"
+      >
         <label className="min-w-[10rem] flex-1">
           <span className="text-[12px] text-ink3">From (commit, branch or tag)</span>
           <input

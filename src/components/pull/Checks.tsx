@@ -1,10 +1,10 @@
 // The pull request's checks, with the log of a failed GitHub Actions job one click away.
 import { Dialog } from '../Dialog'
 import { useEffect, useState } from 'react'
-import { CircleCheck, CircleDot, CircleX, ExternalLink, Loader2, ScrollText, X } from 'lucide-react'
+import { CircleCheck, CircleDot, CircleX, ExternalLink, Loader2, RefreshCw, ScrollText, X } from 'lucide-react'
 import type { CheckRun } from '../../../shared/types.ts'
 import { api, type PullKey } from '../../lib/api'
-import { errorText } from '../../lib/notify'
+import { errorText, notify } from '../../lib/notify'
 
 const ICON = {
   success: <CircleCheck size={14} className="text-add" />,
@@ -12,8 +12,9 @@ const ICON = {
   pending: <CircleDot size={14} className="text-warn" />,
 }
 
-export function Checks({ pr, checks }: { pr: PullKey; checks: CheckRun[] }) {
+export function Checks({ pr, checks, onChange }: { pr: PullKey; checks: CheckRun[]; onChange?: () => void }) {
   const [log, setLog] = useState<CheckRun | null>(null)
+  const [rerunning, setRerunning] = useState(false)
   if (!checks.length) return null
   const failed = checks.filter((c) => c.state === 'failure').length
   const pending = checks.filter((c) => c.state === 'pending').length
@@ -26,6 +27,30 @@ export function Checks({ pr, checks }: { pr: PullKey; checks: CheckRun[] }) {
         <span className="text-ink2">
           {failed ? `${failed} failed` : pending ? `${pending} running` : 'all passed'} · {checks.length} in all
         </span>
+        {failed > 0 && checks.some((c) => c.state === 'failure' && c.hasLog) && (
+          <button
+            disabled={rerunning}
+            onClick={(e) => {
+              e.preventDefault()
+              setRerunning(true)
+              const jobs = checks.filter((c) => c.state === 'failure' && c.hasLog).map((c) => c.id)
+              api.rerun(pr, jobs).then(
+                (r) => {
+                  notify(`Re-running the failed jobs of ${r.runs} ${r.runs === 1 ? 'workflow' : 'workflows'}`)
+                  setRerunning(false)
+                  onChange?.()
+                },
+                (err) => {
+                  notify(errorText(err), 'error')
+                  setRerunning(false)
+                },
+              )
+            }}
+            className="ml-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] text-acc hover:bg-acc-soft disabled:opacity-50"
+          >
+            {rerunning ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Re-run failed
+          </button>
+        )}
       </summary>
       <ul className="divide-y divide-line border-t border-line">
         {sorted.map((c) => (

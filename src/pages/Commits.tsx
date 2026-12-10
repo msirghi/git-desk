@@ -1,5 +1,6 @@
 // History of the current branch; a query searches every branch of this repo.
 // Clicking a commit opens its details: full message, changed files with diffs, and "New branch".
+import { UndoButton } from '../components/UndoDialog'
 import { useEffect, useMemo, useState } from 'react'
 import { GraphCell } from './commits/GraphCell'
 import { graphRows } from '../lib/graph'
@@ -68,6 +69,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
           <input type="checkbox" className="accent-acc" checked={all} onChange={(e) => setAll(e.target.checked)} />
           All branches
         </label>
+        <UndoButton repo={repo} desk={desk} />
       </div>
 
       {!list && (

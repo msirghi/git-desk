@@ -1,6 +1,7 @@
 // Commit from the review: pick the files (all, or only the ones you marked viewed) or
 // only some hunks of a file, write the message, optionally amend the last commit or push.
 // Only what you picked goes into the commit.
+import { TypeChips } from './commit/TypeChips'
 import { Dialog } from './Dialog'
 import { GitCommitHorizontal, Loader2 } from 'lucide-react'
 import type { FileChange, RepoSummary } from '../../shared/types.ts'
@@ -43,9 +44,19 @@ export function CommitDialog({
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void f.submit()
         }}
         rows={3}
-        placeholder="Commit message — first line is the title"
+        aria-label="Commit message"
+        aria-describedby={f.problem ? 'commit-problem' : undefined}
+        placeholder={f.guess ? `${f.guess}: what changed` : 'Commit message — first line is the title'}
         className="mt-4 w-full rounded-md border border-line2 bg-surface px-3 py-2 text-[14px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
       />
+      {f.style?.conventional && (
+        <TypeChips style={f.style} guess={f.guess} message={f.message} onChange={f.setMessage} />
+      )}
+      {f.problem && (
+        <p id="commit-problem" className="mt-1.5 text-[12px] text-warn">
+          {f.problem}
+        </p>
+      )}
 
       <div className="mt-4 flex items-center justify-between text-[13px]">
         <span className="text-ink2">

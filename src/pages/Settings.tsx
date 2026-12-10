@@ -5,7 +5,7 @@ import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react
 import { useInstall } from '../lib/install'
 import { Look } from './settings/Look'
 import { Autostart } from './settings/Autostart'
-import { BackgroundFetch } from './settings/BackgroundFetch'
+import { AutoSnapshots, BackgroundFetch } from './settings/BackgroundFetch'
 import { CODE_SIZES, UI_SCALES, codeSize, setCodeSize, setUiScale, uiScale } from '../lib/appearance'
 import { cx } from '../lib/format'
 import { EDITORS, editor, setEditor } from '../lib/editor'
@@ -87,6 +87,7 @@ export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
       <Notifications />
 
       <BackgroundFetch />
+      <AutoSnapshots />
 
       <InstallApp />
 

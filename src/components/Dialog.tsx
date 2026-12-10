@@ -6,7 +6,7 @@ import { cx } from '../lib/format'
 import { useDialog } from '../lib/useDialog'
 
 const OVERLAY = {
-  center: 'grid place-items-center bg-black/40 p-4',
+  center: 'grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/40 p-4',
   side: 'flex justify-end bg-black/30',
   top: 'bg-black/30 p-4 pt-[12vh]',
 }

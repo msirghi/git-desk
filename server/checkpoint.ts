@@ -18,7 +18,7 @@ const WHO = {
 }
 
 /** A tree of the working copy as it is now, built in a throwaway index. */
-async function snapshot(repo: RepoRef): Promise<string> {
+export async function snapshot(repo: RepoRef): Promise<string> {
   const index = join(tmpdir(), `git-desk-snap-${randomBytes(6).toString('hex')}`)
   const env = { GIT_INDEX_FILE: index }
   try {

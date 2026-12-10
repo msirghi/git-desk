@@ -11,12 +11,12 @@ import { checkPath } from './files.ts'
 
 const NO_EDITOR = { GIT_EDITOR: 'true' }
 
-async function gitPath(repo: RepoRef, p: string): Promise<string> {
+export async function gitPath(repo: RepoRef, p: string): Promise<string> {
   const rel = (await git(repo.path, ['rev-parse', '--git-path', p])).trim()
   return isAbsolute(rel) ? rel : join(repo.path, rel)
 }
 
-async function busy(repo: RepoRef): Promise<boolean> {
+export async function busy(repo: RepoRef): Promise<boolean> {
   for (const p of ['rebase-merge', 'rebase-apply', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD'])
     if (existsSync(await gitPath(repo, p))) return true
   return false

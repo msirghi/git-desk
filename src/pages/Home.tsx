@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronRight, GitPullRequest, Loader2, RefreshCw, Settings } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, CircleDot, GitPullRequest, Loader2, RefreshCw, Settings } from 'lucide-react'
 import type { CommitHit } from '../../shared/types.ts'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
@@ -6,6 +6,12 @@ import { BranchName, Button, RepoStatus, SyncButtons } from '../ui'
 import { GlobalSearch } from './Search'
 import { commandsFor } from '../lib/commands'
 import { useListNav } from '../lib/useListNav'
+import { CleanupButton } from '../components/Cleanup'
+import type { RepoSummary } from '../../shared/types.ts'
+
+const DAY = 24 * 3600_000
+/** Uncommitted changes nobody touched for a day: easy to forget. */
+const stale = (r: RepoSummary) => !!r.changedSince && Date.now() - Date.parse(r.changedSince) > DAY
 import { FolderPicker } from '../components/FolderPicker'
 import { UpdateBanner } from '../components/UpdateBanner'
 
@@ -34,6 +40,8 @@ export function Home({
         .map((p) => p.number),
     ).size
 
+  const forgotten = repos.filter(stale).length
+
   if (desk.repos && !desk.roots.length) return <FirstRun desk={desk} />
 
   return (
@@ -50,6 +58,13 @@ export function Home({
               </span>
             )}
           </Button>
+          <a
+            href="#/issues"
+            title="Issues assigned to you"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
+          >
+            <CircleDot size={16} /> <span className="hidden sm:inline">Issues</span>
+          </a>
           <Button kind="ghost" className="px-2" title="Settings" onClick={onSettings}>
             <Settings size={17} />
           </Button>
@@ -57,6 +72,12 @@ export function Home({
       </div>
       <p className="mt-1 text-ink2">
         {desk.repos ? `${repos.length} repositories` : 'Reading repositories…'}
+        {forgotten > 0 && (
+          <>
+            {' · '}
+            <span className="text-warn">{forgotten} with changes older than a day</span>
+          </>
+        )}
         {toReview > 0 && (
           <>
             {' · '}
@@ -77,6 +98,7 @@ export function Home({
       />
 
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
+        {repos.length > 0 && <CleanupButton desk={desk} />}
         <Button kind="ghost" disabled={anyBusy || !repos.length} onClick={() => void desk.syncAll('fetch')}>
           <RefreshCw size={14} /> Fetch all
         </Button>
@@ -126,6 +148,14 @@ export function Home({
                 {r.changed > 0 && (r.added > 0 || r.removed > 0) && (
                   <span className="shrink-0 font-mono text-[12px] tabular-nums" title="Uncommitted lines">
                     <span className="text-add">+{r.added}</span> <span className="text-del">−{r.removed}</span>
+                  </span>
+                )}
+                {stale(r) && (
+                  <span
+                    className="shrink-0 rounded bg-warn-soft px-1.5 text-[11px] whitespace-nowrap text-warn"
+                    title="Uncommitted changes lying here for a while: commit, stash or discard them"
+                  >
+                    changed {ago(r.changedSince)}
                   </span>
                 )}
                 {r.lastFetched && (

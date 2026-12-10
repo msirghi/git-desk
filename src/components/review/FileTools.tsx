@@ -1,7 +1,8 @@
 // Per-file buttons in a review: the whole file, open in the editor, blame and history.
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, Eye, History, UnfoldVertical } from 'lucide-react'
+import { ExternalLink, Eye, History, Pencil, UnfoldVertical } from 'lucide-react'
+import { EditFile } from './EditFile'
 import { isMarkdown } from '../../lib/raw'
 import type { FileChange, FileSource } from '../../../shared/types.ts'
 import { editorName, localRepo, openFile } from '../../lib/editor'
@@ -29,6 +30,10 @@ export function FileTools({
   onPreview: (v: boolean) => void
 }) {
   const [info, setInfo] = useState(false)
+  const [editing, setEditing] = useState(false)
+  // only the working copy can be edited (not a commit, a stash or a pull request)
+  const editable =
+    source?.kind === 'local' && !source.rev && file.status !== 'deleted' && !file.directory && !file.binary
   const repoId = localRepo(source)
   const canWhole = !!source && !!gapsOf(file)
   const exists = file.status !== 'deleted' && !file.directory
@@ -52,6 +57,14 @@ export function FileTools({
         >
           <UnfoldVertical size={15} />
         </button>
+      )}
+      {editable && repoId && (
+        <button className={btn} title="Edit the file here" onClick={() => setEditing(true)}>
+          <Pencil size={14} />
+        </button>
+      )}
+      {editing && repoId && (
+        <EditFile repoId={repoId} path={file.path} line={firstChanged(file)} onClose={() => setEditing(false)} />
       )}
       {repoId && exists && (
         <button className={btn} title="Blame and history" onClick={() => setInfo(true)}>

@@ -120,3 +120,18 @@ export function stopJob(id: string) {
     j.child.kill('SIGTERM')
   }
 }
+
+/** Waits for a job to finish (for the check before a push). */
+export async function waitJob(id: string, timeoutMs = 15 * 60_000): Promise<Job> {
+  const until = Date.now() + timeoutMs
+  for (;;) {
+    const j = jobs.get(id)
+    if (!j) throw new GitError('The check disappeared')
+    if (j.status !== 'running') return view(j)
+    if (Date.now() > until) {
+      stopJob(id)
+      throw new GitError(`${j.script} took too long: stopped`)
+    }
+    await new Promise((r) => setTimeout(r, 300))
+  }
+}

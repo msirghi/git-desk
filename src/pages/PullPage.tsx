@@ -1,6 +1,7 @@
 // One pull request: its description, the same review screen as local changes (tree,
 // colours, Viewed marks that reset when the author changes a file), comments on lines,
 // and one "Post review" that sends the verdict and every comment to GitHub at once.
+import { Conversation, Description, StateButtons } from '../components/pull/Conversation'
 import { usePageKeys } from '../lib/usePageKeys'
 import { usePullView } from '../components/pull/usePullView'
 import { Checks } from '../components/pull/Checks'
@@ -13,7 +14,6 @@ import { People } from '../components/pull/People'
 import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api, type PullKey } from '../lib/api'
-import { cx } from '../lib/format'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { PullStatus } from './Pulls'
@@ -270,6 +270,9 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
             <span className="inline-flex min-w-0 items-center gap-1 font-mono text-[12px]">
               <GitBranch size={13} className="text-ink3" /> {detail.baseRef} ← {detail.headRef}
             </span>
+            {detail.draft && detail.state === 'open' && (
+              <span className="rounded bg-sunken px-1.5 py-0.5 text-[11px] text-ink2">Draft</span>
+            )}
             {detail.state !== 'open' && (
               <span className="rounded bg-sunken px-1.5 py-0.5 text-[11px] text-ink2">
                 {detail.state === 'merged' ? 'Merged' : 'Closed'}
@@ -287,6 +290,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
           >
             <ExternalLink size={14} /> GitHub
           </a>
+          <StateButtons pr={pr} detail={detail} onChange={load} />
           {detail.state === 'open' && (
             <MergeButton
               pr={pr}
@@ -332,8 +336,9 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
         />
       )}
 
-      {detail.body.trim() && <Description text={detail.body} />}
-      <Checks pr={pr} checks={detail.checks} />
+      <Description pr={pr} detail={detail} onChange={load} />
+      <Checks pr={pr} checks={detail.checks} onChange={load} />
+      <Conversation pr={pr} open={detail.state === 'open'} />
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {pv.picker}
@@ -396,21 +401,6 @@ function Back({ onBack }: { onBack: () => void }) {
     <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
       <ArrowLeft size={14} /> Pull requests
     </button>
-  )
-}
-
-function Description({ text }: { text: string }) {
-  const [open, setOpen] = useState(false)
-  const long = text.split('\n').length > 8 || text.length > 600
-  return (
-    <div className="mt-5 rounded-xl border border-line bg-surface px-4 py-3">
-      <div className={cx('text-[13px] whitespace-pre-wrap text-ink2', !open && long && 'line-clamp-6')}>{text}</div>
-      {long && (
-        <button onClick={() => setOpen(!open)} className="mt-1 text-[12px] text-acc hover:underline">
-          {open ? 'Show less' : 'Show all'}
-        </button>
-      )}
-    </div>
   )
 }
 

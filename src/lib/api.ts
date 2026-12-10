@@ -1,4 +1,13 @@
 import type {
+  BisectState,
+  CleanupRepo,
+  CommitStyle,
+  ConversationComment,
+  Issue,
+  ReflogEntry,
+  RepoSettings,
+  Snapshot,
+  Tag,
   BlameLine,
   Label,
   RebaseStep,
@@ -63,7 +72,53 @@ export const api = {
   release: (check = false) => call<ReleaseInfo>(`/api/version${check ? '?check' : ''}`),
   update: () => call<{ version: string }>('/api/update', { body: {} }),
   repos: () => call<RepoSummary[]>('/api/repos'),
-  config: () => call<{ roots: string[]; fetchEvery: number }>('/api/config'),
+  config: () =>
+    call<{ roots: string[]; fetchEvery: number; snapshotEvery: number; language: 'en' | 'ru' }>('/api/config'),
+  setSnapshotEvery: (minutes: number) =>
+    call<{ snapshotEvery: number }>('/api/config/snapshots', { body: { minutes } }),
+  setLanguage: (language: 'en' | 'ru') => call<{ language: string }>('/api/config/language', { body: { language } }),
+  issues: () => call<Issue[]>('/api/issues'),
+  createIssue: (o: { host: string; repo: string; title: string; body: string }) =>
+    call<{ url: string }>('/api/issues', { body: o }),
+  cleanup: () => call<CleanupRepo[]>('/api/cleanup'),
+  runCleanup: (repoIds: string[]) => call<{ deleted: Record<string, string[]> }>('/api/cleanup', { body: { repoIds } }),
+  reflog: (id: string) => call<ReflogEntry[]>(`${repo(id)}/reflog`),
+  restore: (id: string, hash: string) => call<RepoSummary>(`${repo(id)}/restore`, { body: { hash } }),
+  snapshots: (id: string) => call<Snapshot[]>(`${repo(id)}/snapshots`),
+  takeSnapshot: (id: string) => call<{ snapshot: Snapshot | null }>(`${repo(id)}/snapshot`, { body: {} }),
+  snapshotDiff: (id: string, hash: string) => call<FileChange[]>(`${repo(id)}/snapshot-diff?${qs({ hash })}`),
+  restoreFromSnapshot: (id: string, hash: string, path: string) =>
+    call<RepoSummary>(`${repo(id)}/snapshot-restore`, { body: { hash, path } }),
+  discardHunk: (id: string, path: string, header: string) =>
+    call<RepoSummary>(`${repo(id)}/discard-hunk`, { body: { path, header } }),
+  saveFile: (id: string, path: string, text: string) =>
+    call<RepoSummary>(`${repo(id)}/save-file`, { body: { path, text } }),
+  addTask: (id: string, branch: string, from = '') =>
+    call<{ path: string }>(`${repo(id)}/task-add`, { body: { branch, from } }),
+  removeTask: (id: string, path: string, force = false) =>
+    call<RepoSummary>(`${repo(id)}/task-remove`, { body: { path, force } }),
+  tags: (id: string) => call<Tag[]>(`${repo(id)}/tags`),
+  createTag: (id: string, name: string, hash: string, message: string) =>
+    call<RepoSummary>(`${repo(id)}/tag-create`, { body: { name, hash, message } }),
+  pushTag: (id: string, name: string) => call<RepoSummary>(`${repo(id)}/tag-push`, { body: { name } }),
+  deleteTag: (id: string, name: string, remote: boolean) =>
+    call<RepoSummary>(`${repo(id)}/tag-delete`, { body: { name, remote } }),
+  bisect: (id: string) => call<BisectState>(`${repo(id)}/bisect`),
+  bisectStep: (
+    id: string,
+    b: { op: 'start' | 'good' | 'bad' | 'skip' | 'reset' | 'run'; good?: string; bad?: string; script?: string },
+  ) => call<BisectState>(`${repo(id)}/bisect`, { body: b }),
+  commitStyle: (id: string) => call<CommitStyle>(`${repo(id)}/commit-style`),
+  repoSettings: (id: string) => call<RepoSettings>(`${repo(id)}/settings`),
+  setRepoSettings: (id: string, s: RepoSettings) =>
+    call<RepoSettings>(`${repo(id)}/settings`, { body: { prePush: s.prePush ?? '' } }),
+  conversation: (p: PullKey) => call<ConversationComment[]>(`/api/pull/conversation?${pq(p)}`),
+  addComment: (p: PullKey, body: string) => call<{ ok: true }>('/api/pull/comment', { body: { ...pk(p), body } }),
+  describe: (p: PullKey, title: string, body: string) =>
+    call<{ ok: true }>('/api/pull/describe', { body: { ...pk(p), title, body } }),
+  pullState: (p: PullKey, to: 'ready' | 'draft' | 'close' | 'reopen') =>
+    call<{ ok: true }>('/api/pull/state', { body: { ...pk(p), to } }),
+  rerun: (p: PullKey, jobs: number[]) => call<{ runs: number }>('/api/pull/rerun', { body: { ...pk(p), jobs } }),
   autostart: () => call<{ supported: boolean; on: boolean }>('/api/autostart'),
   setAutostart: (on: boolean) => call<{ supported: boolean; on: boolean }>('/api/autostart', { body: { on } }),
   setFetchEvery: (minutes: number) => call<{ fetchEvery: number }>('/api/config/fetch', { body: { minutes } }),

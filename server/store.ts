@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import type { RepoSettings } from '../shared/types.ts'
 
 export const HOME_DIR = process.env.GIT_DESK_HOME ?? join(homedir(), '.git-desk')
 const CONFIG = join(HOME_DIR, 'config.json')
@@ -19,6 +20,12 @@ export interface Config {
   lastPicked?: string
   /** Fetch every repository in the background this often, in minutes; 0 = never. */
   fetchEvery: number
+  /** Save a snapshot of changed files this often, in minutes; 0 = never. */
+  snapshotEvery: number
+  /** Per repository path. */
+  repos: Record<string, RepoSettings>
+  /** Show the app in Russian. */
+  language: 'en' | 'ru'
 }
 
 function ensureDir() {
@@ -48,6 +55,9 @@ export function readConfig(): Config {
     roots: Array.isArray(c.roots) ? c.roots : [],
     lastPicked: typeof c.lastPicked === 'string' ? c.lastPicked : undefined,
     fetchEvery: typeof c.fetchEvery === 'number' && c.fetchEvery >= 0 ? c.fetchEvery : 0,
+    snapshotEvery: typeof c.snapshotEvery === 'number' && c.snapshotEvery >= 0 ? c.snapshotEvery : 0,
+    repos: c.repos && typeof c.repos === 'object' ? c.repos : {},
+    language: c.language === 'ru' ? 'ru' : 'en',
   }
 }
 
@@ -76,6 +86,30 @@ export function setFetchEvery(minutes: number): Config {
   const c = { ...readConfig(), fetchEvery: Math.max(0, Math.min(24 * 60, Math.round(minutes))) }
   writeJson(CONFIG, c)
   return c
+}
+
+export function setSnapshotEvery(minutes: number): Config {
+  const c = { ...readConfig(), snapshotEvery: Math.max(0, Math.min(24 * 60, Math.round(minutes))) }
+  writeJson(CONFIG, c)
+  return c
+}
+
+export function setLanguage(language: string): Config {
+  const c = { ...readConfig(), language: language === 'ru' ? ('ru' as const) : ('en' as const) }
+  writeJson(CONFIG, c)
+  return c
+}
+
+export function repoSettings(path: string): RepoSettings {
+  return readConfig().repos[path] ?? {}
+}
+
+export function setRepoSettings(path: string, s: RepoSettings): RepoSettings {
+  const c = readConfig()
+  const next = { ...c.repos[path], ...s }
+  if (!next.prePush) delete next.prePush
+  writeJson(CONFIG, { ...c, repos: { ...c.repos, [path]: next } })
+  return next
 }
 
 export function removeRoot(path: string): Config {

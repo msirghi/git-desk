@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { UndoDialog } from '../components/UndoDialog'
+import { BisectBar } from '../components/bisect/Bisect'
+import { SnapshotsButton } from '../components/snapshots/Snapshots'
 import { usePageKeys } from '../lib/usePageKeys'
 import {
   ArrowLeft,
@@ -74,6 +77,8 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
   const pullError = useCallback((m: string) => toast(m, 'error'), [toast])
   const canPull = !!repo.remote && !repo.detached && repo.branch !== repo.base
   const [branchFrom, setBranchFrom] = useState<Commit | null>(null)
+  const [undo, setUndo] = useState(false)
+  useAsk('undo', () => setUndo(true))
   useAsk('new-pull', () =>
     canPull ? setNewPull(true) : toast('Switch to a branch other than the base, with a remote, first', 'error'),
   )
@@ -112,6 +117,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         <SyncButtons repo={repo} busy={desk.busy[repo.id]} onSync={(op) => void desk.sync(repo.id, op)} />
       </div>
 
+      {undo && <UndoDialog repo={repo} desk={desk} onClose={() => setUndo(false)} />}
       {branchFrom && (
         <BranchDialog
           repoName={repo.name}
@@ -154,6 +160,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         )}
       </div>
 
+      <BisectBar repo={repo} desk={desk} />
       {repo.error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{repo.error}</div>}
 
       <div
@@ -332,11 +339,26 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
         files={cp.active ? (cp.files ?? []) : files}
         onViewed={cp.active ? undefined : viewed}
         source={{ kind: 'local', repoId: repo.id, baseRev: cp.active ? cp.hash : 'HEAD' }}
-        annotations={notes.annotations}
+        annotations={
+          cp.active
+            ? notes.annotations
+            : {
+                ...notes.annotations,
+                onDiscardHunk: (path, header) =>
+                  void api.discardHunk(repo.id, path, header).then(
+                    () => {
+                      toast(`Discarded a part of ${path.split('/').pop()}`)
+                      bump()
+                    },
+                    (e: Error) => toast(e.message, 'error'),
+                  ),
+              }
+        }
         back={{ label: 'All repositories', onClick: onBack }}
         barActions={
           <>
             {cp.controls}
+            <SnapshotsButton repo={repo} />
             {notes.button}
             <Button kind="primary" className="h-7 px-2.5 text-[12px]" onClick={() => setCommitting(true)}>
               <GitCommitHorizontal size={14} /> Commit…

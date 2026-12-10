@@ -1,6 +1,7 @@
 // Stashes (look inside, apply, pop, drop) and the repository's worktrees.
+import { NewTask } from './stash/NewTask'
 import { useEffect, useState } from 'react'
-import { Archive, ChevronDown, ChevronRight, FolderGit2, Loader2 } from 'lucide-react'
+import { Archive, ChevronDown, ChevronRight, FolderGit2, Loader2, Trash2 } from 'lucide-react'
 import { NewStash } from './stash/NewStash'
 import { useListNav } from '../lib/useListNav'
 import type { FileChange, RepoSummary, Stash, Worktree } from '../../shared/types.ts'
@@ -109,6 +110,7 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       )}
 
       <h2 className="mt-10 text-[15px] font-semibold">Worktrees</h2>
+      <NewTask repo={repo} onDone={bump} />
       {!trees ? (
         <Loading />
       ) : (
@@ -133,6 +135,30 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                 <a href={`#/repo/${w.repoId}`} className="text-[13px] text-acc hover:underline">
                   Open
                 </a>
+              )}
+              {!w.current && (
+                <Confirm
+                  question="Remove this folder? The branch stays."
+                  confirm="Remove"
+                  label={`Remove the worktree ${tilde(w.path)}`}
+                  onConfirm={() =>
+                    void api.removeTask(repo.id, w.path).then(
+                      () => {
+                        toast('Removed the worktree; its branch is still there')
+                        bump()
+                      },
+                      (e: Error) =>
+                        toast(
+                          /modified or untracked/.test(e.message)
+                            ? 'It has uncommitted changes: commit them there first'
+                            : e.message,
+                          'error',
+                        ),
+                    )
+                  }
+                >
+                  <Trash2 size={13} />
+                </Confirm>
               )}
             </li>
           ))}

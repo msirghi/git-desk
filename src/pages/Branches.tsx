@@ -1,5 +1,6 @@
 // Branches of one repository: switch, see how far each is from its remote, and clean up
 // the ones already merged.
+import { Tags } from './branches/Tags'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, GitBranch, Loader2, Trash2 } from 'lucide-react'
 import type { Branch, RepoSummary } from '../../shared/types.ts'
@@ -123,6 +124,8 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
           </Row>
         ))}
       </Section>
+
+      <Tags repo={repo} version={version} onChange={bump} />
 
       {remote.length > 0 && (
         <Section title="Only on the remote">

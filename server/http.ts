@@ -2,6 +2,32 @@
 //  - a Host of localhost / 127.0.0.1 (stops DNS-rebinding sites),
 //  - the token cookie, set once from the link printed in the terminal,
 //  - for writes, the X-Git-Desk header and a JSON body (forces a CORS preflight that we never allow).
+import { reflogOf, restoreTo } from './undo.ts'
+import { restoreFromSnapshot, scheduleSnapshots, snapshotDiff, snapshotsOf, takeSnapshot } from './snapshots.ts'
+import { discardHunk, saveFile } from './hunks.ts'
+import {
+  addTask,
+  bisectMark,
+  bisectReset,
+  bisectRun,
+  bisectStart,
+  bisectState,
+  createTag,
+  deleteTag,
+  pushTag,
+  removeTask,
+  tagsOf,
+} from './tasks.ts'
+import { checkedPush, cleanupList, commitStyle } from './housekeeping.ts'
+import {
+  addComment,
+  conversation,
+  createIssue,
+  editDescription,
+  myIssues,
+  rerunFailed,
+  setPullState,
+} from './pullMore.ts'
 import { timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -57,7 +83,17 @@ import {
   summarize,
   sync,
 } from './repos.ts'
-import { RootError, addRoot, readConfig, removeRoot, setFetchEvery } from './store.ts'
+import {
+  RootError,
+  addRoot,
+  readConfig,
+  removeRoot,
+  repoSettings,
+  setFetchEvery,
+  setLanguage,
+  setRepoSettings,
+  setSnapshotEvery,
+} from './store.ts'
 import { scheduleFetch } from './fetcher.ts'
 import { autostartOn, autostartSupported, setAutostart } from './autostart.ts'
 import { applySuggestion } from './suggestion.ts'
@@ -181,6 +217,35 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const b = await body(req)
     return send(res, 200, { supported: true, on: setAutostart(b.on === true, port) })
   }
+  if (method === 'POST' && pathname === '/api/config/snapshots') {
+    const b = await body(req)
+    const c = setSnapshotEvery(Number(b.minutes))
+    scheduleSnapshots()
+    return send(res, 200, c)
+  }
+  if (method === 'POST' && pathname === '/api/config/language') {
+    const b = await body(req)
+    return send(res, 200, setLanguage(str(b.language, 'language')))
+  }
+  if (method === 'GET' && pathname === '/api/issues') return send(res, 200, await myIssues())
+  if (method === 'POST' && pathname === '/api/issues') {
+    const b = await body(req)
+    const url = await createIssue(
+      str(b.host, 'host'),
+      str(b.repo, 'repo'),
+      str(b.title, 'title'),
+      typeof b.body === 'string' ? b.body : '',
+    )
+    return send(res, 200, { url })
+  }
+  if (method === 'GET' && pathname === '/api/cleanup') return send(res, 200, await cleanupList())
+  if (method === 'POST' && pathname === '/api/cleanup') {
+    const b = await body(req)
+    const ids = Array.isArray(b.repoIds) ? b.repoIds.filter((x): x is string => typeof x === 'string') : []
+    const deleted: Record<string, string[]> = {}
+    for (const id of ids) deleted[id] = await deleteMerged(findRepo(id))
+    return send(res, 200, { deleted })
+  }
   if (method === 'POST' && pathname === '/api/config/fetch') {
     const b = await body(req)
     const c = setFetchEvery(Number(b.minutes))
@@ -227,6 +292,24 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     if (pg[1] === 'labels') return send(res, 200, await repoLabels(ref))
     if (pg[1] === 'commit-files') return send(res, 200, await commitFiles(ref, q.get('sha') ?? ''))
     return send(res, 200, await compareFiles(ref, q.get('base') ?? '', q.get('head') ?? ''))
+  }
+  if (method === 'GET' && pathname === '/api/pull/conversation') {
+    const q = url.searchParams
+    return send(res, 200, await conversation(pullRef(q.get('host'), q.get('repo'), q.get('n'))))
+  }
+  const pm = /^\/api\/pull\/(comment|describe|state|rerun)$/.exec(pathname)
+  if (pm && method === 'POST') {
+    const b = await body(req)
+    const ref = pullRef(b.host, b.repo, b.n)
+    if (pm[1] === 'comment') await addComment(ref, str(b.body, 'body'))
+    else if (pm[1] === 'describe')
+      await editDescription(ref, str(b.title, 'title'), typeof b.body === 'string' ? b.body : '')
+    else if (pm[1] === 'state') await setPullState(ref, str(b.to, 'to'))
+    else {
+      const ids = Array.isArray(b.jobs) ? b.jobs.map(Number) : []
+      return send(res, 200, { runs: await rerunFailed(ref, ids) })
+    }
+    return send(res, 200, { ok: true })
   }
   if (method === 'GET' && pathname === '/api/pull/log') {
     const q = url.searchParams
@@ -299,7 +382,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -322,6 +405,14 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const path = q.get('path') ?? ''
     return sendImage(res, path, await imageBytes(repo, path, q.get('rev') || null))
   }
+  if (method === 'GET' && action === 'reflog') return send(res, 200, await reflogOf(repo))
+  if (method === 'GET' && action === 'snapshots') return send(res, 200, await snapshotsOf(repo))
+  if (method === 'GET' && action === 'snapshot-diff')
+    return send(res, 200, await snapshotDiff(repo, q.get('hash') ?? ''))
+  if (method === 'GET' && action === 'tags') return send(res, 200, await tagsOf(repo))
+  if (method === 'GET' && action === 'bisect') return send(res, 200, await bisectState(repo))
+  if (method === 'GET' && action === 'commit-style') return send(res, 200, await commitStyle(repo))
+  if (method === 'GET' && action === 'settings') return send(res, 200, repoSettings(repo.path))
   if (method === 'GET' && action === 'checkpoint') return send(res, 200, { checkpoint: await getCheckpoint(repo) })
   if (method === 'GET' && action === 'since-checkpoint') return send(res, 200, await sinceCheckpoint(repo))
   if (method === 'GET' && action === 'last-commit') return send(res, 200, await lastCommit(repo))
@@ -342,7 +433,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (action === 'sync') {
     const op = str(b.op, 'op') as SyncOp
     if (!OPS.includes(op)) throw new HttpError(400, 'Unknown operation')
-    await sync(repo, op)
+    if (op === 'push') await checkedPush(repo)
+    else await sync(repo, op)
   } else if (action === 'branch') {
     await createBranch(repo, str(b.name, 'name').trim(), str(b.hash, 'hash'))
   } else if (action === 'commit') {
@@ -357,7 +449,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       hunks,
       amend: b.amend === true,
     })
-    if (b.push === true) await sync(repo, 'push')
+    if (b.push === true) await checkedPush(repo)
     return send(res, 200, { hash, summary: await summarize(repo) })
   } else if (action === 'cherry-pick' || action === 'revert') {
     const ref = str(b.hash, 'hash')
@@ -399,6 +491,53 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     if (b.clear === true) await clearCheckpoint(repo)
     else return send(res, 200, { checkpoint: await setCheckpoint(repo) })
     return send(res, 200, { checkpoint: null })
+  } else if (action === 'restore') {
+    await restoreTo(repo, str(b.hash, 'hash'))
+  } else if (action === 'snapshot') {
+    return send(res, 200, { snapshot: await takeSnapshot(repo) })
+  } else if (action === 'snapshot-restore') {
+    await restoreFromSnapshot(repo, str(b.hash, 'hash'), str(b.path, 'path'))
+  } else if (action === 'discard-hunk') {
+    await discardHunk(repo, str(b.path, 'path'), str(b.header, 'header'))
+  } else if (action === 'save-file') {
+    await saveFile(repo, str(b.path, 'path'), typeof b.text === 'string' ? b.text : '')
+  } else if (action === 'task-add') {
+    return send(res, 200, {
+      path: await addTask(repo, str(b.branch, 'branch').trim(), typeof b.from === 'string' ? b.from : ''),
+    })
+  } else if (action === 'task-remove') {
+    await removeTask(repo, str(b.path, 'path'), b.force === true)
+  } else if (action === 'tag-create') {
+    await createTag(
+      repo,
+      str(b.name, 'name').trim(),
+      typeof b.hash === 'string' ? b.hash : '',
+      typeof b.message === 'string' ? b.message : '',
+    )
+  } else if (action === 'tag-push') {
+    await pushTag(repo, str(b.name, 'name'))
+  } else if (action === 'tag-delete') {
+    await deleteTag(repo, str(b.name, 'name'), b.remote === true)
+  } else if (action === 'bisect') {
+    const op = str(b.op, 'op')
+    if (op === 'start')
+      return send(res, 200, await bisectStart(repo, typeof b.bad === 'string' ? b.bad : '', str(b.good, 'good')))
+    if (op === 'good' || op === 'bad' || op === 'skip') return send(res, 200, await bisectMark(repo, op))
+    if (op === 'run') {
+      const { runner } = scriptsOf(repo)
+      const script = str(b.script, 'script')
+      if (!runner || !scriptsOf(repo).scripts.some((x) => x.name === script))
+        throw new HttpError(400, `There is no script “${script}”`)
+      return send(res, 200, await bisectRun(repo, runner, script))
+    }
+    if (op !== 'reset') throw new HttpError(400, 'Unknown bisect step')
+    await bisectReset(repo)
+  } else if (action === 'settings') {
+    return send(
+      res,
+      200,
+      setRepoSettings(repo.path, { prePush: typeof b.prePush === 'string' ? b.prePush : undefined }),
+    )
   } else if (action === 'undo-commit') {
     await undoLastCommit(repo)
   } else if (action === 'resolve') {
@@ -469,6 +608,7 @@ const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Git Desk</title
 
 export function startServer(opts: { port: number; token: string; staticDir: string | null; onRestart: () => void }) {
   scheduleFetch()
+  scheduleSnapshots()
   const server = createServer(async (req, res) => {
     try {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '')

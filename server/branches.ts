@@ -1,9 +1,10 @@
 // Branches: the list with how far each is ahead or behind, switching, deleting the
 // ones already merged, and opening a pull request for the current one.
+import { checkedPush } from './housekeeping.ts'
 import type { Branch, PullDefaults } from '../shared/types.ts'
 import { GitError, git, gitMaybe } from './git.ts'
 import { gh, GhError } from './github.ts'
-import { baseBranch, remoteOf, sync, type RepoRef } from './repos.ts'
+import { baseBranch, remoteOf, type RepoRef } from './repos.ts'
 
 const SEP = '\x1f'
 
@@ -147,7 +148,7 @@ export async function createPull(
   if (!opts.title.trim()) throw new GhError('Give the pull request a title')
   await checkName(repo, opts.base)
   const branch = await currentBranch(repo)
-  await sync(repo, 'push')
+  await checkedPush(repo)
   const args = [
     'pr',
     'create',

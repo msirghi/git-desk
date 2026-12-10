@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { FileChange, LastCommit, RepoSummary } from '../../../shared/types.ts'
+import type { CommitStyle, FileChange, LastCommit, RepoSummary } from '../../../shared/types.ts'
+import { guessType, titleProblem } from './commitStyle'
 import { api } from '../../lib/api'
 import { errorText } from '../../lib/notify'
 
@@ -25,8 +26,10 @@ export function useCommitForm(
   const [last, setLast] = useState<LastCommit | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const [style, setStyle] = useState<CommitStyle | null>(null)
   useEffect(() => {
     api.lastCommit(repo.id).then(setLast, () => setLast(null))
+    api.commitStyle(repo.id).then(setStyle, () => setStyle(null))
   }, [repo.id])
 
   const togglePath = (path: string) =>
@@ -68,7 +71,13 @@ export function useCommitForm(
     }
   }
 
+  const guess = style?.conventional ? guessType(committable.filter((f) => picked.has(f.path))) : null
+  const problem = titleProblem(message, !!style?.conventional)
+
   return {
+    style,
+    guess,
+    problem,
     committable,
     viewed,
     picked,

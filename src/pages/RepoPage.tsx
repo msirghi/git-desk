@@ -86,16 +86,16 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
       </div>
 
       <div className="mt-6">
-        {tab === 'changes' && <Changes repo={repo} desk={desk} />}
+        {tab === 'changes' && <Changes repo={repo} desk={desk} onBack={onBack} />}
         {tab === 'commits' && <Commits repo={repo} desk={desk} />}
-        {tab === 'compare' && <Compare repo={repo} desk={desk} />}
+        {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} />}
         {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
       </div>
     </>
   )
 }
 
-function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
+function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const { toast, version, bump } = desk
 
@@ -151,6 +151,7 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
     <Review
       files={files}
       onViewed={viewed}
+      back={{ label: 'All repositories', onClick: onBack }}
       fileActions={(f) =>
         !f.directory && (
           <Confirm

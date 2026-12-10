@@ -270,6 +270,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
       <div className="mt-3">
         <Review
           files={detail.files}
+          back={{ label: 'Pull requests', onClick: onBack }}
           onViewed={(f, value) => viewed(f.path, f.key, value)}
           annotations={{ below, onComment: detail.state === 'open' ? startComment : undefined }}
         />

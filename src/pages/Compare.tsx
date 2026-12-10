@@ -11,7 +11,7 @@ import { Button, Empty } from '../ui'
 const field =
   'h-8 w-full rounded-md border border-line2 bg-surface px-2.5 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
-export function Compare({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
+export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
   const [from, setFrom] = useState(repo.base ? `origin/${repo.base}` : 'HEAD~1')
   const [to, setTo] = useState('')
   const [files, setFiles] = useState<FileChange[] | null>(null)
@@ -65,7 +65,7 @@ export function Compare({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       <div className="mt-6">
         {files &&
           (files.length ? (
-            <Review files={files} />
+            <Review files={files} back={{ label: 'All repositories', onClick: onBack }} />
           ) : (
             <Empty icon={<GitCompare size={18} />} title="No differences" text="Both points have the same files." />
           ))}

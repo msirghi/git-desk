@@ -3,6 +3,7 @@
 // it), diffs on the right; "Viewed" marks and comments when the caller provides them.
 import { useRef, useState, type ReactNode } from 'react'
 import {
+  ArrowLeft,
   ChevronDown,
   ChevronRight,
   Columns2,
@@ -59,9 +60,11 @@ export interface ReviewProps {
   annotations?: Annotations
   /** Shown above the tree, next to the totals. */
   aside?: ReactNode
+  /** A back button at the start of the sticky bar, so it is always one click away. */
+  back?: { label: string; onClick: () => void }
 }
 
-export function Review({ files, onViewed, fileActions, annotations, aside }: ReviewProps) {
+export function Review({ files, onViewed, fileActions, annotations, aside, back }: ReviewProps) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [split, setSplit] = useState(() => localStorage.getItem('git-desk:split') === '1')
   const [filter, setFilter] = useState('')
@@ -124,6 +127,15 @@ export function Review({ files, onViewed, fileActions, annotations, aside }: Rev
       <div className={cx('min-w-0', !tree.hidden && 'lg:pl-5')}>
         {/* Stays at the top while you scroll; each file's header sticks just below it. */}
         <div className="sticky top-0 z-20 flex h-12 items-center gap-4 bg-bg">
+          {back && (
+            <button
+              onClick={back.onClick}
+              title={back.label}
+              className="-ml-1 flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[13px] text-ink2 hover:bg-sunken hover:text-ink"
+            >
+              <ArrowLeft size={14} /> <span className="hidden xl:inline">{back.label}</span>
+            </button>
+          )}
           <button
             onClick={tree.toggle}
             title={tree.hidden ? 'Show the file tree' : 'Hide the file tree'}

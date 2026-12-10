@@ -87,7 +87,12 @@ export function GlobalSearch({
   onOpenRepo,
   onPick,
   commands = [],
+  popup = false,
+  onDone,
 }: {
+  /** Shown in the ⇧U window: focused at once, closes after a choice. */
+  popup?: boolean
+  onDone?: () => void
   repos: RepoSummary[]
   pulls: PullLists | null
   /** Actions to offer when the query names one (“push git-desk”, “fetch all”). */
@@ -103,6 +108,7 @@ export function GlobalSearch({
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    if (popup) return
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]')
       if (((e.metaKey || e.ctrlKey) && e.key === 'k') || (e.key === '/' && !typing)) {
@@ -112,7 +118,7 @@ export function GlobalSearch({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [popup])
 
   useEffect(() => {
     const q = query.trim()
@@ -157,13 +163,15 @@ export function GlobalSearch({
     setQuery('')
     setHits([])
     input.current?.blur()
+    onDone?.()
   }
 
   return (
-    <div className="relative mt-6">
+    <div className={popup ? 'relative' : 'relative mt-6'}>
       <Search size={18} className="absolute top-[26px] left-4 -translate-y-1/2 text-ink3" />
       <input
         ref={input}
+        autoFocus={popup}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -186,6 +194,7 @@ export function GlobalSearch({
           if (e.key === 'Escape') {
             setQuery('')
             input.current?.blur()
+            onDone?.()
           }
         }}
         placeholder="Search repositories, pull requests and commits, or paste a hash"
@@ -198,7 +207,13 @@ export function GlobalSearch({
         className="h-[52px] w-full rounded-xl border border-line2 bg-surface pr-20 pl-12 text-[15px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
       />
       <span className="absolute top-[26px] right-4 flex -translate-y-1/2 items-center gap-0.5 rounded-md border border-line2 px-1.5 py-0.5 text-[11px] text-ink3">
-        <CommandKey size={11} />K
+        {popup ? (
+          'Esc'
+        ) : (
+          <>
+            <CommandKey size={11} />K
+          </>
+        )}
       </span>
 
       {q && (

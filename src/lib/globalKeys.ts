@@ -1,9 +1,11 @@
-// Keys that work on every page: ⇧⌫ back to the start page, and "g" then a letter to go
-// somewhere (g h start page, g t your to-dos, g p pull requests, g i issues, g s settings).
+// Keys that work on every page: ⇧⌫ back to the start page, "g" then a letter to go
+// somewhere (g h start page, g t your to-dos, g p pull requests, g i issues, g s settings),
+// and the tabs: ⇧1…⇧9 a tab by its place, ⇧← ⇧→ the previous or next, ⇧W close it.
 // They don't fire while you type in a field or while a dialog is open.
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { closeTab, currentTab, goTab, stepTab } from './tabs'
 
-export type Place = 'home' | 'todo' | 'pulls' | 'issues' | 'settings'
+export type Place = 'home' | 'todo' | 'pulls' | 'issues' | 'settings' | 'search'
 
 const AFTER_G: Record<string, Place> = { h: 'home', t: 'todo', p: 'pulls', i: 'issues', s: 'settings' }
 
@@ -18,10 +20,32 @@ export function useGlobalKeys(go: (place: Place) => void) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role="dialog"]')) return
-      if (e.key === 'Backspace' && e.shiftKey) {
-        e.preventDefault()
-        latest.current('home')
-        return
+      if (e.shiftKey) {
+        // e.code: ⇧1 is "!" (or another sign) as a key, on every layout
+        const digit = /^Digit([1-9])$/.exec(e.code)?.[1]
+        const act =
+          e.key === 'Backspace'
+            ? () => latest.current('home')
+            : e.code === 'KeyU'
+              ? () => latest.current('search')
+              : digit
+                ? () => goTab(Number(digit) - 1)
+                : e.key === 'ArrowRight'
+                  ? () => stepTab(1)
+                  : e.key === 'ArrowLeft'
+                    ? () => stepTab(-1)
+                    : e.code === 'KeyW'
+                      ? () => {
+                          const key = currentTab()
+                          if (key) closeTab(key)
+                        }
+                      : null
+        if (act) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          act()
+          return
+        }
       }
       if (g && Date.now() - g < 1200 && AFTER_G[e.key]) {
         e.preventDefault()

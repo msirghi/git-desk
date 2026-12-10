@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAgentQuiet } from './lib/agentQuiet'
 import { useTooltips } from './lib/tooltips'
 import { useGlobalKeys } from './lib/globalKeys'
+import { TabBar } from './components/TabBar'
 import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
@@ -14,6 +15,9 @@ import { Issues } from './pages/Issues'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
 import { CommandPalette } from './components/CommandPalette'
+import { Dialog } from './components/Dialog'
+import { GlobalSearch } from './pages/Search'
+import { commandsFor } from './lib/commands'
 
 type Route =
   | { page: 'home' }
@@ -66,6 +70,7 @@ export function App() {
   useTooltips()
   const [route, go] = useRoute()
   const [target, setTarget] = useState<CommitHit | null>(null)
+  const [searching, setSearching] = useState(false)
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
   const home = () => go({ page: 'home' })
   useGlobalKeys((place) => {
@@ -73,6 +78,10 @@ export function App() {
       go({ page: 'home' })
       // the start page may still be drawing
       setTimeout(() => document.getElementById('todo-input')?.focus(), 50)
+    } else if (place === 'search') {
+      if (route.page === 'home' && !open)
+        document.querySelector<HTMLInputElement>('input[aria-label^="Search repositories"]')?.focus()
+      else setSearching(true)
     } else go({ page: place })
   })
 
@@ -87,6 +96,7 @@ export function App() {
 
   return (
     <div className="min-h-full">
+      <TabBar desk={desk} />
       <main
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >
@@ -122,6 +132,24 @@ export function App() {
           onClose={() => setTarget(null)}
           onCreate={(name) => desk.createBranch(target.repoId, name, target.commit.hash)}
         />
+      )}
+      {searching && (
+        <Dialog label="Search" place="top" onClose={() => setSearching(false)} className="mx-auto w-full max-w-2xl">
+          <GlobalSearch
+            popup
+            onDone={() => setSearching(false)}
+            repos={desk.repos ?? []}
+            pulls={desk.pulls}
+            onOpenRepo={(id) => go({ page: 'repo', id })}
+            onPick={setTarget}
+            commands={[
+              ...(desk.repos ?? []).flatMap((r) =>
+                commandsFor(desk, r).filter((c) => ['fetch', 'pull', 'push'].includes(c.id)),
+              ),
+              ...commandsFor(desk, null),
+            ].map((c, i) => ({ ...c, id: `${i}:${c.id}` }))}
+          />
+        </Dialog>
       )}
       <IssueHost desk={desk} />
       <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />

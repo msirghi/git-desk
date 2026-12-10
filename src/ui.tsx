@@ -296,7 +296,7 @@ export function DiffView({
     <div className="quiet-scroll overflow-x-auto font-mono text-[length:var(--code-size,12px)] leading-[calc(var(--code-size,12px)*1.66)]">
       {file.oldPath && <div className="px-3 py-1 text-ink3">Renamed from {file.oldPath}</div>}
       {/* As wide as the longest line, so row colours run to the end when scrolled sideways. */}
-      <div className="w-max min-w-full">
+      <div className={split ? '' : 'w-max min-w-full'} style={split ? splitWidth(file) : undefined}>
         {file.hunks.map((hunk, i) => (
           <div key={i}>
             <div className="bg-sunken px-3 text-ink3">{hunk.header}</div>
@@ -311,6 +311,18 @@ export function DiffView({
       )}
     </div>
   )
+}
+
+/**
+ * Side by side: both halves equally wide in every hunk of the file, and as wide as the
+ * longest line (in characters of the monospace font), so the middle line never moves and
+ * the whole file scrolls sideways together.
+ */
+function splitWidth(file: FileChange): React.CSSProperties {
+  let longest = 0
+  for (const h of file.hunks) for (const l of h.lines) longest = Math.max(longest, l.text.replace(/\t/g, '    ').length)
+  // per half: line-number gutter (2.5rem) + code + right padding (1rem)
+  return { width: `max(100%, calc(${2 * longest}ch + 7rem + 1px))`, tabSize: 4 }
 }
 
 const rowTone = {
@@ -453,7 +465,7 @@ function SplitHunk({ path, lines, code, annotations }: HunkProps) {
       <>
         <Gutter n={side === 'left' ? l?.oldNo : l?.newNo} onClick={start(l)} className={l && rowTone[l.type]} />
         <Code
-          className={cx('w-1/2 pr-4 whitespace-pre', l ? rowTone[l.type] : 'bg-sunken/60')}
+          className={cx('overflow-hidden pr-4 whitespace-pre', l ? rowTone[l.type] : 'bg-sunken/60')}
           html={html}
           text={l?.text}
         />
@@ -461,7 +473,7 @@ function SplitHunk({ path, lines, code, annotations }: HunkProps) {
     )
   }
   return (
-    <table className="w-full border-collapse">
+    <table className="w-full table-fixed border-collapse">
       <tbody>
         {rows.map((r, k) => (
           <Fragment key={k}>

@@ -27,27 +27,45 @@ export function useCommitForm(
   const [last, setLast] = useState<LastCommit | null>(null)
   const [busy, setBusy] = useState(false)
 
-  // The Jira issue of this branch: its key goes in the message (Settings → Jira).
-  const jira = useJiraSettings()
-  const key = jiraOn(jira) && jira!.commitKey && !repo.detached ? keyIn(repo.branch, jira!.projects) : null
-
   const [style, setStyle] = useState<CommitStyle | null>(null)
+  // The ticket of this branch goes in the message: from Jira (Settings → Jira), or else a key
+  // like those in the repository's recent messages ("feature/teq-123-x" → TEQ-123).
+  const jira = useJiraSettings()
+  const keyFor = (st: CommitStyle | null) => {
+    if (repo.detached || (jiraOn(jira) && !jira!.commitKey)) return null
+    return (
+      (jiraOn(jira) ? keyIn(repo.branch, jira!.projects) : null) ??
+      (st?.keyProjects.length ? keyIn(repo.branch, st.keyProjects) : null)
+    )
+  }
+  const key = keyFor(style)
+  /** "feat(PROJ-123): …": the ticket is the scope. */
+  const scopeKey = style?.conventional && style.keyInScope ? key : null
+  const startGuess = style?.conventional ? guessType(committable.filter((f) => picked.has(f.path))) : null
+
   useEffect(() => {
     api.lastCommit(repo.id).then(setLast, () => setLast(null))
     api.commitStyle(repo.id).then(
       (st) => {
         setStyle(st)
-        // "PROJ-123: " to start from; Conventional Commits get it after the type instead
-        if (key && !st.conventional) setMessage((m) => m || `${key}: `)
+        // Something to start from: "PROJ-123: ", or "fix(PROJ-123): " with the type the files suggest
+        const k = keyFor(st)
+        if (!k) return
+        const guessed = guessType(committable.filter((f) => picked.has(f.path)))
+        if (!st.conventional) setMessage((m) => m || `${k}: `)
+        else if (st.keyInScope) setMessage((m) => m || `${guessed ?? 'feat'}(${k}): `)
       },
       () => setStyle(null),
     )
-  }, [repo.id, key])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per repository and branch
+  }, [repo.id, repo.branch, !!jira])
   const keyMissing = !!key && !!message.trim() && !message.toUpperCase().includes(key)
   const addKey = () => {
     if (!key) return
-    const m = /^(\w+(\([^)]*\))?!?: )/.exec(message)
-    setMessage(m ? `${m[1]}${key} ${message.slice(m[1].length)}` : `${key}: ${message}`)
+    const m = /^(\w+)(\([^)]*\))?(!?): /.exec(message)
+    if (scopeKey && m && !m[2]) setMessage(`${m[1]}(${key})${m[3]}: ${message.slice(m[0].length)}`)
+    else if (scopeKey && !m) setMessage(`${startGuess ?? 'feat'}(${key}): ${message}`)
+    else setMessage(m ? `${m[0]}${key} ${message.slice(m[0].length)}` : `${key}: ${message}`)
   }
 
   const togglePath = (path: string) =>
@@ -94,6 +112,7 @@ export function useCommitForm(
 
   return {
     issueKey: key,
+    scopeKey,
     keyMissing,
     addKey,
     style,

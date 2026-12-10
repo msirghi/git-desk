@@ -76,7 +76,7 @@ export function Confirm({
       <button
         data-confirm
         aria-label={label}
-        title={label}
+        title={label ?? question.replace(/\?$/, '')}
         onClick={() => setAsking(true)}
         className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink3 hover:bg-sunken hover:text-del"
       >

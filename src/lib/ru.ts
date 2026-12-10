@@ -607,6 +607,9 @@ export const RU: Record<string, string> = {
   major: 'мажорное',
   added: 'добавлен',
   removed: 'удалён',
+  'Delete this new file': 'Удалить этот новый файл',
+  'Discard the changes in this file': 'Отменить изменения в этом файле',
+  'Discard changes': 'Отменить изменения',
 }
 
 const n = (k: number, one: string, few: string, many: string) => {

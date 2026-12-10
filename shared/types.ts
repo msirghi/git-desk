@@ -454,7 +454,14 @@ export interface RepoSettings {
   checks?: string[]
 }
 
-export type CommitStyle = { conventional: boolean; types: string[] }
+export type CommitStyle = {
+  conventional: boolean
+  types: string[]
+  /** The ticket goes in the scope, "feat(PROJ-123): …" (else after the colon). */
+  keyInScope: boolean
+  /** Ticket projects seen in recent messages ("PROJ"): to find the ticket in a branch name. */
+  keyProjects: string[]
+}
 
 // ---- Jira ---------------------------------------------------------------------------------
 

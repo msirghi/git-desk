@@ -82,6 +82,11 @@ base moved apart, the files changed on both sides and the ones that would confli
 nothing is touched). When new commits land on your upstream or on the base, Git Desk says so, on the desktop
 too with notifications on; the base's lead shows next to the repository (`main +3`).
 
+**Commit messages with the ticket.** On a branch with a ticket in its name (`teq-123-login`), the message
+starts as `feat(TEQ-123): ` — the type the files suggest, the ticket as the scope — when the repository's
+history writes them that way (or `TEQ-123: ` without Conventional Commits). The type buttons keep the ticket.
+The ticket is found by your Jira projects, or by the ones in recent commit messages.
+
 **Your pull requests, as they move.** Checks failing or passing, an approval, a request for changes, a new
 comment from someone else, a review asked of you: Git Desk says so in the app, and on the desktop with
 notifications on. Your pull requests show how many review threads are still unresolved.

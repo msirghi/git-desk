@@ -36,7 +36,22 @@ export async function commitStyle(repo: RepoRef): Promise<CommitStyle> {
   const files = await git(repo.path, ['ls-files', '--', 'commitlint.config.*', '.commitlintrc*']).catch(() => '')
   const conventional = !!files.trim() || (subjects.length >= 5 && hits.length / subjects.length >= 0.6)
   const seen = new Set(hits.map((s) => CONVENTIONAL.exec(s)![1]))
-  return { conventional, types: [...new Set([...TYPES.filter((t) => seen.has(t)), ...TYPES])].slice(0, 9) }
+  // Where the ticket goes: "feat(PROJ-1): x" or "feat: PROJ-1 x" — whichever the history does more
+  const inScope = subjects.filter((s) => /^\w+\([A-Z][A-Z0-9_]+-\d+\)!?: /.test(s)).length
+  const inSubject = subjects.filter((s) => /^\w+(\([^)]*\))?!?: \[?[A-Z][A-Z0-9_]+-\d+/.test(s)).length
+  const keyProjects = [
+    ...new Set(
+      subjects.flatMap((s) =>
+        [...s.matchAll(/(?<![A-Za-z0-9])([A-Z][A-Z0-9_]+)-\d+(?![A-Za-z0-9])/g)].map((m) => m[1]),
+      ),
+    ),
+  ]
+  return {
+    conventional,
+    types: [...new Set([...TYPES.filter((t) => seen.has(t)), ...TYPES])].slice(0, 9),
+    keyInScope: inScope >= inSubject,
+    keyProjects,
+  }
 }
 
 /** Every repository's merged local branches and finished task folders (worktrees). */

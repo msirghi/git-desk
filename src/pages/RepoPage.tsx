@@ -383,6 +383,7 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
               question={f.status === 'added' ? 'Delete this new file?' : 'Discard changes?'}
               confirm={f.status === 'added' ? 'Delete' : 'Discard'}
               onConfirm={() => discard(f)}
+              label={f.status === 'added' ? 'Delete this new file' : 'Discard the changes in this file'}
             >
               <Undo2 size={13} /> <span className="hidden sm:inline">Discard</span>
             </Confirm>

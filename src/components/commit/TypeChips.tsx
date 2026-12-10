@@ -7,11 +7,14 @@ export function TypeChips({
   style,
   guess,
   message,
+  scope,
   onChange,
 }: {
   style: CommitStyle
   guess: string | null
   message: string
+  /** The ticket, when it goes in the scope. */
+  scope?: string | null
   onChange: (m: string) => void
 }) {
   const current = CONVENTIONAL.exec(message.split('\n')[0])?.[1]
@@ -23,7 +26,7 @@ export function TypeChips({
           key={t}
           type="button"
           aria-pressed={current === t}
-          onClick={() => onChange(withType(message, t))}
+          onClick={() => onChange(withType(message, t, scope))}
           title={t === guess ? 'What the picked files look like' : undefined}
           className={cx(
             'h-6 rounded-full border px-2 font-mono text-[11px]',

@@ -25,13 +25,13 @@ export function guessType(files: FileChange[]): string | null {
   return k === 'code' ? null : k
 }
 
-/** "fix: x" with the type swapped: "feat: x". */
-export function withType(message: string, type: string): string {
+/** "fix: x" with the type swapped: "feat: x". With no scope yet, `scope` (the ticket) goes in. */
+export function withType(message: string, type: string, scope?: string | null): string {
   const [first, ...rest] = message.split('\n')
   const m = /^(\w+)((\([^)]*\))?!?):\s*/.exec(first)
   const subject = m ? first.slice(m[0].length) : first
-  const scope = m?.[2] ?? ''
-  return [`${type}${scope}: ${subject}`, ...rest].join('\n')
+  const kept = m?.[2] || (scope ? `(${scope})` : '')
+  return [`${type}${kept}: ${subject}`, ...rest].join('\n')
 }
 
 /** What is wrong with the title line, or null. */

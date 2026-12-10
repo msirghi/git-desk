@@ -12,7 +12,49 @@ import { StatusPill } from './IssueChip'
 type View = 'sprint' | 'open'
 const VIEW_KEY = 'git-desk:jira-view'
 
+type Order = 'board' | 'status' | 'priority' | 'updated'
+const ORDER_KEY = 'git-desk:jira-order'
+const ORDERS: [Order, string][] = [
+  ['board', 'Board order'],
+  ['status', 'By status'],
+  ['priority', 'By priority'],
+  ['updated', 'Recently updated'],
+]
+
+/** Work in progress first, then what is still to do, then what is done. */
+const CATEGORY = { indeterminate: 0, new: 1, done: 2 } as const
+const PRIORITY = ['highest', 'blocker', 'critical', 'high', 'major', 'medium', 'low', 'minor', 'lowest', 'trivial']
+const priorityRank = (p: string | null) => {
+  const i = PRIORITY.indexOf((p ?? '').toLowerCase())
+  return i < 0 ? PRIORITY.length : i
+}
+
+/** The issues in the chosen order; "By status" also splits them into groups with a heading. */
+function arrange(list: JiraIssue[], order: Order): { title: string | null; issues: JiraIssue[] }[] {
+  if (order === 'priority')
+    return [{ title: null, issues: list.toSorted((a, b) => priorityRank(a.priority) - priorityRank(b.priority)) }]
+  if (order === 'updated')
+    return [{ title: null, issues: list.toSorted((a, b) => Date.parse(b.updated) - Date.parse(a.updated)) }]
+  if (order === 'board') return [{ title: null, issues: list }]
+  const groups = new Map<string, JiraIssue[]>()
+  for (const i of list) groups.set(i.status.name, [...(groups.get(i.status.name) ?? []), i])
+  return [...groups.entries()]
+    .sort(
+      ([, a], [, b]) =>
+        CATEGORY[a[0].status.category] - CATEGORY[b[0].status.category] ||
+        a[0].status.name.localeCompare(b[0].status.name),
+    )
+    .map(([title, issues]) => ({ title, issues }))
+}
+
 function useTickets(version: number) {
+  const [order, setOrderState] = useState<Order>(
+    () => (ORDERS.find(([o]) => o === localStorage.getItem(ORDER_KEY))?.[0] ?? 'board') as Order,
+  )
+  const setOrder = (o: Order) => {
+    setOrderState(o)
+    localStorage.setItem(ORDER_KEY, o)
+  }
   const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'open' ? 'open' : 'sprint'))
   const [issues, setIssues] = useState<JiraIssue[] | null>(null)
   const [sprints, setSprints] = useState(true)
@@ -47,6 +89,8 @@ function useTickets(version: number) {
     localStorage.setItem(VIEW_KEY, v)
   }
   return {
+    order,
+    setOrder,
     view,
     setView,
     issues,
@@ -63,12 +107,24 @@ function useTickets(version: number) {
 
 export function Tickets({ version }: { version: number }) {
   const t = useTickets(version)
-  const nav = useListNav<HTMLUListElement>()
+  const nav = useListNav<HTMLDivElement>()
   return (
     <section aria-label="Jira issues">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-[17px] font-semibold">Tickets</h2>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <select
+            aria-label="Order"
+            value={t.order}
+            onChange={(e) => t.setOrder(e.target.value as Order)}
+            className="h-7 rounded-md border border-line2 bg-surface px-1.5 text-[12px] text-ink2 outline-none focus:border-acc"
+          >
+            {ORDERS.map(([o, label]) => (
+              <option key={o} value={o}>
+                {label}
+              </option>
+            ))}
+          </select>
           <div role="group" aria-label="Which issues" className="flex rounded-md border border-line2 p-0.5">
             {(['sprint', 'open'] as const).map((v) => (
               <button
@@ -104,16 +160,29 @@ export function Tickets({ version }: { version: number }) {
           Nothing assigned to you{t.view === 'sprint' ? ' in this sprint' : ''}.
         </p>
       )}
-      <ul ref={nav} aria-label="Tickets" className="mt-4 divide-y divide-line border-y border-line">
-        {t.issues?.map((i) => (
-          <Ticket key={i.key} issue={i} links={t.links[i.key]} />
-        ))}
-      </ul>
+      <div ref={nav} className="mt-4">
+        {t.issues &&
+          arrange(t.issues, t.order).map((g) => (
+            <div key={g.title ?? 'all'} className={g.title ? 'mt-5 first:mt-0' : undefined}>
+              {g.title && (
+                <h3 className="mb-1 flex items-center gap-2 text-[12px] font-medium text-ink2">
+                  <StatusPill status={g.issues[0].status} />
+                  <span className="tabular-nums">{g.issues.length}</span>
+                </h3>
+              )}
+              <ul aria-label={g.title ?? 'Tickets'} className="divide-y divide-line border-y border-line">
+                {g.issues.map((i) => (
+                  <Ticket key={i.key} issue={i} links={t.links[i.key]} hideStatus={!!g.title} />
+                ))}
+              </ul>
+            </div>
+          ))}
+      </div>
     </section>
   )
 }
 
-function Ticket({ issue, links }: { issue: JiraIssue; links?: JiraLinks }) {
+function Ticket({ issue, links, hideStatus }: { issue: JiraIssue; links?: JiraLinks; hideStatus?: boolean }) {
   const branch = links?.branches.find((b) => b.current) ?? links?.branches[0]
   const pull = links?.pulls[0]
   return (
@@ -130,7 +199,7 @@ function Ticket({ issue, links }: { issue: JiraIssue; links?: JiraLinks }) {
           <span className="min-w-0 flex-1 truncate font-medium" data-no-translate>
             {issue.summary}
           </span>
-          <StatusPill status={issue.status} />
+          {!hideStatus && <StatusPill status={issue.status} />}
         </span>
         <span className="flex w-full min-w-0 items-center gap-3 text-[12px] text-ink3">
           <span className="shrink-0">{issue.type}</span>

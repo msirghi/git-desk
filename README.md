@@ -187,7 +187,8 @@ Linux. It runs with `--no-open`.
 
 Connect Jira Cloud in **Settings → Jira**: your site (`your-team.atlassian.net`), email and an
 [API token](https://id.atlassian.com/manage-profile/security/api-tokens). The start page becomes a
-dashboard: your tickets on the left (current sprint or all open), your repositories on the right.
+dashboard: your tickets on the left (current sprint or all open; in board order, grouped by status,
+by priority or recently updated), your repositories on the right.
 
 - **Keys link everything.** `PROJ-123` in a branch name, commit or pull request title links it to the
   issue: a chip with its status shows on the repository, the branch and the pull request.

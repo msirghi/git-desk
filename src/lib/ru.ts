@@ -404,6 +404,11 @@ export const RU: Record<string, string> = {
   'The summary, link and description as Markdown. TASK.md is kept out of git.':
     'Название, ссылка и описание в Markdown. TASK.md git не видит.',
   'Which issues': 'Какие задачи',
+  Order: 'Порядок',
+  'Board order': 'Как на доске',
+  'By status': 'По статусу',
+  'By priority': 'По приоритету',
+  'Recently updated': 'Недавно обновлённые',
   Jira: 'Jira',
   'Your issues on the start page, next to your repositories. The token stays on this computer (in ~/.git-desk, readable by you only) and is sent only to your Jira site.':
     'Ваши задачи на главной, рядом с репозиториями. Токен хранится только на этом компьютере (в ~/.git-desk, доступен только вам) и отправляется только на ваш сайт Jira.',

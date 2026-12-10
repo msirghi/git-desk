@@ -10,7 +10,8 @@
     "type-check": "tsc -b",
     "lint": "oxlint",
     "bundle": "node scripts/bundle.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"server/**/*.ts\" \"shared/**/*.ts\" \"scripts/**/*.mjs\""
   },
   "dependencies": {
     "lucide-react": "^1.89.0",
@@ -26,6 +27,7 @@
     "concurrently": "^10.1.0",
     "esbuild": "^0.28.2",
     "oxlint": "^1.94.0",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

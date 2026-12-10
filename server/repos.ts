@@ -15,9 +15,8 @@ export interface RepoRef {
 
 const SKIP = new Set(['node_modules', 'vendor', 'dist', 'build', 'target', 'Library'])
 
-/** Each root itself if it is a repo, otherwise repos up to two levels below it. */
-export function listRepos(): RepoRef[] {
-  const found = new Map<string, RepoRef>()
+/** Repos in one folder: the folder itself if it is a repo, otherwise up to two levels below it. */
+function scan(root: string, found: Map<string, RepoRef>) {
   const visit = (dir: string, depth: number) => {
     if (existsSync(join(dir, '.git'))) {
       const id = createHash('sha1').update(dir).digest('hex').slice(0, 10)
@@ -41,8 +40,19 @@ export function listRepos(): RepoRef[] {
       }
     }
   }
-  for (const root of readConfig().roots) visit(root, 2)
+  visit(root, 2)
+}
+
+export function listRepos(): RepoRef[] {
+  const found = new Map<string, RepoRef>()
+  for (const root of readConfig().roots) scan(root, found)
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export function countRepos(root: string): number {
+  const found = new Map<string, RepoRef>()
+  scan(root, found)
+  return found.size
 }
 
 export function findRepo(id: string): RepoRef {
@@ -155,9 +165,17 @@ export async function changesOf(repo: RepoRef): Promise<FileChange[]> {
   const extra = untracked.split('\0').filter(Boolean).slice(0, 200)
   // One unreadable file must never hide the whole repository.
   const safe = (p: string) =>
-    untrackedFile(repo.path, p).catch(
-      (): FileChange => ({ path: p, status: 'added', additions: 0, deletions: 0, hunks: [], binary: true, truncated: false, key: fingerprint(p), reviewed: false }),
-    )
+    untrackedFile(repo.path, p).catch((): FileChange => ({
+      path: p,
+      status: 'added',
+      additions: 0,
+      deletions: 0,
+      hunks: [],
+      binary: true,
+      truncated: false,
+      key: fingerprint(p),
+      reviewed: false,
+    }))
   files.push(...(await Promise.all(extra.map(safe))))
   for (const f of files) f.reviewed = isReviewed(repo.path, f.path, f.key)
   pruneReviewed(repo.path, files)
@@ -194,7 +212,17 @@ export async function commitDetail(repo: RepoRef, hash: string): Promise<CommitD
   const ref = `${hash}^{commit}`
   const [meta, diff] = await Promise.all([
     git(repo.path, ['show', '-s', '--format=%H%x1f%P%x1f%B', ref, '--']),
-    git(repo.path, ['show', '--format=', '--no-color', '--no-ext-diff', '-M', '-U3', '--diff-merges=first-parent', ref, '--']),
+    git(repo.path, [
+      'show',
+      '--format=',
+      '--no-color',
+      '--no-ext-diff',
+      '-M',
+      '-U3',
+      '--diff-merges=first-parent',
+      ref,
+      '--',
+    ]),
   ])
   const [full, parents, message] = meta.split('\x1f')
   return {
@@ -221,7 +249,9 @@ export async function sync(repo: RepoRef, op: SyncOp): Promise<void> {
     await git(repo.path, ['fetch', '--all', '--prune'], 120_000)
     return
   }
-  const status = parseStatus(await git(repo.path, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all']))
+  const status = parseStatus(
+    await git(repo.path, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all']),
+  )
   if (status.detached) throw new GitError('HEAD is detached: switch to a branch first')
   if (op === 'pull') {
     if (!status.upstream) throw new GitError(`${status.branch} has no upstream branch to pull from`)

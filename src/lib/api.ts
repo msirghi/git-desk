@@ -37,15 +37,18 @@ export const api = {
   update: () => call<{ version: string }>('/api/update', { body: {} }),
   repos: () => call<RepoSummary[]>('/api/repos'),
   config: () => call<{ roots: string[] }>('/api/config'),
-  addRoot: (path: string) => call<{ roots: string[] }>('/api/config/roots', { body: { path } }),
+  addRoot: (path: string) =>
+    call<{ roots: string[]; added: string; found: number }>('/api/config/roots', { body: { path } }),
+  pickFolder: () => call<{ path: string | null }>('/api/folders/pick', { body: {} }),
+  folders: () => call<{ path: string; repos: number }[]>('/api/folders'),
+  folderSuggestions: () => call<{ path: string; repos: number }[]>('/api/folders/suggestions'),
   removeRoot: (path: string) => call<{ roots: string[] }>('/api/config/roots', { body: { path, remove: true } }),
   search: (q: string) => call<CommitHit[]>(`/api/search?q=${encodeURIComponent(q)}`),
   changes: (id: string) => call<FileChange[]>(`${repo(id)}/changes`),
   commits: (id: string, q = '') => call<Commit[]>(`${repo(id)}/commits?q=${encodeURIComponent(q)}`),
   commit: (id: string, hash: string) => call<CommitDetail>(`${repo(id)}/commits/${hash}`),
   sync: (id: string, op: SyncOp) => call<RepoSummary>(`${repo(id)}/sync`, { body: { op } }),
-  branch: (id: string, name: string, hash: string) =>
-    call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),
+  branch: (id: string, name: string, hash: string) => call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),
   reviewed: (id: string, path: string, key: string, value: boolean) =>
     call<{ ok: true }>(`${repo(id)}/reviewed`, { body: { path, key, value } }),
 }

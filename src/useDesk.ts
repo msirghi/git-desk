@@ -79,8 +79,7 @@ export function useDesk(): Desk {
     }
   }, [load, bump])
 
-  const put = (summary: RepoSummary) =>
-    setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
+  const put = (summary: RepoSummary) => setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
 
   const sync = useCallback(
     async (id: string, op: SyncOp) => {
@@ -144,13 +143,17 @@ export function useDesk(): Desk {
   const addRoot = useCallback(
     async (path: string) => {
       try {
-        await api.addRoot(path)
+        const res = await api.addRoot(path)
+        setRoots(res.roots)
+        const where = res.added.replace(/^\/(Users|home)\/[^/]+/, '~')
+        if (res.found) toast(`Found ${res.found} ${res.found === 1 ? 'repository' : 'repositories'} in ${where}`)
+        else toast(`No repositories in ${where} (looked two levels deep)`, 'error')
         await load()
       } catch (e) {
         fail(e)
       }
     },
-    [load, fail],
+    [load, fail, toast],
   )
 
   const removeRoot = useCallback(

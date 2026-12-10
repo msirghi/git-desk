@@ -3,30 +3,39 @@ import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
 import { Home } from './pages/Home'
 import { RepoPage } from './pages/RepoPage'
+import { Settings } from './pages/Settings'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
 
-/** The open repo lives in the URL hash (#/repo/<id>), so reload and Back work. */
-function useRoute(): [string | null, (id: string | null) => void] {
-  const read = () => /^#\/repo\/(\w+)/.exec(location.hash)?.[1] ?? null
-  const [id, setId] = useState(read)
+type Route = { page: 'home' } | { page: 'repo'; id: string } | { page: 'settings' }
+
+/** The page lives in the URL hash (#/repo/<id>, #/settings), so reload and Back work. */
+function useRoute(): [Route, (to: Route) => void] {
+  const read = (): Route => {
+    const repo = /^#\/repo\/(\w+)/.exec(location.hash)?.[1]
+    if (repo) return { page: 'repo', id: repo }
+    if (location.hash === '#/settings') return { page: 'settings' }
+    return { page: 'home' }
+  }
+  const [route, setRoute] = useState(read)
   useEffect(() => {
-    const onHash = () => setId(read())
+    const onHash = () => setRoute(read())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  const go = (next: string | null) => {
-    location.hash = next ? `/repo/${next}` : ''
+  const go = (to: Route) => {
+    location.hash = to.page === 'repo' ? `/repo/${to.id}` : to.page === 'settings' ? '/settings' : ''
     window.scrollTo(0, 0)
   }
-  return [id, go]
+  return [route, go]
 }
 
 export function App() {
   const desk = useDesk()
-  const [openId, go] = useRoute()
+  const [route, go] = useRoute()
   const [target, setTarget] = useState<CommitHit | null>(null)
-  const open = desk.repos?.find((r) => r.id === openId)
+  const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
+  const home = () => go({ page: 'home' })
 
   if (desk.locked)
     return (
@@ -39,11 +48,18 @@ export function App() {
 
   return (
     <div className="min-h-full">
-      <div className="mx-auto max-w-4xl px-8 py-10">
+      <div className={`mx-auto ${open ? 'max-w-6xl' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}>
         {open ? (
-          <RepoPage key={open.id} repo={open} desk={desk} onBack={() => go(null)} />
+          <RepoPage key={open.id} repo={open} desk={desk} onBack={home} />
+        ) : route.page === 'settings' ? (
+          <Settings desk={desk} onBack={home} />
         ) : (
-          <Home desk={desk} onOpen={go} onPick={setTarget} />
+          <Home
+            desk={desk}
+            onOpen={(id) => go({ page: 'repo', id })}
+            onSettings={() => go({ page: 'settings' })}
+            onPick={setTarget}
+          />
         )}
       </div>
       {target && (

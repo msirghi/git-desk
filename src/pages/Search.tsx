@@ -1,12 +1,46 @@
-// One search over every repository's history. ⌘K focuses it; ↑ ↓ Enter picks a commit.
+// One search for everything: repositories first (by name, branch or path; instant),
+// then commits from every repository's history (by hash or message).
+// ⌘K or / focuses it; ↑ ↓ moves; Enter opens a repository or branches from a commit.
 import { useEffect, useRef, useState } from 'react'
-import { Command, GitBranch, Loader2, Search } from 'lucide-react'
-import type { CommitHit } from '../../shared/types.ts'
+import { ChevronRight, Command, FolderGit2, GitBranch, Loader2, Search } from 'lucide-react'
+import type { CommitHit, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
 import { cx, short } from '../lib/format'
+import { BranchName, RepoStatus } from '../ui'
 
-export function GlobalSearch({ onPick }: { onPick: (hit: CommitHit) => void }) {
+const MAX_REPOS = 6
+
+function matchRepos(repos: RepoSummary[], q: string): RepoSummary[] {
+  const s = q.toLowerCase()
+  const score = (r: RepoSummary) => {
+    const name = r.name.toLowerCase()
+    if (name === s) return 0
+    if (name.startsWith(s)) return 1
+    if (name.includes(s)) return 2
+    if (r.branch.toLowerCase().includes(s)) return 3
+    if (r.path.toLowerCase().includes(s)) return 4
+    return -1
+  }
+  return repos
+    .map((r) => ({ r, s: score(r) }))
+    .filter((x) => x.s >= 0)
+    .sort((a, b) => a.s - b.s || a.r.name.localeCompare(b.r.name))
+    .slice(0, MAX_REPOS)
+    .map((x) => x.r)
+}
+
+type Item = { kind: 'repo'; repo: RepoSummary } | { kind: 'commit'; hit: CommitHit }
+
+export function GlobalSearch({
+  repos,
+  onOpenRepo,
+  onPick,
+}: {
+  repos: RepoSummary[]
+  onOpenRepo: (id: string) => void
+  onPick: (hit: CommitHit) => void
+}) {
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<CommitHit[]>([])
   const [loading, setLoading] = useState(false)
@@ -15,7 +49,8 @@ export function GlobalSearch({ onPick }: { onPick: (hit: CommitHit) => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]')
+      if (((e.metaKey || e.ctrlKey) && e.key === 'k') || (e.key === '/' && !typing)) {
         e.preventDefault()
         input.current?.focus()
       }
@@ -31,7 +66,7 @@ export function GlobalSearch({ onPick }: { onPick: (hit: CommitHit) => void }) {
     const timer = setTimeout(() => {
       api
         .search(q)
-        .then((h) => !stale && (setHits(h), setActive(0)))
+        .then((h) => !stale && setHits(h))
         .catch(() => !stale && setHits([]))
         .finally(() => !stale && setLoading(false))
     }, 180)
@@ -41,9 +76,17 @@ export function GlobalSearch({ onPick }: { onPick: (hit: CommitHit) => void }) {
     }
   }, [query])
 
-  const pick = (hit: CommitHit) => {
-    onPick(hit)
+  const q = query.trim()
+  const repoItems: Item[] = q ? matchRepos(repos, q).map((repo) => ({ kind: 'repo', repo })) : []
+  const commitItems: Item[] = hits.map((hit) => ({ kind: 'commit', hit }))
+  const items = [...repoItems, ...commitItems]
+  const current = Math.min(active, Math.max(items.length - 1, 0))
+
+  const choose = (item: Item) => {
+    if (item.kind === 'repo') onOpenRepo(item.repo.id)
+    else onPick(item.hit)
     setQuery('')
+    setHits([])
     input.current?.blur()
   }
 
@@ -55,61 +98,119 @@ export function GlobalSearch({ onPick }: { onPick: (hit: CommitHit) => void }) {
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
+          setActive(0)
           setLoading(!!e.target.value.trim())
           if (!e.target.value.trim()) setHits([])
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault()
-            setActive((a) => Math.min(a + 1, hits.length - 1))
+            setActive(Math.min(current + 1, items.length - 1))
           }
           if (e.key === 'ArrowUp') {
             e.preventDefault()
-            setActive((a) => Math.max(a - 1, 0))
+            setActive(Math.max(current - 1, 0))
           }
-          if (e.key === 'Enter' && hits[active]) pick(hits[active])
-          if (e.key === 'Escape') setQuery('')
+          if (e.key === 'Enter' && items[current]) choose(items[current])
+          if (e.key === 'Escape') {
+            setQuery('')
+            input.current?.blur()
+          }
         }}
-        placeholder="Find a commit in any repository — paste a hash or type a message"
+        placeholder="Search repositories and commits, or paste a hash"
         className="h-[52px] w-full rounded-xl border border-line2 bg-surface pr-20 pl-12 text-[15px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
       />
       <span className="absolute top-[26px] right-4 flex -translate-y-1/2 items-center gap-0.5 rounded-md border border-line2 px-1.5 py-0.5 text-[11px] text-ink3">
         <Command size={11} />K
       </span>
 
-      {query.trim() && (
-        <div className="absolute inset-x-0 top-[58px] z-20 max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-surface shadow-xl">
-          {loading && !hits.length && (
-            <div className="flex items-center gap-2 px-4 py-4 text-[13px] text-ink2">
-              <Loader2 size={14} className="animate-spin" /> Searching…
-            </div>
+      {q && (
+        <div className="absolute inset-x-0 top-[58px] z-20 max-h-[65vh] overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-xl">
+          {repoItems.length > 0 && <Heading>Repositories</Heading>}
+          {repoItems.map((item, i) =>
+            item.kind === 'repo' ? (
+              <Row key={item.repo.id} active={i === current} onHover={() => setActive(i)} onClick={() => choose(item)}>
+                <FolderGit2 size={15} className="shrink-0 text-ink3" />
+                <span className="shrink-0 font-medium">{item.repo.name}</span>
+                <RepoStatus repo={item.repo} />
+                <BranchName name={item.repo.branch} className="min-w-0 text-ink3" />
+                <span className="flex-1" />
+                <Hint show={i === current}>
+                  Open <ChevronRight size={13} />
+                </Hint>
+              </Row>
+            ) : null,
           )}
-          {!loading && !hits.length && (
-            <div className="px-4 py-4 text-[13px] text-ink2">No commit matches “{query}”.</div>
+
+          <Heading>
+            Commits
+            {loading && <Loader2 size={12} className="animate-spin" />}
+          </Heading>
+          {!loading && !commitItems.length && (
+            <div className="px-4 pb-3 text-[13px] text-ink2">No commit matches “{q}”.</div>
           )}
-          {hits.map((h, i) => (
-            <button
-              key={h.repoId + h.commit.hash}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => pick(h)}
-              className={cx('flex w-full items-center gap-3 px-4 py-2.5 text-left', i === active && 'bg-acc-soft')}
-            >
-              <span className="w-16 shrink-0 font-mono text-[12px] text-acc">{short(h.commit.hash)}</span>
-              <span className="min-w-0 flex-1 truncate">{h.commit.message}</span>
-              <span className="shrink-0 text-[12px] text-ink3">{ago(h.commit.date)}</span>
-              <span className="shrink-0 rounded bg-sunken px-1.5 py-px text-[12px] text-ink2">{h.repoName}</span>
-              <span
-                className={cx(
-                  'flex w-20 shrink-0 items-center justify-end gap-1 text-[12px] text-acc',
-                  i === active ? 'visible' : 'invisible',
-                )}
+          {commitItems.map((item, k) => {
+            if (item.kind !== 'commit') return null
+            const i = repoItems.length + k
+            const h = item.hit
+            return (
+              <Row
+                key={h.repoId + h.commit.hash}
+                active={i === current}
+                onHover={() => setActive(i)}
+                onClick={() => choose(item)}
               >
-                <GitBranch size={13} /> Branch ↵
-              </span>
-            </button>
-          ))}
+                <span className="w-16 shrink-0 font-mono text-[12px] text-acc">{short(h.commit.hash)}</span>
+                <span className="min-w-0 flex-1 truncate">{h.commit.message}</span>
+                <span className="hidden shrink-0 text-[12px] text-ink3 sm:inline">{ago(h.commit.date)}</span>
+                <span className="shrink-0 rounded bg-sunken px-1.5 py-px text-[12px] text-ink2">{h.repoName}</span>
+                <Hint show={i === current}>
+                  <GitBranch size={13} /> Branch
+                </Hint>
+              </Row>
+            )
+          })}
         </div>
       )}
     </div>
+  )
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <div className="flex items-center gap-2 px-4 pt-2 pb-1 text-[11px] font-medium text-ink3">{children}</div>
+}
+
+function Row({
+  active,
+  onHover,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onHover: () => void
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      onMouseEnter={onHover}
+      onClick={onClick}
+      className={cx('flex w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left', active && 'bg-acc-soft')}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Hint({ show, children }: { show: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={cx(
+        'hidden w-16 shrink-0 items-center justify-end gap-1 text-[12px] text-acc sm:flex',
+        show ? 'visible' : 'invisible',
+      )}
+    >
+      {children}
+    </span>
   )
 }

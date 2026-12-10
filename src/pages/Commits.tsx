@@ -67,7 +67,9 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
               <div
                 className={cx(
                   'rounded-xl border transition-colors',
-                  picked === c.hash ? 'border-line2 bg-surface' : 'border-transparent hover:border-line hover:bg-surface',
+                  picked === c.hash
+                    ? 'border-line2 bg-surface'
+                    : 'border-transparent hover:border-line hover:bg-surface',
                 )}
               >
                 <button
@@ -90,7 +92,9 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
             </li>
           ))}
           {list.length === 0 && (
-            <li className="py-4 text-[13px] text-ink2">{query ? `No commit matches “${query}”.` : 'No commits yet.'}</li>
+            <li className="py-4 text-[13px] text-ink2">
+              {query ? `No commit matches “${query}”.` : 'No commits yet.'}
+            </li>
           )}
         </ol>
       )}

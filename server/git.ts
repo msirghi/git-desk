@@ -14,12 +14,27 @@ const ENV = {
 }
 
 const FRIENDLY: [RegExp, string][] = [
-  [/Not possible to fast-forward|have diverged/i, 'Can’t pull: this branch and the remote both have new commits. Merge or rebase in the terminal.'],
-  [/\[rejected\].*\(fetch first\)|non-fast-forward/i, 'Push rejected: the remote has commits you don’t have yet. Pull first.'],
-  [/would be overwritten by (checkout|merge)/i, 'Your uncommitted changes would be overwritten. Commit or stash them first.'],
+  [
+    /Not possible to fast-forward|have diverged/i,
+    'Can’t pull: this branch and the remote both have new commits. Merge or rebase in the terminal.',
+  ],
+  [
+    /\[rejected\].*\(fetch first\)|non-fast-forward/i,
+    'Push rejected: the remote has commits you don’t have yet. Pull first.',
+  ],
+  [
+    /would be overwritten by (checkout|merge)/i,
+    'Your uncommitted changes would be overwritten. Commit or stash them first.',
+  ],
   [/already exists/i, 'A branch with this name already exists.'],
-  [/could not read Username|Authentication failed|Permission denied \(publickey\)/i, 'Git could not sign in to the remote. Check that it works in the terminal.'],
-  [/Could not resolve host|Connection timed out|unable to access/i, 'Can’t reach the remote. Check the network or VPN.'],
+  [
+    /could not read Username|Authentication failed|Permission denied \(publickey\)/i,
+    'Git could not sign in to the remote. Check that it works in the terminal.',
+  ],
+  [
+    /Could not resolve host|Connection timed out|unable to access/i,
+    'Can’t reach the remote. Check the network or VPN.',
+  ],
 ]
 
 /** Turn git's stderr into one short sentence: known cases get a plain explanation. */
@@ -36,16 +51,11 @@ function explain(stderr: string): string {
 
 export function git(cwd: string, args: string[], timeoutMs = 20_000): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(
-      'git',
-      args,
-      { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
-      (err, stdout, stderr) => {
-        if (err) {
-          reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
-        } else resolve(stdout)
-      },
-    )
+    execFile('git', args, { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) {
+        reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
+      } else resolve(stdout)
+    })
   })
 }
 

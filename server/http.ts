@@ -12,6 +12,7 @@ import {
   changesOf,
   commitDetail,
   commitsOf,
+  countRepos,
   createBranch,
   findRepo,
   listRepos,
@@ -20,7 +21,8 @@ import {
   summarize,
   sync,
 } from './repos.ts'
-import { addRoot, readConfig, removeRoot } from './store.ts'
+import { RootError, addRoot, readConfig, removeRoot } from './store.ts'
+import { listFolders, pickFolder, suggestFolders } from './folders.ts'
 import { PACKAGED, VERSION, install, latestVersion, newer } from './update.ts'
 
 // Cookies on localhost are shared by every port: name it per port so two copies
@@ -89,7 +91,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   const method = req.method ?? 'GET'
   if (method !== 'GET' && req.headers['x-git-desk'] !== '1') throw new HttpError(403, 'Missing X-Git-Desk header')
 
-  if (method === 'GET' && pathname === '/api/repos') return send(res, 200, await Promise.all(listRepos().map(summarize)))
+  if (method === 'GET' && pathname === '/api/repos')
+    return send(res, 200, await Promise.all(listRepos().map(summarize)))
   if (method === 'GET' && pathname === '/api/config') return send(res, 200, readConfig())
   if (method === 'GET' && pathname === '/api/search')
     return send(res, 200, await searchAll(url.searchParams.get('q') ?? ''))
@@ -113,7 +116,15 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'POST' && pathname === '/api/config/roots') {
     const b = await body(req)
     const path = str(b.path, 'path')
-    return send(res, 200, b.remove ? removeRoot(path) : addRoot(path))
+    if (b.remove) return send(res, 200, removeRoot(path))
+    const config = addRoot(path)
+    return send(res, 200, { ...config, found: countRepos(config.added) })
+  }
+  if (method === 'GET' && pathname === '/api/folders') return send(res, 200, listFolders())
+  if (method === 'GET' && pathname === '/api/folders/suggestions') return send(res, 200, suggestFolders())
+  if (method === 'POST' && pathname === '/api/folders/pick') {
+    await body(req)
+    return send(res, 200, { path: await pickFolder() })
   }
 
   const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
@@ -161,12 +172,7 @@ const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Git Desk</title
 <body style="font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0;color:#555">
 <p>Open the link that <b>git-desk</b> printed in the terminal.</p></body>`
 
-export function startServer(opts: {
-  port: number
-  token: string
-  staticDir: string | null
-  onRestart: () => void
-}) {
+export function startServer(opts: { port: number; token: string; staticDir: string | null; onRestart: () => void }) {
   const server = createServer(async (req, res) => {
     try {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '')
@@ -195,7 +201,7 @@ export function startServer(opts: {
       return serveStatic(res, opts.staticDir, url.pathname)
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })
-      if (e instanceof GitError) return send(res, 422, { error: e.message })
+      if (e instanceof GitError || e instanceof RootError) return send(res, 422, { error: e.message })
       if (e instanceof Error && req.url?.startsWith('/api/update')) return send(res, 502, { error: e.message })
       console.error(e)
       return send(res, 500, { error: 'Something went wrong' })

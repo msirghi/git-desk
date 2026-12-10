@@ -1,19 +1,21 @@
-import { useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronRight, FolderPlus, Loader2, RefreshCw, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Loader2, RefreshCw, Settings } from 'lucide-react'
 import type { CommitHit } from '../../shared/types.ts'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { BranchName, Button, RepoStatus, SyncButtons } from '../ui'
 import { GlobalSearch } from './Search'
+import { FolderPicker } from '../components/FolderPicker'
 import { UpdateBanner } from '../components/UpdateBanner'
 
 export function Home({
   desk,
   onOpen,
+  onSettings,
   onPick,
 }: {
   desk: Desk
   onOpen: (id: string) => void
+  onSettings: () => void
   onPick: (hit: CommitHit) => void
 }) {
   const repos = desk.repos ?? []
@@ -25,7 +27,12 @@ export function Home({
   return (
     <>
       <UpdateBanner onError={(m) => desk.toast(m, 'error')} />
-      <h1 className="text-2xl font-semibold tracking-tight">Your repositories</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Your repositories</h1>
+        <Button kind="ghost" className="px-2" title="Settings" onClick={onSettings}>
+          <Settings size={17} />
+        </Button>
+      </div>
       <p className="mt-1 text-ink2">
         {desk.repos ? `${repos.length} repositories` : 'Reading repositories…'}
         {toReview > 0 && (
@@ -36,9 +43,9 @@ export function Home({
         )}
       </p>
 
-      <GlobalSearch onPick={onPick} />
+      <GlobalSearch repos={repos} onOpenRepo={onOpen} onPick={onPick} />
 
-      <div className="mt-8 flex items-center justify-end gap-2">
+      <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
         <Button kind="ghost" disabled={anyBusy || !repos.length} onClick={() => void desk.syncAll('fetch')}>
           <RefreshCw size={14} /> Fetch all
         </Button>
@@ -69,9 +76,9 @@ export function Home({
                 <RepoStatus repo={r} busy={desk.busy[r.id]} />
               </div>
               <div className="mt-1 flex min-w-0 items-center gap-3 text-ink3">
-                <BranchName name={r.branch} />
+                <BranchName name={r.branch} className="min-w-[5rem]" />
                 {r.lastFetched && (
-                  <span className="shrink-0 text-[12px] whitespace-nowrap" title="Last fetch">
+                  <span className="hidden min-w-0 truncate text-[12px] whitespace-nowrap sm:inline" title="Last fetch">
                     fetched {ago(r.lastFetched)}
                   </span>
                 )}
@@ -83,7 +90,7 @@ export function Home({
               </span>
             )}
             <span
-              className="hidden shrink-0 group-hover:block focus-within:block"
+              className="hidden shrink-0 md:group-hover:block md:focus-within:block"
               onClick={(e) => e.stopPropagation()}
             >
               <SyncButtons repo={r} busy={desk.busy[r.id]} compact onSync={(op) => void desk.sync(r.id, op)} />
@@ -93,32 +100,10 @@ export function Home({
         ))}
       </ul>
 
-      <Folders desk={desk} />
+      <button onClick={onSettings} className="mt-8 text-[13px] text-ink3 hover:text-ink2">
+        Showing repositories from {desk.roots.map((r) => r.replace(/^\/(Users|home)\/[^/]+/, '~')).join(', ')} · Change
+      </button>
     </>
-  )
-}
-
-function AddFolder({ desk, autoFocus }: { desk: Desk; autoFocus?: boolean }) {
-  const [path, setPath] = useState('')
-  const submit = () => {
-    if (!path.trim()) return
-    void desk.addRoot(path.trim())
-    setPath('')
-  }
-  return (
-    <div className="flex gap-2">
-      <input
-        autoFocus={autoFocus}
-        value={path}
-        onChange={(e) => setPath(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && submit()}
-        placeholder="~/work"
-        className="h-9 min-w-0 flex-1 rounded-md border border-line2 bg-surface px-3 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
-      />
-      <Button kind="primary" onClick={submit} disabled={!path.trim()}>
-        <FolderPlus size={14} /> Add folder
-      </Button>
-    </div>
   )
 }
 
@@ -130,34 +115,8 @@ function FirstRun({ desk }: { desk: Desk }) {
         Add the folder that holds them. Git Desk finds every repository in it, up to two levels deep.
       </p>
       <div className="mt-6">
-        <AddFolder desk={desk} autoFocus />
+        <FolderPicker desk={desk} big />
       </div>
-    </div>
-  )
-}
-
-function Folders({ desk }: { desk: Desk }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="mt-10">
-      <button onClick={() => setOpen(!open)} className="text-[13px] text-ink3 hover:text-ink2">
-        {open ? 'Hide folders' : `Scanning ${desk.roots.length} folder${desk.roots.length === 1 ? '' : 's'} · Change`}
-      </button>
-      {open && (
-        <div className="mt-3 space-y-3">
-          <ul className="space-y-1">
-            {desk.roots.map((r) => (
-              <li key={r} className="flex items-center justify-between rounded-md bg-surface px-3 py-2">
-                <span className="font-mono text-[13px]">{r}</span>
-                <Button kind="ghost" className="h-7 px-2" title="Stop scanning" onClick={() => void desk.removeRoot(r)}>
-                  <X size={14} />
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <AddFolder desk={desk} />
-        </div>
-      )}
     </div>
   )
 }

@@ -44,8 +44,18 @@ It prints a link and opens it. The link carries a private token and signs this b
 (a cookie kept for a year). After that `http://localhost:4321` is enough — bookmark it.
 Running `git-desk` again while it is already running just opens the page.
 
-Folders can also be added or removed in the app (bottom of the home page). Repos are found in each
-folder and up to two levels below it.
+**Folders.** On first run the app asks where your repositories are: press **Choose a folder…**
+(Finder / Explorer opens), click one of the code folders it found on the computer, or type a
+path. Change them any time in **Settings** (the gear on the home page). Folders are saved, and the
+picker reopens where you chose last time. Repos are found in each folder and up to two levels
+below it.
+
+**Search.** The search box on the home page (⌘K or `/`) finds repositories by name, branch or
+path, and commits in every repository by hash or message. Enter opens a repository, or starts a
+new branch from a commit.
+
+**Changes** shows a file tree with a filter next to the diffs, like a GitHub pull request; mark
+files as Viewed as you go. **Commits** opens any commit to its full message and diff.
 
 | Flag             | Meaning                                  |
 | ---------------- | ---------------------------------------- |

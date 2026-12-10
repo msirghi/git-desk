@@ -1,7 +1,7 @@
 // Everything Git Desk keeps on disk, in ~/.git-desk: which folders to scan, which diffs
 // were marked as viewed, and the access token. Nothing leaves this machine.
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -10,9 +10,13 @@ const CONFIG = join(HOME_DIR, 'config.json')
 const REVIEWED = join(HOME_DIR, 'reviewed.json')
 const TOKEN = join(HOME_DIR, 'token')
 
+export class RootError extends Error {}
+
 export interface Config {
   /** Folders scanned for repositories (the folder itself and two levels below). */
   roots: string[]
+  /** Last folder chosen in Finder / Explorer: the picker opens there next time. */
+  lastPicked?: string
 }
 
 function ensureDir() {
@@ -38,15 +42,31 @@ export function expandHome(p: string): string {
 
 export function readConfig(): Config {
   const c = readJson<Partial<Config>>(CONFIG, {})
-  return { roots: Array.isArray(c.roots) ? c.roots : [] }
+  return {
+    roots: Array.isArray(c.roots) ? c.roots : [],
+    lastPicked: typeof c.lastPicked === 'string' ? c.lastPicked : undefined,
+  }
 }
 
-export function addRoot(path: string): Config {
+export function rememberPicked(path: string) {
+  writeJson(CONFIG, { ...readConfig(), lastPicked: path })
+}
+
+/** Adds a folder to scan; returns the config and the folder as saved (absolute). */
+export function addRoot(path: string): Config & { added: string } {
   const c = readConfig()
-  const abs = expandHome(path)
-  if (!c.roots.includes(abs)) c.roots.push(abs)
+  const abs = expandHome(path.trim()).replace(/\/+$/, '') || '/'
+  let isDir = false
+  try {
+    isDir = statSync(abs).isDirectory()
+  } catch {
+    /* missing */
+  }
+  if (!isDir) throw new RootError(`There is no folder at ${abs}`)
+  const real = realpathSync.native(abs) // one spelling per folder, whatever case was typed
+  if (!c.roots.includes(real)) c.roots.push(real)
   writeJson(CONFIG, c)
-  return c
+  return { ...c, added: real }
 }
 
 export function removeRoot(path: string): Config {

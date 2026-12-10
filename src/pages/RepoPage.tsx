@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Columns2, Loader2, Rows2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Columns2, FolderTree, Loader2, Rows2 } from 'lucide-react'
+import { FileFilter, FileTree } from '../components/FileTree'
+import { matchesFilter, treeOrder } from '../lib/paths'
 import type { FileChange, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import type { Desk } from '../useDesk'
@@ -67,6 +69,8 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const { toast, version, bump } = desk
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [split, setSplit] = useState(() => localStorage.getItem('git-desk:split') === '1')
+  const [filter, setFilter] = useState('')
+  const [treeOpen, setTreeOpen] = useState(false)
 
   useEffect(() => {
     let stale = false
@@ -87,11 +91,24 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       </div>
     )
   if (!files.length)
-    return <Empty icon={<Check size={18} />} title="Nothing to review" text="No uncommitted changes in this repository." />
+    return (
+      <Empty icon={<Check size={18} />} title="Nothing to review" text="No uncommitted changes in this repository." />
+    )
 
   const done = files.filter((f) => f.reviewed).length
   const all = done === files.length
   const isOpen = (f: FileChange) => open[f.path] ?? !f.reviewed
+  const shown = (filter ? files.filter((f) => matchesFilter(f.path, filter)) : files).toSorted((a, b) =>
+    treeOrder(a.path, b.path),
+  )
+
+  const jumpTo = (path: string) => {
+    setOpen((o) => ({ ...o, [path]: true }))
+    setTreeOpen(false)
+    requestAnimationFrame(() =>
+      document.getElementById(`file:${path}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    )
+  }
 
   const toggle = (f: FileChange) => {
     const value = !f.reviewed
@@ -109,60 +126,105 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   }
 
   return (
-    <>
-      <div className="flex items-center gap-4">
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
-          <div className="h-full rounded-full bg-add transition-all" style={{ width: `${(done / files.length) * 100}%` }} />
+    <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6">
+      {/* Wide windows: the tree sits on the left and stays in view while you scroll. */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+          <FileFilter value={filter} onChange={setFilter} />
+          <div className="mt-2">
+            <FileTree files={shown} onSelect={jumpTo} />
+          </div>
         </div>
-        <span className={cx('text-[13px] tabular-nums', all ? 'text-add' : 'text-ink2')}>
-          {all ? 'All files reviewed' : `${done} of ${files.length} reviewed`}
-        </span>
-        <div className="flex rounded-md border border-line2 p-0.5">
-          <ModeButton active={!split} onClick={() => setMode(false)} title="Unified">
-            <Rows2 size={14} />
-          </ModeButton>
-          <ModeButton active={split} onClick={() => setMode(true)} title="Side by side">
-            <Columns2 size={14} />
-          </ModeButton>
-        </div>
-      </div>
+      </aside>
 
-      <div className="mt-5 space-y-3">
-        {files.map((f) => {
-          const expanded = isOpen(f)
-          const dir = f.path.split('/').slice(0, -1).join('/')
-          return (
-            <section
-              key={f.path}
-              className={cx('overflow-hidden rounded-xl border bg-surface', f.reviewed ? 'border-line' : 'border-line2')}
-            >
-              <header
-                className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3"
-                onClick={() => setOpen((o) => ({ ...o, [f.path]: !expanded }))}
+      <div className="min-w-0">
+        <div className="flex items-center gap-4">
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-add transition-all"
+              style={{ width: `${(done / files.length) * 100}%` }}
+            />
+          </div>
+          <span className={cx('text-[13px] tabular-nums', all ? 'text-add' : 'text-ink2')}>
+            {all ? 'All files reviewed' : `${done} of ${files.length} reviewed`}
+          </span>
+          <div className="flex rounded-md border border-line2 p-0.5">
+            <ModeButton active={!split} onClick={() => setMode(false)} title="Unified">
+              <Rows2 size={14} />
+            </ModeButton>
+            <ModeButton active={split} onClick={() => setMode(true)} title="Side by side">
+              <Columns2 size={14} />
+            </ModeButton>
+          </div>
+        </div>
+
+        {/* Narrow windows: filter and an on-demand tree above the diffs. */}
+        <div className="mt-4 flex items-center gap-2 lg:hidden">
+          <div className="min-w-0 flex-1">
+            <FileFilter value={filter} onChange={setFilter} />
+          </div>
+          <button
+            onClick={() => setTreeOpen(!treeOpen)}
+            className={cx(
+              'flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[13px]',
+              treeOpen ? 'border-acc text-acc' : 'border-line2 text-ink2',
+            )}
+          >
+            <FolderTree size={14} /> Files
+          </button>
+        </div>
+        {treeOpen && (
+          <div className="mt-2 rounded-lg border border-line bg-surface p-1 lg:hidden">
+            <FileTree files={shown} onSelect={jumpTo} />
+          </div>
+        )}
+        {filter && (
+          <p className="mt-3 text-[12px] text-ink3">
+            Showing {shown.length} of {files.length} files
+          </p>
+        )}
+
+        <div className="mt-5 space-y-3">
+          {shown.map((f) => {
+            const expanded = isOpen(f)
+            const dir = f.path.split('/').slice(0, -1).join('/')
+            return (
+              <section
+                key={f.path}
+                id={`file:${f.path}`}
+                className={cx(
+                  'scroll-mt-4 overflow-hidden rounded-xl border bg-surface',
+                  f.reviewed ? 'border-line' : 'border-line2',
+                )}
               >
-                <span className={cx('flex min-w-0 items-center gap-2', f.reviewed && 'opacity-60')}>
-                  {expanded ? (
-                    <ChevronDown size={15} className="shrink-0 text-ink3" />
-                  ) : (
-                    <ChevronRight size={15} className="shrink-0 text-ink3" />
-                  )}
-                  <FileIcon status={f.status} />
-                  <span className="truncate text-[13px] font-medium">{f.path.split('/').pop()}</span>
-                  {dir && <span className="hidden truncate text-[12px] text-ink3 sm:inline">{dir}</span>}
-                  {f.hunks.length > 0 && <LineStats file={f} />}
-                </span>
-                <ReviewCheck checked={f.reviewed} onToggle={() => toggle(f)} />
-              </header>
-              {expanded && (
-                <div className="border-t border-line">
-                  <DiffView file={f} split={split} />
-                </div>
-              )}
-            </section>
-          )
-        })}
+                <header
+                  className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3"
+                  onClick={() => setOpen((o) => ({ ...o, [f.path]: !expanded }))}
+                >
+                  <span className={cx('flex min-w-0 items-center gap-2', f.reviewed && 'opacity-60')}>
+                    {expanded ? (
+                      <ChevronDown size={15} className="shrink-0 text-ink3" />
+                    ) : (
+                      <ChevronRight size={15} className="shrink-0 text-ink3" />
+                    )}
+                    <FileIcon status={f.status} />
+                    <span className="truncate text-[13px] font-medium">{f.path.split('/').pop()}</span>
+                    {dir && <span className="hidden truncate text-[12px] text-ink3 sm:inline">{dir}</span>}
+                    {f.hunks.length > 0 && <LineStats file={f} />}
+                  </span>
+                  <ReviewCheck checked={f.reviewed} onToggle={() => toggle(f)} />
+                </header>
+                {expanded && (
+                  <div className="border-t border-line">
+                    <DiffView file={f} split={split} />
+                  </div>
+                )}
+              </section>
+            )
+          })}
+        </div>
       </div>
-    </>
+    </div>
   )
 }
 

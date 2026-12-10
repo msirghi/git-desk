@@ -19,7 +19,6 @@ import type { Toast } from './useDesk'
 import { ago } from './lib/time'
 import { cx, isBranchName, short } from './lib/format'
 
-
 type Repo = RepoSummary
 
 type ButtonKind = 'primary' | 'secondary' | 'ghost'
@@ -110,12 +109,16 @@ export function RepoStatus({ repo, busy }: { repo: Repo; busy?: SyncOp }) {
   if (busy)
     return (
       <span className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-ink3">
-        <Loader2 size={12} className="animate-spin" /> {busy === 'fetch' ? 'Fetching' : busy === 'pull' ? 'Pulling' : 'Pushing'}…
+        <Loader2 size={12} className="animate-spin" />{' '}
+        {busy === 'fetch' ? 'Fetching' : busy === 'pull' ? 'Pulling' : 'Pushing'}…
       </span>
     )
   if (repo.error)
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-del" title={repo.error}>
+      <span
+        className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-del"
+        title={repo.error}
+      >
         <CircleAlert size={12} /> Can't read
       </span>
     )
@@ -223,7 +226,8 @@ export function DiffView({ file, split = false }: { file: FileChange; split?: bo
   if (file.directory)
     return <div className="px-4 py-3 text-[13px] text-ink2">Untracked folder (or a nested repository) — no diff.</div>
   if (file.binary) return <div className="px-4 py-3 text-[13px] text-ink2">Binary file — no text diff.</div>
-  if (!file.hunks.length) return <div className="px-4 py-3 text-[13px] text-ink2">No content changes (mode or rename only).</div>
+  if (!file.hunks.length)
+    return <div className="px-4 py-3 text-[13px] text-ink2">No content changes (mode or rename only).</div>
   return (
     <div className="overflow-x-auto font-mono text-[12px] leading-[20px]">
       {file.oldPath && <div className="px-3 py-1 text-ink3">Renamed from {file.oldPath}</div>}
@@ -256,13 +260,7 @@ function UnifiedHunk({ lines }: { lines: FileChange['hunks'][number]['lines'] })
           <tr key={i} className={rowTone[l.type]}>
             <td className="w-10 pr-2 text-right text-ink3 select-none">{l.oldNo ?? ''}</td>
             <td className="w-10 pr-2 text-right text-ink3 select-none">{l.newNo ?? ''}</td>
-            <td
-              className={cx(
-                'w-4 select-none',
-                l.type === 'add' && 'text-add',
-                l.type === 'del' && 'text-del',
-              )}
-            >
+            <td className={cx('w-4 select-none', l.type === 'add' && 'text-add', l.type === 'del' && 'text-del')}>
               {l.type === 'add' ? '+' : l.type === 'del' ? '−' : ''}
             </td>
             <td className="pr-4 whitespace-pre">{l.text}</td>
@@ -371,7 +369,10 @@ export function BranchDialog({
             />
           </label>
           <p className="text-[12px] text-ink3">
-            Runs <code className="font-mono text-ink2">git switch -c {name || '<name>'} {short(commit.hash)}</code>
+            Runs{' '}
+            <code className="font-mono text-ink2">
+              git switch -c {name || '<name>'} {short(commit.hash)}
+            </code>
           </p>
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-5 py-3">

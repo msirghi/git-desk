@@ -64,7 +64,9 @@ git-desk version
 git-desk stop`)
 } else if (command === 'version') {
   const latest = await latestVersion(true)
-  console.log(`Git Desk ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: git-desk update` : ''}`)
+  console.log(
+    `Git Desk ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: git-desk update` : ''}`,
+  )
 } else if (command === 'stop') {
   console.log((await stop()) ? 'Stopped.' : 'Git Desk is not running.')
 } else if (command === 'update') {
@@ -84,7 +86,14 @@ git-desk stop`)
 async function start() {
   const dev = flag('--dev')
   const root = value('--root')
-  if (root) addRoot(root)
+  if (root) {
+    try {
+      addRoot(root)
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e))
+      process.exit(1)
+    }
+  }
 
   const token = readToken()
   const uiPort = dev ? Number(value('--ui-port') ?? 5180) : port
@@ -133,7 +142,9 @@ async function start() {
   const roots = readConfig().roots
   console.log(`\n  Git Desk ${VERSION}  →  ${link}\n`)
   console.log(
-    roots.length ? `  Scanning: ${roots.join(', ')}\n` : `  No folders yet: add one in the app or with --root <folder>\n`,
+    roots.length
+      ? `  Scanning: ${roots.join(', ')}\n`
+      : `  No folders yet: add one in the app or with --root <folder>\n`,
   )
   openBrowser(link)
 }

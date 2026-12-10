@@ -10,7 +10,10 @@ export function UpdateBanner({ onError }: { onError: (message: string) => void }
   const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
-    api.release().then(setInfo).catch(() => {})
+    api
+      .release()
+      .then(setInfo)
+      .catch(() => {})
   }, [])
 
   if (!info?.updateAvailable || !info.latest) return null

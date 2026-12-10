@@ -1,0 +1,115 @@
+// Settings: which folders are scanned (change them any time), and the app's version.
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Folder, Loader2, RefreshCw, X } from 'lucide-react'
+import { FolderPicker } from '../components/FolderPicker'
+import { api, type ReleaseInfo } from '../lib/api'
+import type { Desk } from '../useDesk'
+import { Button } from '../ui'
+
+const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
+
+export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
+  const [folders, setFolders] = useState<{ path: string; repos: number }[] | null>(null)
+
+  useEffect(() => {
+    api
+      .folders()
+      .then(setFolders)
+      .catch(() => setFolders([]))
+  }, [desk.roots])
+
+  return (
+    <>
+      <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
+        <ArrowLeft size={14} /> All repositories
+      </button>
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight">Settings</h1>
+
+      <section className="mt-8">
+        <h2 className="text-[15px] font-semibold">Repository folders</h2>
+        <p className="mt-1 text-[13px] text-ink2">
+          Git Desk shows every repository in these folders, up to two levels deep. They are saved, so you set them once.
+        </p>
+
+        <ul className="mt-4 divide-y divide-line border-y border-line">
+          {!folders && (
+            <li className="flex items-center gap-2 py-3 text-[13px] text-ink2">
+              <Loader2 size={14} className="animate-spin" /> Reading…
+            </li>
+          )}
+          {folders?.length === 0 && <li className="py-3 text-[13px] text-ink2">No folders yet.</li>}
+          {folders?.map((f) => (
+            <li key={f.path} className="flex items-center gap-3 py-3">
+              <Folder size={16} className="shrink-0 text-ink3" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-mono text-[13px]" title={f.path}>
+                  {tilde(f.path)}
+                </div>
+                <div className={f.repos ? 'text-[12px] text-ink3' : 'text-[12px] text-del'}>
+                  {f.repos
+                    ? `${f.repos} ${f.repos === 1 ? 'repository' : 'repositories'}`
+                    : 'No repositories found here'}
+                </div>
+              </div>
+              <Button
+                kind="ghost"
+                className="h-8 px-2.5 text-[12px]"
+                title="Stop showing this folder"
+                onClick={() => void desk.removeRoot(f.path)}
+              >
+                <X size={14} /> Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-5">
+          <FolderPicker desk={desk} />
+        </div>
+      </section>
+
+      <About />
+    </>
+  )
+}
+
+function About() {
+  const [info, setInfo] = useState<ReleaseInfo | null>(null)
+  const [checking, setChecking] = useState(false)
+
+  useEffect(() => {
+    api
+      .release()
+      .then(setInfo)
+      .catch(() => {})
+  }, [])
+
+  const check = async () => {
+    setChecking(true)
+    setInfo(await api.release(true).catch(() => info))
+    setChecking(false)
+  }
+
+  return (
+    <section className="mt-12 border-t border-line pt-6">
+      <h2 className="text-[15px] font-semibold">About</h2>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-ink2">
+        <span>Git Desk {info?.current ?? '…'}</span>
+        {info &&
+          (info.updateAvailable ? (
+            <span className="text-acc">
+              {info.latest} is available — {info.canUpdate ? 'update from the home page' : 'run git-desk update'}
+            </span>
+          ) : (
+            info.latest && <span>Up to date</span>
+          ))}
+        <Button kind="ghost" className="h-7 px-2 text-[12px]" disabled={checking} onClick={() => void check()}>
+          {checking ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Check for updates
+        </Button>
+      </div>
+      <p className="mt-2 text-[12px] text-ink3">
+        Settings, “Viewed” marks and sign-in live in <code className="font-mono">~/.git-desk</code>.
+      </p>
+    </section>
+  )
+}

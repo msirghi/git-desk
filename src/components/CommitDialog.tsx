@@ -9,6 +9,7 @@ import { Button } from '../ui'
 import { FileRow } from './commit/FileRow'
 import { UndoCommit } from './commit/UndoCommit'
 import { useCommitForm } from './commit/useCommitForm'
+import { ChecksLine } from './Checks'
 
 export function CommitDialog({
   repo,
@@ -124,6 +125,9 @@ export function CommitDialog({
           />
           Push after committing
         </label>
+      </div>
+      <div className="mt-3">
+        <ChecksLine repoId={repo.id} />
       </div>
 
       <div className="mt-4 flex items-center justify-end gap-2">

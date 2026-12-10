@@ -602,7 +602,12 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(
       res,
       200,
-      setRepoSettings(repo.path, { prePush: typeof b.prePush === 'string' ? b.prePush : undefined }),
+      setRepoSettings(repo.path, {
+        prePush: typeof b.prePush === 'string' ? b.prePush : undefined,
+        checks: Array.isArray(b.checks)
+          ? b.checks.filter((x): x is string => typeof x === 'string').slice(0, 10)
+          : undefined,
+      }),
     )
   } else if (action === 'undo-commit') {
     await undoLastCommit(repo)

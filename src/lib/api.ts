@@ -125,8 +125,7 @@ export const api = {
   ) => call<BisectState>(`${repo(id)}/bisect`, { body: b }),
   commitStyle: (id: string) => call<CommitStyle>(`${repo(id)}/commit-style`),
   repoSettings: (id: string) => call<RepoSettings>(`${repo(id)}/settings`),
-  setRepoSettings: (id: string, s: RepoSettings) =>
-    call<RepoSettings>(`${repo(id)}/settings`, { body: { prePush: s.prePush ?? '' } }),
+  setRepoSettings: (id: string, s: RepoSettings) => call<RepoSettings>(`${repo(id)}/settings`, { body: s }),
   conversation: (p: PullKey) => call<ConversationComment[]>(`/api/pull/conversation?${pq(p)}`),
   addComment: (p: PullKey, body: string) => call<{ ok: true }>('/api/pull/comment', { body: { ...pk(p), body } }),
   describe: (p: PullKey, title: string, body: string) =>

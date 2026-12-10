@@ -106,8 +106,11 @@ export function repoSettings(path: string): RepoSettings {
 
 export function setRepoSettings(path: string, s: RepoSettings): RepoSettings {
   const c = readConfig()
-  const next = { ...c.repos[path], ...s }
+  // only what is given changes: a setting left out keeps its value
+  const given = Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined))
+  const next: RepoSettings = { ...c.repos[path], ...given }
   if (!next.prePush) delete next.prePush
+  if (!next.checks?.length) delete next.checks
   writeJson(CONFIG, { ...c, repos: { ...c.repos, [path]: next } })
   return next
 }

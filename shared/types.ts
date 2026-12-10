@@ -397,6 +397,8 @@ export interface FinishedWorktree {
 export interface RepoSettings {
   /** Script that must pass before Git Desk pushes. */
   prePush?: string
+  /** Scripts the Checks button runs before you commit (lint, test, typecheck…). */
+  checks?: string[]
 }
 
 export type CommitStyle = { conventional: boolean; types: string[] }

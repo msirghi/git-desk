@@ -32,6 +32,7 @@ import { Branches } from './Branches'
 import { Scripts } from './Scripts'
 import { PullDialog } from '../components/PullDialog'
 import { ChecksButton } from '../components/Checks'
+import { MarkdownButton } from '../components/markdown/MarkdownViewer'
 
 type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts'
 const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts']
@@ -363,6 +364,7 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
           <>
             {cp.controls}
             <SnapshotsButton repo={repo} />
+            <MarkdownButton repo={repo} />
             <ChecksButton repo={repo} />
             {notes.button}
             <Button

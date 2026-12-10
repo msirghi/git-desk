@@ -80,6 +80,7 @@ import { blame, fileText, history, imageBytes, imageType, openInEditor } from '.
 import { subscribe } from './watch.ts'
 import { jobOutput, jobsOf, runScript, scriptsOf, stopJob } from './scripts.ts'
 import { writeLocalFile, writeNotesFile } from './notesFile.ts'
+import { markdownFiles } from './markdown.ts'
 import {
   checkLog,
   commitFiles,
@@ -449,7 +450,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -473,6 +474,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return sendImage(res, path, await imageBytes(repo, path, q.get('rev') || null))
   }
   if (method === 'GET' && action === 'reflog') return send(res, 200, await reflogOf(repo))
+  if (method === 'GET' && action === 'markdown') return send(res, 200, await markdownFiles(repo))
   if (method === 'GET' && action === 'snapshots') return send(res, 200, await snapshotsOf(repo))
   if (method === 'GET' && action === 'snapshot-diff')
     return send(res, 200, await snapshotDiff(repo, q.get('hash') ?? ''))

@@ -331,6 +331,15 @@ export interface ReflogEntry {
 }
 
 /** A copy of the files Git Desk took while you (or an agent) worked. */
+export interface MarkdownFile {
+  path: string
+  /** Last changed (ISO). */
+  mtime: string
+  size: number
+  /** Not in git: ignored or kept beside the code (TASK.md, REVIEW_NOTES.md…). */
+  ignored: boolean
+}
+
 export interface Snapshot {
   hash: string
   at: string

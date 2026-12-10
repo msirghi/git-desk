@@ -4,6 +4,7 @@ import { useTooltips } from './lib/tooltips'
 import { useGlobalKeys } from './lib/globalKeys'
 import { useCloseKey } from './lib/closeKey'
 import { TabBar } from './components/TabBar'
+import { TabSwitcher } from './components/TabSwitcher'
 import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
@@ -96,6 +97,7 @@ export function App() {
   return (
     <div className="min-h-full">
       <TabBar desk={desk} />
+      <TabSwitcher desk={desk} />
       <main
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >

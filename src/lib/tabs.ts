@@ -11,6 +11,7 @@ export interface Tab {
 }
 
 const STORE = 'git-desk:tabs'
+const RECENT = 'git-desk:tabs-recent'
 const MAX = 12
 const listeners = new Set<() => void>()
 
@@ -22,6 +23,38 @@ let tabs: Tab[] = (() => {
     return []
   }
 })()
+
+/** Tab keys, the one you were on last first: the order of the ⌃Tab switcher. */
+let recent: string[] = (() => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(RECENT) ?? '[]')
+    return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : []
+  } catch {
+    return []
+  }
+})()
+
+function visit(key: string) {
+  if (recent[0] === key) return
+  recent = [key, ...recent.filter((k) => k !== key)].slice(0, 50)
+  localStorage.setItem(RECENT, JSON.stringify(recent))
+}
+
+/** The open tabs, the most recently used first. */
+export function recentTabs(): Tab[] {
+  const rank = (k: string) => {
+    const i = recent.indexOf(k)
+    return i < 0 ? recent.length : i
+  }
+  return tabs.toSorted((a, b) => rank(a.key) - rank(b.key))
+}
+
+/** A tab's name: the repository's, or "name #12" for a pull request. */
+export function tabLabel(t: Tab, repos: { id: string; name: string }[] | null): string {
+  if (t.key.startsWith('repo:')) return repos?.find((r) => r.id === t.key.slice(5))?.name ?? 'Repository'
+  const [, , name, n] = t.key.slice(5).split('/')
+  return `${name} #${n}`
+}
 
 function save(next: Tab[]) {
   tabs = next
@@ -41,6 +74,7 @@ export function tabOf(hash: string): string | null {
 function track() {
   const key = tabOf(location.hash)
   if (!key) return
+  visit(key)
   const at = tabs.findIndex((t) => t.key === key)
   if (at >= 0) {
     if (tabs[at].hash !== location.hash) save(tabs.map((t, i) => (i === at ? { ...t, hash: location.hash } : t)))

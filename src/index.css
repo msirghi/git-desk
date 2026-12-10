@@ -343,3 +343,12 @@ button {
   white-space: pre-line;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
+
+.md-preview .md-check {
+  margin-right: 0.35em;
+  color: var(--color-ink3);
+}
+.md-preview li:has(> .md-check) {
+  list-style: none;
+  margin-left: -1.1em;
+}

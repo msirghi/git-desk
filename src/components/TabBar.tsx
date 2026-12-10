@@ -3,7 +3,7 @@
 import { FolderGit2, GitPullRequest, Home, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { cx } from '../lib/format'
-import { closeTab, currentTab, pruneTabs, useTabs, type Tab } from '../lib/tabs'
+import { closeTab, currentTab, pruneTabs, tabLabel, useTabs, type Tab } from '../lib/tabs'
 import type { Desk } from '../useDesk'
 
 export function TabBar({ desk }: { desk: Desk }) {
@@ -14,11 +14,7 @@ export function TabBar({ desk }: { desk: Desk }) {
   }, [desk.repos])
   if (!tabs.length) return null
 
-  const label = (t: Tab) => {
-    if (t.key.startsWith('repo:')) return desk.repos?.find((r) => r.id === t.key.slice(5))?.name ?? 'Repository'
-    const [, , name, n] = t.key.slice(5).split('/')
-    return `${name} #${n}`
-  }
+  const label = (t: Tab) => tabLabel(t, desk.repos)
 
   return (
     <nav

@@ -145,6 +145,7 @@ export const SHORTCUTS: [string, string][] = [
   ['⇧1 … ⇧9', 'Go to a tab by its place'],
   ['⇧← / ⇧→', 'Previous / next tab'],
   ['⇧W', 'Close this tab'],
+  ['⌃Tab', 'Switch tabs, the last used first: hold ⌃, press Tab'],
   ['g h', 'Start page'],
   ['g t', 'Your to-dos: write a new one'],
   ['g p', 'Pull requests'],

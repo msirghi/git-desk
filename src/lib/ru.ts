@@ -552,6 +552,17 @@ export const RU: Record<string, string> = {
   'The project’s own scripts, all at once, on the files as they are now.':
     'Скрипты самого проекта, все сразу, на файлах как они есть сейчас.',
   'Start page (⇧⌫)': 'Стартовая страница (⇧⌫)',
+  "Markdown: read the repository's .md files rendered, TASK.md and agents' notes included":
+    'Markdown: читать .md файлы репозитория в готовом виде, вместе с TASK.md и заметками агентов',
+  'Look for new files': 'Найти новые файлы',
+  'No Markdown files here.': 'Здесь нет Markdown-файлов.',
+  'not in git': 'не в git',
+  'Markdown files': 'Markdown-файлы',
+  'Switch tab': 'Переключить вкладку',
+  'Open tabs · recent first': 'Открытые вкладки · сначала недавние',
+  here: 'здесь',
+  'Filter files': 'Фильтр файлов',
+  'Switch tabs, the last used first: hold ⌃, press Tab': 'Переключить вкладки, сначала последние: держите ⌃, жмите Tab',
 }
 
 const n = (k: number, one: string, few: string, many: string) => {
@@ -644,6 +655,7 @@ export const RU_PATTERNS: Pattern[] = [
   [/^Uncommitted for over a day: (.+)$/, (r) => `Не закоммичено больше суток: ${r}`],
   [/^Snapshots of (.+)$/, (r) => `Снимки ${r}`],
   [/^Save TASK\.md in (.+)$/, (r) => `Сохранить TASK.md в ${r}`],
+  [/^Markdown in (.+)$/, (r) => `Markdown в ${r}`],
 ]
 
 /** Only in toasts: these could match a commit message elsewhere. */
@@ -676,6 +688,7 @@ export const RU_TOASTS: Pattern[] = [
   [/^Saved (.+): tell the agent to read REVIEW\.md$/, (f) => `Сохранён ${f}: скажите агенту прочитать REVIEW.md`],
   [/^Removed (\d+) task folders?$/, (c) => `Удалено папок задач: ${c}`],
   [/^Took (.+) from (.+)$/, (f, r) => `${f} взят из ${r}`],
+  [/^(.+) is not a Markdown file here$/, (f) => `${f} — не Markdown-файл этого репозитория`],
 ]
 
 /** Only in labels and tooltips. */

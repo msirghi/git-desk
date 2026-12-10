@@ -165,6 +165,7 @@ export const api = {
   job: (jobId: string, from: number) => call<Job>(`/api/jobs/${jobId}?from=${from}`),
   stopJob: (jobId: string) => call<{ ok: true }>(`/api/jobs/${jobId}/stop`, { body: {} }),
   notesFile: (id: string, text: string) => call<{ file: string }>(`${repo(id)}/notes-file`, { body: { text } }),
+  reviewFile: (id: string, text: string) => call<{ file: string }>(`${repo(id)}/review-file`, { body: { text } }),
   applySuggestion: (id: string, o: { path: string; startLine: number; line: number; text: string; branch: string }) =>
     call<RepoSummary>(`${repo(id)}/apply-suggestion`, { body: o }),
   lastCommit: (id: string) => call<LastCommit | null>(`${repo(id)}/last-commit`),

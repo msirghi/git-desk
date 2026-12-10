@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronRight, CircleDot, GitPullRequest, Loader2, RefreshCw, Settings } from 'lucide-react'
 import { Tickets } from '../components/jira/Tickets'
 import { Todos } from '../components/todos/Todos'
+import { MyPulls } from '../components/home/MyPulls'
 import { IssueChip } from '../components/jira/IssueChip'
 import { jiraOn, useJiraSettings } from '../lib/jira'
 import type { CommitHit } from '../../shared/types.ts'
@@ -108,6 +109,7 @@ export function Home({
       <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-2">
         <div className="order-2 flex min-w-0 flex-col gap-10 lg:order-1">
           <Todos version={desk.version} />
+          <MyPulls desk={desk} />
           {jira && <Tickets version={desk.version} />}
         </div>
         <div className="order-1 min-w-0 lg:order-2">

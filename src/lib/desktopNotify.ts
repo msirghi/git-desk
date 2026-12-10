@@ -1,5 +1,5 @@
 // Desktop notifications about pull requests: someone asked for your review, checks
-// failed on yours, a reviewer approved or asked for changes. Compared with what was
+// failed or passed on yours, a reviewer approved or asked for changes. Compared with what was
 // seen last time, so each event notifies once.
 import type { PullLists, PullRequest } from '../../shared/types.ts'
 
@@ -61,6 +61,8 @@ export function notifyPulls(lists: PullLists) {
     if (!was) continue
     if (p.checks === 'failure' && was.checks !== 'failure')
       show('Checks failed', `${p.title}\n${p.repo}#${p.number}`, p)
+    if (p.checks === 'success' && was.checks === 'pending')
+      show('Checks passed', `${p.title}\n${p.repo}#${p.number}`, p)
     if (p.review === 'approved' && was.review !== 'approved') show('Approved', `${p.title}\n${p.repo}#${p.number}`, p)
     if (p.review === 'changes' && was.review !== 'changes')
       show('Changes requested', `${p.title}\n${p.repo}#${p.number}`, p)

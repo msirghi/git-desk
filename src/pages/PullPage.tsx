@@ -18,6 +18,7 @@ import { api, type PullKey } from '../lib/api'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { PullStatus } from './Pulls'
+import { ForAgentButton } from '../components/pull/ForAgent'
 
 const sideOf = (l: DiffLine): DraftComment['side'] => (l.type === 'del' ? 'LEFT' : 'RIGHT')
 const lineOf = (l: DiffLine) => (l.type === 'del' ? l.oldNo : l.newNo) ?? 0
@@ -311,6 +312,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
               }}
             />
           )}
+          {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} desk={desk} />}
           {detail.localRepoId && (
             <Button onClick={() => void checkout()} disabled={!!busy}>
               {busy === 'checkout' ? <Loader2 size={14} className="animate-spin" /> : <GitBranch size={14} />} Check out

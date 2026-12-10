@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { Commit, CommitHit, FileChange, RepoSummary, SyncOp } from '../shared/types.ts'
+import type { Commit, CommitDetail, CommitHit, FileChange, RepoSummary, SyncOp } from '../shared/types.ts'
 import { GitError, LOG_FORMAT, fingerprint, git, gitMaybe, parseDiff, parseLog, parseStatus } from './git.ts'
 import { isReviewed, pruneReviewed, readConfig, setReviewed } from './store.ts'
 
@@ -117,6 +117,8 @@ async function untrackedFile(repoPath: string, path: string): Promise<FileChange
     key: '',
     reviewed: false,
   }
+  // git lists an untracked folder it won't look into (e.g. a nested repo) as "dir/".
+  if (path.endsWith('/')) return { ...file, path: path.slice(0, -1), directory: true, key: fingerprint(path) }
   const handle = await open(join(repoPath, path), 'r').catch(() => null)
   if (!handle) return { ...file, key: fingerprint(path) }
   try {
@@ -151,7 +153,12 @@ export async function changesOf(repo: RepoRef): Promise<FileChange[]> {
   ])
   const files = parseDiff(diff ?? '')
   const extra = untracked.split('\0').filter(Boolean).slice(0, 200)
-  files.push(...(await Promise.all(extra.map((p) => untrackedFile(repo.path, p)))))
+  // One unreadable file must never hide the whole repository.
+  const safe = (p: string) =>
+    untrackedFile(repo.path, p).catch(
+      (): FileChange => ({ path: p, status: 'added', additions: 0, deletions: 0, hunks: [], binary: true, truncated: false, key: fingerprint(p), reviewed: false }),
+    )
+  files.push(...(await Promise.all(extra.map(safe))))
   for (const f of files) f.reviewed = isReviewed(repo.path, f.path, f.key)
   pruneReviewed(repo.path, files)
   return files.sort((a, b) => a.path.localeCompare(b.path))
@@ -179,6 +186,23 @@ export async function commitsOf(repo: RepoRef, query = '', limit = 300): Promise
     if (exact) return parseLog(exact)
   }
   return hits
+}
+
+/** Full message, parents and the diff of one commit. */
+export async function commitDetail(repo: RepoRef, hash: string): Promise<CommitDetail> {
+  if (!HASHLIKE.test(hash)) throw new GitError('Not a commit hash')
+  const ref = `${hash}^{commit}`
+  const [meta, diff] = await Promise.all([
+    git(repo.path, ['show', '-s', '--format=%H%x1f%P%x1f%B', ref, '--']),
+    git(repo.path, ['show', '--format=', '--no-color', '--no-ext-diff', '-M', '-U3', '--diff-merges=first-parent', ref, '--']),
+  ])
+  const [full, parents, message] = meta.split('\x1f')
+  return {
+    hash: full.trim(),
+    message: message.trim(),
+    parents: parents.trim().split(' ').filter(Boolean),
+    files: parseDiff(diff),
+  }
 }
 
 export async function searchAll(query: string): Promise<CommitHit[]> {

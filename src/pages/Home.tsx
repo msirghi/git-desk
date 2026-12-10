@@ -64,29 +64,31 @@ export function Home({
             className="group -mx-3 flex cursor-pointer items-center gap-4 rounded-lg px-3 py-4 hover:bg-surface"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-3">
-                <span className="font-medium">{r.name}</span>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="truncate font-medium">{r.name}</span>
                 <RepoStatus repo={r} busy={desk.busy[r.id]} />
               </div>
-              <div className="mt-1 flex items-center gap-3 text-ink3">
+              <div className="mt-1 flex min-w-0 items-center gap-3 text-ink3">
                 <BranchName name={r.branch} />
-                <span className="text-[12px]" title="Last fetch">
-                  fetched {ago(r.lastFetched)}
-                </span>
+                {r.lastFetched && (
+                  <span className="shrink-0 text-[12px] whitespace-nowrap" title="Last fetch">
+                    fetched {ago(r.lastFetched)}
+                  </span>
+                )}
               </div>
             </div>
             {r.toReview > 0 && (
-              <span className="rounded-full bg-acc-soft px-2.5 py-1 text-[12px] font-medium text-acc">
+              <span className="shrink-0 rounded-full bg-acc-soft px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-acc">
                 Review {r.toReview}
               </span>
             )}
             <span
-              className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+              className="hidden shrink-0 group-hover:block focus-within:block"
               onClick={(e) => e.stopPropagation()}
             >
               <SyncButtons repo={r} busy={desk.busy[r.id]} compact onSync={(op) => void desk.sync(r.id, op)} />
             </span>
-            <ChevronRight size={16} className="text-ink3" />
+            <ChevronRight size={16} className="shrink-0 text-ink3" />
           </li>
         ))}
       </ul>

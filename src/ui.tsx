@@ -109,25 +109,25 @@ export function Count({ children, tone }: { children: ReactNode; tone: 'warn' | 
 export function RepoStatus({ repo, busy }: { repo: Repo; busy?: SyncOp }) {
   if (busy)
     return (
-      <span className="inline-flex items-center gap-1 text-[12px] text-ink3">
+      <span className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-ink3">
         <Loader2 size={12} className="animate-spin" /> {busy === 'fetch' ? 'Fetching' : busy === 'pull' ? 'Pulling' : 'Pushing'}…
       </span>
     )
   if (repo.error)
     return (
-      <span className="inline-flex items-center gap-1 text-[12px] text-del" title={repo.error}>
+      <span className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-del" title={repo.error}>
         <CircleAlert size={12} /> Can't read
       </span>
     )
   const clean = !repo.ahead && !repo.behind && !repo.changed
   if (clean)
     return (
-      <span className="inline-flex items-center gap-1 text-[12px] text-ink3">
+      <span className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-ink3">
         <CircleCheck size={12} /> Up to date
       </span>
     )
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px] tabular-nums">
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] whitespace-nowrap tabular-nums">
       {repo.behind > 0 && (
         <span className="text-warn" title={`${repo.behind} commits to pull`}>
           ↓{repo.behind}
@@ -218,6 +218,8 @@ export function ReviewCheck({ checked, onToggle }: { checked: boolean; onToggle:
 }
 
 export function DiffView({ file, split = false }: { file: FileChange; split?: boolean }) {
+  if (file.directory)
+    return <div className="px-4 py-3 text-[13px] text-ink2">Untracked folder (or a nested repository) — no diff.</div>
   if (file.binary) return <div className="px-4 py-3 text-[13px] text-ink2">Binary file — no text diff.</div>
   if (!file.hunks.length) return <div className="px-4 py-3 text-[13px] text-ink2">No content changes (mode or rename only).</div>
   return (

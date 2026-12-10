@@ -43,6 +43,8 @@ export interface FileChange {
   deletions: number
   hunks: Hunk[]
   binary: boolean
+  /** An untracked folder git lists as a whole (often a nested repository): no diff. */
+  directory?: boolean
   /** Diff was cut to keep the page fast. */
   truncated: boolean
   /** Fingerprint of this exact diff: "viewed" resets when the diff changes. */
@@ -57,6 +59,15 @@ export interface Commit {
   /** ISO time. */
   date: string
   refs: string[]
+}
+
+export interface CommitDetail {
+  hash: string
+  /** Full message: subject, blank line, body. */
+  message: string
+  parents: string[]
+  /** Changes against the first parent (for a merge: what the merge brought in). */
+  files: FileChange[]
 }
 
 export interface CommitHit {

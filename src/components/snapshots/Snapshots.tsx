@@ -86,7 +86,7 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
       className="flex h-[86vh] w-full max-w-6xl flex-col rounded-2xl border border-line bg-surface p-5 shadow-2xl"
     >
       <div className="flex items-center gap-3">
-        <h2 className="flex-1 text-[16px] font-semibold">Snapshots of {repo.name}</h2>
+        <h2 className="flex-1 text-[16px] font-semibold">{`Snapshots of ${repo.name}`}</h2>
         <Button kind="secondary" onClick={() => void take()}>
           <Camera size={14} /> Take one now
         </Button>

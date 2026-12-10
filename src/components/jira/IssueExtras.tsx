@@ -35,9 +35,7 @@ export function Related({ issue }: { issue: JiraIssueDetail }) {
         <section className="mt-5">
           <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
             <ListTree size={14} /> Subtasks
-            <span className="font-normal text-ink3">
-              {done} of {issue.subtasks.length} done
-            </span>
+            <span className="font-normal text-ink3">{`${done} of ${issue.subtasks.length} done`}</span>
           </h3>
           <ul className="mt-1.5 space-y-0.5">
             {issue.subtasks.map((s) => (
@@ -111,7 +109,7 @@ export function PostUpdate({ issueKey }: { issueKey: string }) {
         className="w-full rounded-lg border border-line2 bg-surface p-2.5 text-[13px] leading-relaxed outline-none focus:border-acc"
       />
       <div className="mt-2 flex items-center justify-end gap-2">
-        <span className="mr-auto text-[12px] text-ink3">Posted as a comment on {issueKey}, by you.</span>
+        <span className="mr-auto text-[12px] text-ink3">{`Posted as a comment on ${issueKey}, by you.`}</span>
         <Button kind="ghost" onClick={() => setText(null)} disabled={busy}>
           Cancel
         </Button>

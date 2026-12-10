@@ -117,7 +117,7 @@ function CleanupDialog({ desk, onClose }: { desk: Desk; onClose: () => void }) {
                     <div className="mt-0.5 truncate pl-6 text-[11px] text-ink3">
                       {w.dirty ? (
                         <span className="text-warn">
-                          {w.dirty} uncommitted {w.dirty === 1 ? 'file' : 'files'}: kept
+                          {`${w.dirty} uncommitted ${w.dirty === 1 ? 'file' : 'files'}: kept`}
                         </span>
                       ) : (
                         <span className="font-mono">{w.branch}</span>

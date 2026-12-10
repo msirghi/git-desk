@@ -141,7 +141,7 @@ function ForAgentDialog({
             onClick={() => void save()}
             title={`Write REVIEW.md in ${local.path}; git ignores it`}
           >
-            <FileText size={14} /> Save REVIEW.md in {local.name}
+            <FileText size={14} /> {`Save REVIEW.md in ${local.name}`}
           </Button>
         )}
         <Button kind="primary" disabled={text === null} onClick={() => void copy()}>

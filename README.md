@@ -56,6 +56,27 @@ new branch from a commit. It also runs actions: “push orders”, “fetch all�
 ⌘K opens a list of actions — fetch, pull, push, commit, new branch, open a pull request, go to
 a tab — for the repository you are in, and jumps to any other repository.
 
+**Start page.** To-dos on the left: write your own, or pick up the `TODO`, `FIXME` and `HACK`
+comments you added in code (only the lines new on your branch). Any to-do, or a review note, can
+become a Jira issue in one click. Below them, your pull requests with their checks and review, and
+your tickets. After a few hours away, **While you were away** lists what needs you: reviews asked of
+you, failed checks, requested changes, changed tickets, repositories behind origin, work left
+uncommitted for a day.
+
+**Tabs.** Every repository and pull request you open gets a tab at the top, so you can keep several
+projects open: ⇧1…⇧9 jump to a tab, ⇧← ⇧→ go to the previous or next, ⇧W closes it. ⇧U opens the
+search over any page; what you pick opens in a new tab.
+
+**Checks** (next to Commit) run the project's own scripts — lint, tests, type checks — all at once
+before you commit, and show which failed and why. The commit window says how they went.
+
+**Agents.** **Snapshots** are a timeline of the session: each step shows what changed since the
+snapshot before, and **Undo this step** takes just that step back. **Compare** puts this folder next
+to another task folder of the same repository (two agents' work side by side) and takes a file
+across. On a pull request, **For the agent** turns the unresolved review comments, with their code,
+into one text to copy or save as `REVIEW.md`. **Clean up** removes task folders whose branch is
+merged, gone on the remote or whose issue is done, and branches already merged.
+
 **Changes** shows a file tree with a filter next to the diffs, like a GitHub pull request
 (drag the tree's edge to resize it, or hide it); mark files as Viewed as you go — a file
 that changes again after you viewed it is flagged. **Discard** puts one file back as it is
@@ -199,6 +220,9 @@ by priority or recently updated), your repositories on the right.
 - **Commits** start with `PROJ-123: ` on the issue's branch, and you are told when the key is missing.
 - **Pull requests** opened here get the key and summary as their title and a link to the issue; the issue
   gets a link back and moves to In Review. Merging here moves it to Done. The statuses are set in Settings.
+- **Subtasks and linked issues** show in the issue panel; click one to open it.
+- **Post an update**: a comment on the issue written from the commits and pull requests of its branches.
+  You edit it before it goes.
 - **Open any ticket** from the start page search or ⌘K on any page: type `PROJ-123`, just `123`, or words
   from its title.
 
@@ -248,6 +272,9 @@ Everything works without the mouse. The focus ring shows only when you use the k
 | Reviewers / labels    | `gh pr edit --add-reviewer\|--remove-reviewer\|--add-label\|--remove-label`                                 |
 | Undo… / Go back       | `git log -g` (the reflog) / `git reset --keep <hash>`                                                       |
 | Discard this part     | `git apply -R` of that hunk                                                                                 |
+| Undo this step        | `git apply -R` of the diff between the snapshot before and that one                                         |
+| Checks                | `<runner> run <script>` for each script you tick, side by side                                              |
+| Clean up task folders | `git worktree remove` (never with uncommitted files), then `git branch -d` / `-D`                           |
 | Snapshot              | a commit of the files under `refs/git-desk/snapshots`; restore: `git restore --source=<snapshot> -- <file>` |
 | New task              | `git worktree add -b <branch> ../<repo>--<branch>`                                                          |
 | Tags                  | `git tag [-a -m]`, `git push origin refs/tags/<tag>`, `git tag -d` / `git push origin :refs/tags/<tag>`     |

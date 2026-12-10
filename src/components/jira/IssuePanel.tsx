@@ -134,7 +134,7 @@ function IssuePanel({
                       className="h-8 text-[13px]"
                       onClick={() => void p.saveTaskFile(b.repoId)}
                     >
-                      <FileText size={14} /> Save TASK.md in {b.repoName}
+                      <FileText size={14} /> {`Save TASK.md in ${b.repoName}`}
                     </Button>
                   ))}
               </div>

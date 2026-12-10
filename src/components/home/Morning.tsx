@@ -41,7 +41,7 @@ export function Morning({ desk, jira }: { desk: Desk; jira: boolean }) {
   if (asked.length)
     lines.push(
       <Line key="asked" tone="bad">
-        {asked.length} {asked.length === 1 ? 'pull request waits' : 'pull requests wait'} for your review:{' '}
+        {`${asked.length} ${asked.length === 1 ? 'pull request waits' : 'pull requests wait'} for your review:`}{' '}
         {asked.slice(0, 3).map((p, i) => (
           <span key={pullHash(p)}>
             {i > 0 && ', '}
@@ -82,7 +82,7 @@ export function Morning({ desk, jira }: { desk: Desk; jira: boolean }) {
   if (m.tickets?.length)
     lines.push(
       <Line key="tickets">
-        {m.tickets.length === 1 ? 'One of your tickets' : `${m.tickets.length} of your tickets`} changed:{' '}
+        {m.tickets.length === 1 ? 'One of your tickets changed:' : `${m.tickets.length} of your tickets changed:`}{' '}
         {m.tickets.slice(0, 4).map((t, i) => (
           <span key={t.key}>
             {i > 0 && ', '}
@@ -96,11 +96,11 @@ export function Morning({ desk, jira }: { desk: Desk; jira: boolean }) {
   if (behind.length)
     lines.push(
       <Line key="behind">
-        Behind origin: {behind.map((r) => `${r.name} (${r.behind})`).join(', ')}. Pull all brings them up to date.
+        {`Behind origin: ${behind.map((r) => `${r.name} (${r.behind})`).join(', ')}. Pull all brings them up to date.`}
       </Line>,
     )
   if (stale.length)
-    lines.push(<Line key="stale">Uncommitted for over a day: {stale.map((r) => r.name).join(', ')}</Line>)
+    lines.push(<Line key="stale">{`Uncommitted for over a day: ${stale.map((r) => r.name).join(', ')}`}</Line>)
   if (!lines.length) lines.push(<Line key="calm">Nothing waits on you. A quiet start.</Line>)
 
   return (
@@ -108,7 +108,7 @@ export function Morning({ desk, jira }: { desk: Desk; jira: boolean }) {
       <div className="flex items-center gap-2">
         <Sun size={15} className="text-acc" />
         <h2 className="flex-1 text-[14px] font-semibold">While you were away</h2>
-        <span className="hidden text-[12px] whitespace-nowrap text-ink3 sm:inline">last here {ago(m.since)}</span>
+        <span className="hidden text-[12px] whitespace-nowrap text-ink3 sm:inline">{`last here ${ago(m.since)}`}</span>
         <button
           onClick={m.hide}
           title="Close the summary"

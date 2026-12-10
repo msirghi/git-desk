@@ -116,8 +116,8 @@ export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk;
       )}
       {other && (
         <p className="mt-3 rounded-lg bg-acc-soft px-3 py-2 text-[13px] text-ink">
-          Left: this folder. Right: <span className="font-medium">{other.name}</span>. Take a file from it with{' '}
-          <Download size={12} className="inline" /> on the file.
+          {`Left: this folder. Right: ${other.name}. Take a file from it with`}{' '}
+          <Download size={12} className="inline" /> {'on the file.'}
         </p>
       )}
       <p className="mt-2 text-[12px] text-ink3">

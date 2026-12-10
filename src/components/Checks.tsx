@@ -70,8 +70,8 @@ function ChecksDialog({ repo, state, onClose }: { repo: RepoSummary; state: Chec
     >
       <h2 className="text-[16px] font-semibold">Checks before you commit</h2>
       <p className="mt-1 text-[13px] text-ink2">
-        The project’s own scripts, all at once, on the files as they are now. Ticked ones are remembered for {repo.name}
-        .
+        The project’s own scripts, all at once, on the files as they are now.{' '}
+        {`Ticked ones are remembered for ${repo.name}.`}
       </p>
       {!info ? (
         <div className="mt-4 flex items-center gap-2 text-ink2">
@@ -134,8 +134,8 @@ function ChecksDialog({ repo, state, onClose }: { repo: RepoSummary; state: Chec
             Close
           </Button>
           <Button kind="primary" disabled={!picked.length || state?.running} onClick={run}>
-            {state?.running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Run{' '}
-            {picked.length || ''} {picked.length === 1 ? 'check' : 'checks'}
+            {state?.running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}{' '}
+            {`Run ${picked.length || ''} ${picked.length === 1 ? 'check' : 'checks'}`.replace('  ', ' ')}
           </Button>
         </div>
       </div>
@@ -151,21 +151,22 @@ export function ChecksLine({ repoId }: { repoId: string }) {
     <div className="flex items-center gap-2 text-[12px] text-ink2">
       {s?.running ? (
         <>
-          <Loader2 size={13} className="animate-spin" /> Checks running:{' '}
-          {s.runs
+          <Loader2 size={13} className="animate-spin" />{' '}
+          {`Checks running: ${s.runs
             .filter((r) => r.status === 'running')
             .map((r) => r.script)
-            .join(', ')}
+            .join(', ')}`}
         </>
       ) : s ? (
         failed.length ? (
           <>
             <XCircle size={13} className="text-del" />
-            <span className="text-del">{failed.map((r) => r.script).join(', ')} failed</span> · {ago(s.at)}
+            <span className="text-del">{`Failed: ${failed.map((r) => r.script).join(', ')}`}</span>
+            <span>{`· ${ago(s.at)}`}</span>
           </>
         ) : (
           <>
-            <CheckCircle2 size={13} className="text-add" /> Checks passed {ago(s.at)}
+            <CheckCircle2 size={13} className="text-add" /> {`Checks passed ${ago(s.at)}`}
           </>
         )
       ) : (

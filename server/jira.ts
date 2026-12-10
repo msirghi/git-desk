@@ -341,9 +341,15 @@ export async function updateDraft(key: string): Promise<string> {
   const k = key.toUpperCase()
   const links = (await jiraLinks([k]))[k] ?? { branches: [], pulls: [] }
   const parts: string[] = []
+  // a task folder shares its branches with the repository it came from: list each once
+  const seen = new Set<string>()
   for (const b of links.branches) {
     const repo = listRepos().find((r) => r.id === b.repoId)
     if (!repo) continue
+    const common = (await gitMaybe(repo.path, ['rev-parse', '--git-common-dir']))?.trim() ?? repo.path
+    const id = `${common.startsWith('/') ? common : `${repo.path}/${common}`}:${b.branch}`
+    if (seen.has(id)) continue
+    seen.add(id)
     const base = await baseBranch(repo.path).catch(() => 'main')
     const from = (await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `origin/${base}`]))
       ? `origin/${base}`

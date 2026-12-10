@@ -9,6 +9,7 @@ import { Button } from '../../ui'
 import { Dialog } from '../Dialog'
 import { StatusPill } from './IssueChip'
 import { useIssuePanel } from './useIssuePanel'
+import { PostUpdate, Related } from './IssueExtras'
 
 /** Listens for openIssue(key) anywhere and shows that issue. */
 export function IssueHost({ desk }: { desk: Desk }) {
@@ -110,6 +111,7 @@ function IssuePanel({
             </div>
 
             <Work links={p.links} onGo={go} />
+            <Related issue={p.issue} />
 
             {p.links && p.links.branches.length === 0 && (
               <StartForm repos={repos} form={p.form} onStarted={(id) => (desk.bump(), go(`/repo/${id}?tab=changes`))} />
@@ -139,6 +141,13 @@ function IssuePanel({
               <p className="mt-1.5 text-[12px] text-ink3">
                 The summary, link and description as Markdown. TASK.md is kept out of git.
               </p>
+            </section>
+
+            <section className="mt-6">
+              <h3 className="text-[13px] font-semibold">Tell the team</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <PostUpdate key={p.issue.key} issueKey={p.issue.key} />
+              </div>
             </section>
 
             <section className="mt-6 border-t border-line pt-4">

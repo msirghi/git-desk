@@ -38,8 +38,8 @@ writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
 execFileSync('node', ['scripts/bundle.mjs'], { stdio: 'inherit' })
 
 sh('git', ['commit', '-am', `chore: release ${tag}`])
-sh('git', ['tag', tag])
-execFileSync('git', ['push', '--follow-tags'], { stdio: 'inherit' })
+sh('git', ['tag', '-a', tag, '-m', tag])
+execFileSync('git', ['push', 'origin', 'main', tag], { stdio: 'inherit' })
 execFileSync('gh', ['release', 'create', tag, 'release/git-desk.tgz', '--title', tag, '--notes', notes], {
   stdio: 'inherit',
 })

@@ -292,7 +292,7 @@ export function DiffView({
     <div className="quiet-scroll overflow-x-auto font-mono text-[12px] leading-[20px]">
       {file.oldPath && <div className="px-3 py-1 text-ink3">Renamed from {file.oldPath}</div>}
       {/* As wide as the longest line, so row colours run to the end when scrolled sideways. */}
-      <div className={split ? '' : 'w-max min-w-full'}>
+      <div className="w-max min-w-full">
         {file.hunks.map((hunk, i) => (
           <div key={i}>
             <div className="bg-sunken px-3 text-ink3">{hunk.header}</div>
@@ -448,19 +448,16 @@ function SplitHunk({ path, lines, code, annotations }: HunkProps) {
     return (
       <>
         <Gutter n={side === 'left' ? l?.oldNo : l?.newNo} onClick={start(l)} className={l && rowTone[l.type]} />
-        <td className={cx('w-1/2 pr-4', l ? rowTone[l.type] : 'bg-sunken/60')}>
-          {/* each half scrolls on its own, so long lines never spill into the other side */}
-          {html ? (
-            <div className="quiet-scroll overflow-x-auto whitespace-pre" dangerouslySetInnerHTML={html} />
-          ) : (
-            <div className="quiet-scroll overflow-x-auto whitespace-pre">{l?.text}</div>
-          )}
-        </td>
+        <Code
+          className={cx('w-1/2 pr-4 whitespace-pre', l ? rowTone[l.type] : 'bg-sunken/60')}
+          html={html}
+          text={l?.text}
+        />
       </>
     )
   }
   return (
-    <table className="w-full table-fixed border-collapse">
+    <table className="w-full border-collapse">
       <tbody>
         {rows.map((r, k) => (
           <Fragment key={k}>

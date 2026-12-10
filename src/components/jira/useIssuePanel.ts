@@ -9,18 +9,65 @@ const LAST_REPO = 'git-desk:jira-repo'
 const WORKTREE = 'git-desk:jira-worktree'
 
 /** Jira's HTML, safe here: links point at the site, pictures (they need a login) become links. */
+const KEY = /\b[A-Z][A-Z0-9_]+-\d+\b/g
+
+/** The file name at the end of an attachment address, if it has one. */
+function fileName(src: string): string | null {
+  try {
+    const last = decodeURIComponent(new URL(src, 'https://x').pathname.split('/').pop() ?? '')
+    return /\.[a-z0-9]{2,5}$/i.test(last) ? last : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Jira's rendered description, made safe to show here: links point at the Jira site, issue
+ * keys become links to their issue, and pictures (which need a Jira sign-in to load) become
+ * a link with the file name, or go away when they are only icons.
+ */
 function cleanHtml(html: string, site: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
-  for (const a of doc.querySelectorAll('a[href]')) {
-    const href = a.getAttribute('href') ?? ''
-    if (href.startsWith('/')) a.setAttribute('href', site + href)
-  }
+  const abs = (u: string) => (u.startsWith('/') ? site + u : u)
+  for (const a of doc.querySelectorAll('a[href]')) a.setAttribute('href', abs(a.getAttribute('href') ?? ''))
   for (const img of doc.querySelectorAll('img')) {
     const src = img.getAttribute('src') ?? ''
+    const alt = (img.getAttribute('alt') ?? '').trim()
+    const icon =
+      img.closest('a') ||
+      /\b(icon|emoticon|emoji)\b/i.test(img.className) ||
+      /\/(images\/icons|viewavatar|universal_avatar|emoticons)\b/i.test(src) ||
+      Number(img.getAttribute('width') ?? 99) <= 24
+    const name = alt && !/^(picture|image)$/i.test(alt) ? alt : fileName(src)
+    if (icon || !src || !name) {
+      img.remove()
+      continue
+    }
     const link = doc.createElement('a')
-    link.textContent = img.getAttribute('alt') || '(picture)'
-    if (src) link.setAttribute('href', src.startsWith('/') ? site + src : src)
+    link.textContent = name
+    link.setAttribute('href', abs(src))
     img.replaceWith(link)
+  }
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+  const texts: Text[] = []
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = n as Text
+    if (!t.parentElement?.closest('a, code, pre') && KEY.test(t.data)) texts.push(t)
+    KEY.lastIndex = 0
+  }
+  for (const t of texts) {
+    const parts = document.createDocumentFragment()
+    let at = 0
+    for (const m of t.data.matchAll(KEY)) {
+      parts.append(t.data.slice(at, m.index))
+      const a = doc.createElement('a')
+      a.textContent = m[0]
+      a.setAttribute('href', `${site}/browse/${m[0]}`)
+      parts.append(a)
+      at = m.index + m[0].length
+    }
+    parts.append(t.data.slice(at))
+    t.replaceWith(parts)
   }
   return DOMPurify.sanitize(doc.body.innerHTML, { FORBID_TAGS: ['style', 'form', 'input', 'img'] })
 }

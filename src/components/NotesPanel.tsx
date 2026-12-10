@@ -1,6 +1,8 @@
 // The list of notes for the agent, with Copy.
 import { Dialog } from './Dialog'
-import { ClipboardCopy, FileText, Trash2, X } from 'lucide-react'
+import { ClipboardCopy, FileText, ListPlus, Trash2, X } from 'lucide-react'
+import { addTodo } from './todos/useTodos'
+import { errorText, notify } from '../lib/notify'
 import type { RepoSummary } from '../../shared/types.ts'
 import { notesText, type Note } from '../lib/notes'
 import { Button } from '../ui'
@@ -49,6 +51,18 @@ export function NotesPanel({
                   <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink2">
                     {n.path}:{n.line}
                   </span>
+                  <button
+                    onClick={() =>
+                      void addTodo(n.text, { repoId: repo.id, repoName: repo.name, path: n.path, line: n.line }).then(
+                        () => notify('Added to your to-dos on the start page'),
+                        (e) => notify(errorText(e), 'error'),
+                      )
+                    }
+                    className="text-ink3 hover:text-acc"
+                    title="Keep it as a to-do on the start page, for later or for a Jira issue"
+                  >
+                    <ListPlus size={13} />
+                  </button>
                   <button onClick={() => onRemove(n)} className="text-ink3 hover:text-del" title="Remove">
                     <Trash2 size={13} />
                   </button>

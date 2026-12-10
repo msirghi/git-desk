@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import type {
   JiraIssue,
   JiraIssueDetail,
+  JiraRef,
   JiraLinks,
   JiraMoves,
   JiraSettings,
@@ -16,7 +17,7 @@ import type {
 import { GitError, git, gitMaybe } from './git.ts'
 import { pullLists } from './github.ts'
 import { HOME_DIR } from './store.ts'
-import { listRepos, repoId, verifyRef, type RepoRef } from './repos.ts'
+import { baseBranch, listRepos, repoId, verifyRef, type RepoRef } from './repos.ts'
 import { addTask } from './tasks.ts'
 import { writeLocalFile } from './notesFile.ts'
 
@@ -161,6 +162,12 @@ interface RawIssue {
     description?: unknown
     labels?: string[]
     parent?: { key: string; fields?: { summary?: string } }
+    subtasks?: RawIssue[]
+    issuelinks?: {
+      type?: { inward?: string; outward?: string }
+      inwardIssue?: RawIssue
+      outwardIssue?: RawIssue
+    }[]
   }
   renderedFields?: { description?: string | null }
 }
@@ -170,6 +177,15 @@ const FIELDS = 'summary,status,issuetype,priority,assignee,updated'
 function status(raw: RawIssue['fields']['status']): JiraStatus {
   const c = raw?.statusCategory?.key
   return { name: raw?.name ?? '?', category: c === 'done' ? 'done' : c === 'new' ? 'new' : 'indeterminate' }
+}
+
+function toRef(r: RawIssue): JiraRef {
+  return {
+    key: r.key,
+    summary: r.fields.summary ?? '',
+    status: status(r.fields.status),
+    type: r.fields.issuetype?.name ?? '',
+  }
 }
 
 function toIssue(r: RawIssue): JiraIssue {
@@ -240,7 +256,7 @@ export async function jiraIssue(key: string): Promise<JiraIssueDetail> {
   const k = key.toUpperCase()
   if (!KEY.test(k)) throw new JiraError(`“${key}” is not an issue key`)
   const [raw, tr] = await Promise.all([
-    call<RawIssue>(`issue/${k}?fields=${FIELDS},description,labels,parent&expand=renderedFields`),
+    call<RawIssue>(`issue/${k}?fields=${FIELDS},description,labels,parent,subtasks,issuelinks&expand=renderedFields`),
     call<{ transitions: { id: string; name: string; to: { name: string } }[] }>(`issue/${k}/transitions`),
   ])
   const base = toIssue(raw)
@@ -252,7 +268,103 @@ export async function jiraIssue(key: string): Promise<JiraIssueDetail> {
     labels: raw.fields.labels ?? [],
     parent: raw.fields.parent ? { key: raw.fields.parent.key, summary: raw.fields.parent.fields?.summary ?? '' } : null,
     transitions: tr.transitions.map((t) => ({ id: t.id, name: t.name, to: t.to.name })),
+    subtasks: (raw.fields.subtasks ?? []).map(toRef),
+    related: (raw.fields.issuelinks ?? []).flatMap((l) =>
+      l.outwardIssue
+        ? [{ relation: l.type?.outward ?? 'relates to', issue: toRef(l.outwardIssue) }]
+        : l.inwardIssue
+          ? [{ relation: l.type?.inward ?? 'relates to', issue: toRef(l.inwardIssue) }]
+          : [],
+    ),
   }
+}
+
+/** A Jira document from plain text: blank lines split paragraphs, "- " lines make a list. */
+function adf(text: string) {
+  const content: unknown[] = []
+  for (const block of text.trim().split(/\n\s*\n/)) {
+    const lines = block.split('\n')
+    if (lines.every((l) => /^\s*[-*] /.test(l)))
+      content.push({
+        type: 'bulletList',
+        content: lines.map((l) => ({
+          type: 'listItem',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: l.replace(/^\s*[-*] /, '') }] }],
+        })),
+      })
+    else
+      content.push({
+        type: 'paragraph',
+        content: lines.flatMap((l, i) => [
+          ...(i ? [{ type: 'hardBreak' }] : []),
+          ...(l ? [{ type: 'text', text: l }] : []),
+        ]),
+      })
+  }
+  return { type: 'doc', version: 1, content }
+}
+
+/** Creates an issue assigned to you, as a Task when the project has that type. */
+export async function createIssue(o: { project: string; summary: string; description?: string; parent?: string }) {
+  const project = o.project.toUpperCase()
+  if (!/^[A-Z][A-Z0-9_]+$/.test(project)) throw new JiraError('Choose a project')
+  if (!o.summary.trim()) throw new JiraError('Write what the issue is about')
+  const [meta, me] = await Promise.all([
+    call<{ issueTypes?: { id: string; name: string; subtask?: boolean }[] }>(`project/${project}`),
+    call<{ accountId: string }>('myself'),
+  ])
+  const types = (meta.issueTypes ?? []).filter((t) => !!t.subtask === !!o.parent)
+  const type = types.find((t) => /^(task|sub-?task)$/i.test(t.name)) ?? types[0]
+  if (!type) throw new JiraError(`No issue type to use in ${project}`)
+  const fields: Record<string, unknown> = {
+    project: { key: project },
+    summary: o.summary.trim().slice(0, 250),
+    issuetype: { id: type.id },
+    assignee: { accountId: me.accountId },
+  }
+  if (o.description?.trim()) fields.description = adf(o.description)
+  if (o.parent) fields.parent = { key: o.parent.toUpperCase() }
+  const out = await call<{ key: string }>('issue', { method: 'POST', body: { fields } })
+  remember([out.key])
+  return out.key
+}
+
+/** Adds a comment written as plain text (paragraphs and "- " lists). */
+export async function commentText(key: string, text: string): Promise<void> {
+  if (!KEY.test(key.toUpperCase())) throw new JiraError(`“${key}” is not an issue key`)
+  if (!text.trim()) throw new JiraError('Write the comment first')
+  await call(`issue/${key.toUpperCase()}/comment`, { method: 'POST', body: { body: adf(text) } })
+}
+
+/** A draft update for the issue: the commits on its branches, what they change, its pull requests. */
+export async function updateDraft(key: string): Promise<string> {
+  const k = key.toUpperCase()
+  const links = (await jiraLinks([k]))[k] ?? { branches: [], pulls: [] }
+  const parts: string[] = []
+  for (const b of links.branches) {
+    const repo = listRepos().find((r) => r.id === b.repoId)
+    if (!repo) continue
+    const base = await baseBranch(repo.path).catch(() => 'main')
+    const from = (await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `origin/${base}`]))
+      ? `origin/${base}`
+      : base
+    const log = await gitMaybe(repo.path, ['log', '--no-merges', '--format=%s', `${from}..${b.branch}`])
+    const stat = await gitMaybe(repo.path, ['diff', '--shortstat', `${from}...${b.branch}`])
+    const commits = (log ?? '').split('\n').filter(Boolean)
+    if (!commits.length) continue
+    parts.push(
+      [`${repo.name}, branch ${b.branch}:`, ...commits.slice(0, 15).map((c) => `- ${c}`)].join('\n'),
+      ...(stat?.trim() ? [stat.trim()] : []),
+    )
+  }
+  const pulls = await pullLists().catch(() => null)
+  for (const p of links.pulls) {
+    const pr = [...(pulls?.mine ?? []), ...(pulls?.reviewed ?? []), ...(pulls?.reviewRequested ?? [])].find(
+      (x) => x.repo === p.repo && x.number === p.number,
+    )
+    parts.push(`Pull request: ${pr?.url ?? `${p.repo}#${p.number}`}`)
+  }
+  return parts.length ? parts.join('\n\n') : 'No commits on a branch for this issue yet.'
 }
 
 function taskText(i: JiraIssue, description: string): string {

@@ -439,6 +439,40 @@ export interface JiraIssueDetail extends JiraIssue {
   labels: string[]
   parent: { key: string; summary: string } | null
   transitions: { id: string; name: string; to: string }[]
+  subtasks: JiraRef[]
+  /** Linked issues: "blocks", "is blocked by", "relates to"… */
+  related: { relation: string; issue: JiraRef }[]
+}
+
+/** Another issue, as a subtask or a link shows it. */
+export interface JiraRef {
+  key: string
+  summary: string
+  status: JiraStatus
+  type: string
+}
+
+/** Something to do: written here, picked from a TODO in the code, or a note from a review. */
+export interface Todo {
+  id: string
+  text: string
+  done: boolean
+  createdAt: string
+  doneAt?: string
+  /** The Jira issue made from it. */
+  issueKey?: string
+  /** Where in the code it came from. */
+  source?: { repoId: string; repoName: string; path: string; line: number }
+}
+
+/** A TODO / FIXME / HACK comment added on the current branch or in uncommitted changes. */
+export interface CodeTodo {
+  repoId: string
+  repoName: string
+  branch: string
+  path: string
+  line: number
+  text: string
 }
 
 /** Where an issue's work is: branches with its key, pull requests mentioning it. */

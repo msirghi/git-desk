@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronRight, CircleDot, GitPullRequest, Loader2, RefreshCw, Settings } from 'lucide-react'
 import { Tickets } from '../components/jira/Tickets'
+import { Todos } from '../components/todos/Todos'
 import { IssueChip } from '../components/jira/IssueChip'
 import { jiraOn, useJiraSettings } from '../lib/jira'
 import type { CommitHit } from '../../shared/types.ts'
@@ -67,10 +68,10 @@ export function Home({
   )
 
   return (
-    <div className={jira ? undefined : 'mx-auto max-w-4xl'}>
+    <div>
       <UpdateBanner onError={(m) => desk.toast(m, 'error')} />
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{jira ? 'Your work' : 'Your repositories'}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Your work</h1>
         <div className="flex items-center gap-1">
           <Button kind="ghost" onClick={onPulls} title="Pull requests that involve you">
             <GitPullRequest size={16} /> Pull requests
@@ -92,7 +93,6 @@ export function Home({
           </Button>
         </div>
       </div>
-      {!jira && counts}
 
       <GlobalSearch
         repos={repos}
@@ -105,20 +105,15 @@ export function Home({
         ].map((c, i) => ({ ...c, id: `${i}:${c.id}` }))}
       />
 
-      <div className={jira ? 'mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-2' : undefined}>
-        {jira && (
-          <div className="order-2 min-w-0 lg:order-1">
-            <Tickets version={desk.version} />
-          </div>
-        )}
-        <div className={jira ? 'order-1 min-w-0 lg:order-2' : undefined}>
-          {jira && (
-            <>
-              <h2 className="text-[17px] font-semibold">Repositories</h2>
-              {counts}
-            </>
-          )}
-          <div className={`${jira ? 'mt-4' : 'mt-8'} flex flex-wrap items-center justify-end gap-2`}>
+      <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+        <div className="order-2 flex min-w-0 flex-col gap-10 lg:order-1">
+          <Todos version={desk.version} />
+          {jira && <Tickets version={desk.version} />}
+        </div>
+        <div className="order-1 min-w-0 lg:order-2">
+          <h2 className="text-[17px] font-semibold">Repositories</h2>
+          {counts}
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
             {repos.length > 0 && <CleanupButton desk={desk} />}
             <Button kind="ghost" disabled={anyBusy || !repos.length} onClick={() => void desk.syncAll('fetch')}>
               <RefreshCw size={14} /> Fetch all

@@ -1,5 +1,7 @@
 import type {
   BisectState,
+  CodeTodo,
+  Todo,
   CleanupRepo,
   CommitStyle,
   ConversationComment,
@@ -68,7 +70,17 @@ export interface ReleaseInfo {
   canUpdate: boolean
 }
 
+export type TodoOp =
+  | { op: 'add'; text: string; source?: Todo['source']; issueKey?: string }
+  | { op: 'update'; id: string; text?: string; done?: boolean }
+  | { op: 'remove'; id: string }
+  | { op: 'clear-done' }
+  | { op: 'move'; id: string; before: string | null }
+
 export const api = {
+  todos: () => call<Todo[]>('/api/todos'),
+  todo: (o: TodoOp) => call<Todo[]>('/api/todos', { body: o }),
+  codeTodos: () => call<CodeTodo[]>('/api/code-todos'),
   release: (check = false) => call<ReleaseInfo>(`/api/version${check ? '?check' : ''}`),
   update: () => call<{ version: string }>('/api/update', { body: {} }),
   repos: () => call<RepoSummary[]>('/api/repos'),

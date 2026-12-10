@@ -16,9 +16,13 @@ import {
   pullTextFor,
   saveJiraSettings,
   startIssue,
+  commentText,
+  createIssue as createJiraIssue,
   transitionIssue,
+  updateDraft,
   writeTaskFile,
 } from './jira.ts'
+import { addTodo, clearDone, codeTodos, moveTodo, removeTodo, todos, updateTodo } from './todos.ts'
 import { reflogOf, restoreTo } from './undo.ts'
 import { restoreFromSnapshot, scheduleSnapshots, snapshotDiff, snapshotsOf, takeSnapshot } from './snapshots.ts'
 import { discardHunk, saveFile } from './hunks.ts'
@@ -285,6 +289,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   }
 
   if (pathname.startsWith('/api/jira/')) return jiraApi(req, res, url, method)
+  if (pathname === '/api/todos' || pathname === '/api/code-todos') return todoApi(req, res, pathname, method)
   if (method === 'GET' && pathname === '/api/pulls')
     return send(res, 200, await pullLists(url.searchParams.has('refresh')))
   if (method === 'GET' && pathname === '/api/pull') {
@@ -726,6 +731,7 @@ async function jiraApi(req: IncomingMessage, res: ServerResponse, url: URL, meth
     if (p === 'issues') return send(res, 200, await jiraIssues(list(q.get('keys'))))
     if (p === 'issue') return send(res, 200, await jiraIssue(q.get('key') ?? ''))
     if (p === 'links') return send(res, 200, await jiraLinks(list(q.get('keys'))))
+    if (p === 'update-draft') return send(res, 200, { text: await updateDraft(q.get('key') ?? '') })
     if (p === 'branch-name') return send(res, 200, { branch: branchFor(q.get('key') ?? '', q.get('summary') ?? '') })
     throw new HttpError(404, 'Not found')
   }
@@ -748,9 +754,54 @@ async function jiraApi(req: IncomingMessage, res: ServerResponse, url: URL, meth
     )
   }
   if (p === 'test') return send(res, 200, await jiraMe())
+  if (p === 'create') {
+    const key = await createJiraIssue({
+      project: str(b.project, 'project'),
+      summary: str(b.summary, 'summary'),
+      description: typeof b.description === 'string' ? b.description : '',
+      parent: typeof b.parent === 'string' && b.parent ? b.parent : undefined,
+    })
+    const todo = typeof b.todoId === 'string' && b.todoId ? updateTodo(b.todoId, { issueKey: key }) : null
+    return send(res, 200, { key, todo })
+  }
+  if (p === 'comment') {
+    await commentText(str(b.key, 'key'), str(b.text, 'text'))
+    return send(res, 200, { ok: true })
+  }
   if (p === 'transition') {
     await transitionIssue(str(b.key, 'key'), str(b.id, 'id'))
     return send(res, 200, await jiraIssue(str(b.key, 'key')))
   }
   throw new HttpError(404, 'Not found')
+}
+
+async function todoApi(req: IncomingMessage, res: ServerResponse, pathname: string, method: string) {
+  if (pathname === '/api/code-todos') {
+    if (method !== 'GET') throw new HttpError(405, 'Method not allowed')
+    return send(res, 200, await codeTodos())
+  }
+  if (method === 'GET') return send(res, 200, todos())
+  const b = await body(req)
+  const id = () => str(b.id, 'id')
+  if (b.op === 'add') {
+    const src = b.source && typeof b.source === 'object' ? (b.source as Record<string, unknown>) : null
+    const source = src
+      ? {
+          repoId: str(src.repoId, 'repoId'),
+          repoName: str(src.repoName, 'repoName'),
+          path: str(src.path, 'path'),
+          line: Number(src.line) || 1,
+        }
+      : undefined
+    addTodo(str(b.text, 'text'), source, typeof b.issueKey === 'string' ? b.issueKey : undefined)
+  } else if (b.op === 'update')
+    updateTodo(id(), {
+      text: typeof b.text === 'string' ? b.text : undefined,
+      done: typeof b.done === 'boolean' ? b.done : undefined,
+    })
+  else if (b.op === 'remove') removeTodo(id())
+  else if (b.op === 'clear-done') clearDone()
+  else if (b.op === 'move') moveTodo(id(), typeof b.before === 'string' ? b.before : null)
+  else throw new HttpError(400, 'Unknown operation')
+  return send(res, 200, todos())
 }

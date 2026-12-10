@@ -1,7 +1,15 @@
 // Jira on the page: the settings (loaded once), issue keys in branch names and titles, and
 // a small cache of issues so a key anywhere can show its summary and status.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { JiraIssue, JiraIssueDetail, JiraLinks, JiraMoves, JiraSettings, JiraStarted } from '../../shared/types.ts'
+import type {
+  JiraIssue,
+  JiraIssueDetail,
+  JiraLinks,
+  JiraMoves,
+  JiraSettings,
+  JiraStarted,
+  Todo,
+} from '../../shared/types.ts'
 import { ApiError } from './api'
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -39,6 +47,10 @@ export const jiraApi = {
   start: (repoId: string, o: { key: string; base?: string; worktree: boolean; taskFile: boolean; branch?: string }) =>
     repoCall<JiraStarted>(repoId, 'jira-start', o),
   taskFile: (repoId: string, key: string) => repoCall<{ file: string }>(repoId, 'task-file', { key }),
+  create: (o: { project: string; summary: string; description?: string; parent?: string; todoId?: string }) =>
+    call<{ key: string; todo: Todo | null }>('create', o),
+  comment: (key: string, text: string) => call<{ ok: true }>('comment', { key, text }),
+  updateDraft: (key: string) => call<{ text: string }>(`update-draft?${q({ key })}`),
 }
 
 async function repoCall<T>(repoId: string, action: string, body: unknown): Promise<T> {

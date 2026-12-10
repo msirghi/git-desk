@@ -144,6 +144,21 @@ To keep it running in the background, tick **Start Git Desk when I log in** in S
 LaunchAgent on macOS (`~/Library/LaunchAgents/dev.git-desk.plist`), an autostart entry on
 Linux. It runs with `--no-open`.
 
+### Keyboard
+
+Everything works without the mouse. The focus ring shows only when you use the keyboard.
+
+| Where                                                                              | Keys                                                                                        |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Any list (repositories, pull requests, commits, branches, stashes, scripts, files) | ↑ ↓ or j k to move, Home / End, Enter to open. ↓ starts on the list when nothing is focused |
+| Repository on the start page                                                       | f fetch · p pull · ⇧P push                                                                  |
+| Branches                                                                           | Enter switches to the branch, Delete asks to delete it                                      |
+| File tree and commit dialog                                                        | ← → fold and unfold folders and hunks, Space ticks a file                                   |
+| Repository page                                                                    | ← → or 1–6 switch tabs, u back to all repositories                                          |
+| Pull request, pull requests, settings                                              | u goes back                                                                                 |
+| Dialogs                                                                            | Tab stays inside, Esc closes, the focus returns to what opened it                           |
+| Everywhere but the start page                                                      | ⌘K actions                                                                                  |
+
 ## What each button does
 
 | Action               | Git                                                                                           |

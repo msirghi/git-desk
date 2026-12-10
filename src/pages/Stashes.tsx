@@ -1,6 +1,7 @@
 // Stashes (look inside, apply, pop, drop) and the repository's worktrees.
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, FolderGit2, Loader2 } from 'lucide-react'
+import { Archive, ChevronDown, ChevronRight, FolderGit2, Loader2 } from 'lucide-react'
+import { NewStash } from './stash/NewStash'
 import type { FileChange, RepoSummary, Stash, Worktree } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api } from '../lib/api'
@@ -14,6 +15,7 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [list, setList] = useState<Stash[] | null>(null)
   const [trees, setTrees] = useState<Worktree[] | null>(null)
   const [open, setOpen] = useState<number | null>(null)
+  const [creating, setCreating] = useState(false)
   const { version, toast, bump } = desk
 
   useEffect(() => {
@@ -44,7 +46,16 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
 
   return (
     <>
-      <h2 className="text-[15px] font-semibold">Stashes</h2>
+      <div className="flex items-center gap-3">
+        <h2 className="text-[15px] font-semibold">Stashes</h2>
+        <span className="flex-1" />
+        {!creating && repo.changed > 0 && (
+          <Button className="h-7 px-2.5 text-[12px]" onClick={() => setCreating(true)}>
+            <Archive size={13} /> Stash changes
+          </Button>
+        )}
+      </div>
+      {creating && <NewStash repo={repo} desk={desk} onDone={() => setCreating(false)} />}
       {!list ? (
         <Loading />
       ) : !list.length ? (
@@ -56,7 +67,7 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                 <button
                   onClick={() => setOpen(open === s.index ? null : s.index)}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  className="flex min-w-[min(100%,14rem)] flex-1 items-center gap-2 text-left"
                 >
                   {open === s.index ? (
                     <ChevronDown size={15} className="shrink-0 text-ink3" />
@@ -134,7 +145,13 @@ function StashFiles({ repoId, index, onError }: { repoId: string; index: number;
       .catch((e: Error) => (setFiles([]), onError(e.message)))
   }, [repoId, index, onError])
   if (!files) return <Loading />
-  return <Review files={files} keys={false} source={{ kind: 'local', repoId, rev: `stash@{${index}}` }} />
+  return (
+    <Review
+      files={files}
+      keys={false}
+      source={{ kind: 'local', repoId, rev: `stash@{${index}}`, baseRev: `stash@{${index}}^1` }}
+    />
+  )
 }
 
 function Loading() {

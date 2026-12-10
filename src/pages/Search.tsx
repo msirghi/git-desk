@@ -2,7 +2,17 @@
 // then pull requests (by number or title), then commits from every repository's history (by hash or message).
 // ⌘K or / focuses it; ↑ ↓ moves; Enter opens a repository or branches from a commit.
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Command, FolderGit2, GitBranch, GitPullRequest, Loader2, Search } from 'lucide-react'
+import {
+  ChevronRight,
+  Command as CommandKey,
+  FolderGit2,
+  GitBranch,
+  GitPullRequest,
+  Loader2,
+  Search,
+  Zap,
+} from 'lucide-react'
+import { matchCommands, type Command } from '../lib/commands'
 import type { CommitHit, PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
@@ -46,16 +56,22 @@ function matchPulls(pulls: PullLists | null, q: string): PullRequest[] {
 }
 
 type Item =
-  { kind: 'repo'; repo: RepoSummary } | { kind: 'pull'; pull: PullRequest } | { kind: 'commit'; hit: CommitHit }
+  | { kind: 'repo'; repo: RepoSummary }
+  | { kind: 'pull'; pull: PullRequest }
+  | { kind: 'action'; command: Command }
+  | { kind: 'commit'; hit: CommitHit }
 
 export function GlobalSearch({
   repos,
   pulls,
   onOpenRepo,
   onPick,
+  commands = [],
 }: {
   repos: RepoSummary[]
   pulls: PullLists | null
+  /** Actions to offer when the query names one (“push git-desk”, “fetch all”). */
+  commands?: Command[]
   onOpenRepo: (id: string) => void
   onPick: (hit: CommitHit) => void
 }) {
@@ -98,12 +114,18 @@ export function GlobalSearch({
   const repoItems: Item[] = q ? matchRepos(repos, q).map((repo) => ({ kind: 'repo', repo })) : []
   const commitItems: Item[] = hits.map((hit) => ({ kind: 'commit', hit }))
   const pullItems: Item[] = q ? matchPulls(pulls, q).map((pull) => ({ kind: 'pull', pull })) : []
-  const items = [...repoItems, ...pullItems, ...commitItems]
+  const actionItems: Item[] = q
+    ? matchCommands(commands, q)
+        .slice(0, 5)
+        .map((command) => ({ kind: 'action', command }))
+    : []
+  const items = [...repoItems, ...pullItems, ...actionItems, ...commitItems]
   const current = Math.min(active, Math.max(items.length - 1, 0))
 
   const choose = (item: Item) => {
     if (item.kind === 'repo') onOpenRepo(item.repo.id)
     else if (item.kind === 'pull') location.hash = pullHash(item.pull).slice(1)
+    else if (item.kind === 'action') item.command.run()
     else onPick(item.hit)
     setQuery('')
     setHits([])
@@ -141,7 +163,7 @@ export function GlobalSearch({
         className="h-[52px] w-full rounded-xl border border-line2 bg-surface pr-20 pl-12 text-[15px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
       />
       <span className="absolute top-[26px] right-4 flex -translate-y-1/2 items-center gap-0.5 rounded-md border border-line2 px-1.5 py-0.5 text-[11px] text-ink3">
-        <Command size={11} />K
+        <CommandKey size={11} />K
       </span>
 
       {q && (
@@ -186,6 +208,27 @@ export function GlobalSearch({
             )
           })}
 
+          {actionItems.length > 0 && <Heading>Actions</Heading>}
+          {actionItems.map((item, k) => {
+            if (item.kind !== 'action') return null
+            const i = repoItems.length + pullItems.length + k
+            return (
+              <Row
+                key={item.command.id}
+                active={i === current}
+                onHover={() => setActive(i)}
+                onClick={() => choose(item)}
+              >
+                <Zap size={15} className="shrink-0 text-ink3" />
+                <span className="min-w-0 flex-1 truncate">{item.command.label}</span>
+                {item.command.hint && <span className="shrink-0 text-[12px] text-ink3">{item.command.hint}</span>}
+                <Hint show={i === current}>
+                  Run <ChevronRight size={13} />
+                </Hint>
+              </Row>
+            )
+          })}
+
           <Heading>
             Commits
             {loading && <Loader2 size={12} className="animate-spin" />}
@@ -195,7 +238,7 @@ export function GlobalSearch({
           )}
           {commitItems.map((item, k) => {
             if (item.kind !== 'commit') return null
-            const i = repoItems.length + pullItems.length + k
+            const i = repoItems.length + pullItems.length + actionItems.length + k
             const h = item.hit
             return (
               <Row

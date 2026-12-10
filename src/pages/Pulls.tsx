@@ -16,12 +16,14 @@ import { cx, pullHash } from '../lib/format'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
+import { FilterBar } from './pulls/FilterBar'
+import { usePullFilters } from './pulls/usePullFilters'
 
 export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: string; onBack: () => void }) {
   const [refreshing, setRefreshing] = useState(false)
   const { pulls, pullsError } = desk
-  const only = (list: PullRequest[]) =>
-    repoFilter ? list.filter((p) => p.repo.toLowerCase() === repoFilter.toLowerCase()) : list
+  const filters = usePullFilters(repoFilter)
+  const only = filters.apply
 
   const refresh = async () => {
     setRefreshing(true)
@@ -71,6 +73,14 @@ export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: s
 
       {pulls && (
         <>
+          <FilterBar
+            all={[...pulls.reviewRequested, ...pulls.reviewed, ...pulls.mine]}
+            f={filters.f}
+            set={filters.set}
+            active={filters.active}
+            reset={filters.reset}
+            repoFixed={repoFilter}
+          />
           <Section
             title="Waiting for your review"
             hint="Oldest first"

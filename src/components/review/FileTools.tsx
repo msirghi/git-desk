@@ -1,7 +1,8 @@
 // Per-file buttons in a review: the whole file, open in the editor, blame and history.
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, History, UnfoldVertical } from 'lucide-react'
+import { ExternalLink, Eye, History, UnfoldVertical } from 'lucide-react'
+import { isMarkdown } from '../../lib/raw'
 import type { FileChange, FileSource } from '../../../shared/types.ts'
 import { editorName, localRepo, openFile } from '../../lib/editor'
 import { gapsOf } from '../../lib/gaps'
@@ -17,11 +18,15 @@ export function FileTools({
   source,
   whole,
   onWhole,
+  preview,
+  onPreview,
 }: {
   file: FileChange
   source?: FileSource
   whole: boolean
   onWhole: (v: boolean) => void
+  preview: boolean
+  onPreview: (v: boolean) => void
 }) {
   const [info, setInfo] = useState(false)
   const repoId = localRepo(source)
@@ -30,7 +35,16 @@ export function FileTools({
   const btn = 'flex h-7 w-7 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
   return (
     <>
-      {canWhole && (
+      {source && exists && isMarkdown(file.path) && (
+        <button
+          className={cx(btn, preview && 'bg-acc-soft text-acc hover:bg-acc-soft hover:text-acc')}
+          title={preview ? 'Show the diff' : 'Show it rendered'}
+          onClick={() => onPreview(!preview)}
+        >
+          <Eye size={15} />
+        </button>
+      )}
+      {canWhole && !preview && (
         <button
           className={cx(btn, whole && 'bg-acc-soft text-acc hover:bg-acc-soft hover:text-acc')}
           title={whole ? 'Show only the changes' : 'Show the whole file'}

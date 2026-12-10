@@ -7,17 +7,21 @@ import { api, type PullKey } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
 import { Button } from '../../ui'
+import { CommentBody } from './CommentBody'
 
 export function Thread({
   pr,
   comments,
   canAct,
   onChange,
+  onApply,
 }: {
   pr: PullKey
   comments: PullComment[]
   canAct: boolean
   onChange: () => void
+  /** Present when the PR branch is checked out here: apply a suggestion to the files. */
+  onApply?: (c: PullComment, text: string) => void
 }) {
   const root = comments[0]
   const [open, setOpen] = useState(!root.resolved)
@@ -66,7 +70,9 @@ export function Thread({
           <div className="text-[12px] text-ink3">
             <span className="font-medium text-ink">{c.author}</span> · {ago(c.createdAt)}
           </div>
-          <div className="mt-1 whitespace-pre-wrap">{c.body}</div>
+          <div className="mt-1">
+            <CommentBody body={c.body} onApply={onApply && c.side === 'RIGHT' ? (t) => onApply(c, t) : undefined} />
+          </div>
         </div>
       ))}
       {canAct && (

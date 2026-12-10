@@ -6,7 +6,8 @@ import type { DiffLine, RepoSummary } from '../../shared/types.ts'
 import { notesText, type Note } from '../lib/notes'
 import { NotesPanel } from './NotesPanel'
 import { Button, type Annotations } from '../ui'
-import { notify } from '../lib/notify'
+import { errorText, notify } from '../lib/notify'
+import { api } from '../lib/api'
 
 const keyOf = (path: string, side: Note['side'], line: number) => `${side}:${line}:${path}`
 const where = (l: DiffLine) =>
@@ -47,6 +48,16 @@ export function useAgentNotes(repo: RepoSummary) {
   const copy = async () => {
     await navigator.clipboard.writeText(notesText(repo, notes))
     notify(`Copied ${notes.length} ${notes.length === 1 ? 'note' : 'notes'}: paste them to the agent`)
+  }
+
+  const save = async () => {
+    try {
+      const { file } = await api.notesFile(repo.id, notesText(repo, notes))
+      await navigator.clipboard.writeText(`Read ${file} in the repository root and address every note in it.`)
+      notify(`Saved ${file}. A prompt pointing the agent to it is copied`)
+    } catch (e) {
+      notify(errorText(e), 'error')
+    }
   }
 
   const annotations: Annotations = {
@@ -119,6 +130,7 @@ export function useAgentNotes(repo: RepoSummary) {
       onRemove={remove}
       onClear={() => setNotes([])}
       onCopy={() => void copy()}
+      onSave={() => void save()}
       onClose={() => setPanel(false)}
     />
   )

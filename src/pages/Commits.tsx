@@ -1,8 +1,11 @@
 // History of the current branch; a query searches every branch of this repo.
 // Clicking a commit opens its details: full message, changed files with diffs, and "New branch".
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { GraphCell } from './commits/GraphCell'
+import { graphRows } from '../lib/graph'
 import { GitCommitHorizontal, Loader2, Search } from 'lucide-react'
 import { CommitDetails } from './CommitDetails'
+import { RebaseDialog } from '../components/rebase/RebaseDialog'
 import type { Commit, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
@@ -12,16 +15,22 @@ import { cx, short } from '../lib/format'
 
 export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [query, setQuery] = useState('')
+  const [all, setAll] = useState(false)
   const [list, setList] = useState<Commit[] | null>(null)
   const { toast, version } = desk
   const [picked, setPicked] = useState<string | null>(null)
+  const [rewrite, setRewrite] = useState<number | null>(null)
+  // Without a query the list is the current branch, newest first: rewritable.
+  const onBranch = !query.trim() && !all && !!list
+  const rows = useMemo(() => graphRows(list ?? []), [list])
+  const width = Math.min(12, Math.max(1, ...rows.map((r) => r.width)))
 
   useEffect(() => {
     let stale = false
     const timer = setTimeout(
       () => {
         api
-          .commits(repo.id, query.trim())
+          .commits(repo.id, query.trim(), all)
           .then((c) => !stale && setList(c))
           .catch((e: Error) => !stale && (setList([]), toast(e.message, 'error')))
       },
@@ -31,21 +40,30 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       stale = true
       clearTimeout(timer)
     }
-  }, [repo.id, query, version, toast])
+  }, [repo.id, query, all, version, toast])
 
   return (
     <div>
-      <div className="relative">
-        <Search size={17} className="absolute top-1/2 left-4 -translate-y-1/2 text-ink3" />
-        <input
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setPicked(null)
-          }}
-          placeholder="Paste a hash or search messages on all branches"
-          className="h-11 w-full rounded-xl border border-line2 bg-surface pr-4 pl-11 text-[14px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
-        />
+      <div className="relative flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search size={17} className="absolute top-1/2 left-4 -translate-y-1/2 text-ink3" />
+          <input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setPicked(null)
+            }}
+            placeholder="Paste a hash or search messages on all branches"
+            className="h-11 w-full rounded-xl border border-line2 bg-surface pr-4 pl-11 text-[14px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
+          />
+        </div>
+        <label
+          className="flex shrink-0 cursor-pointer items-center gap-2 text-[13px] text-ink2"
+          title="Show every branch in the graph, not only the current one"
+        >
+          <input type="checkbox" className="accent-acc" checked={all} onChange={(e) => setAll(e.target.checked)} />
+          All branches
+        </label>
       </div>
 
       {!list && (
@@ -54,19 +72,24 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
         </div>
       )}
 
+      {rewrite !== null && list && (
+        <RebaseDialog
+          repo={repo}
+          commits={list.slice(0, rewrite + 1)}
+          base={list[rewrite].parents[0] ?? null}
+          pushed={!!repo.upstream && rewrite + 1 > repo.ahead}
+          desk={desk}
+          onClose={() => setRewrite(null)}
+        />
+      )}
       {list && (
-        <ol className="relative mt-6 ml-1.5 border-l border-line2 pl-6">
-          {list.map((c) => (
-            <li key={c.hash} className="relative pb-2">
-              <span
-                className={cx(
-                  'absolute top-4 -left-[31px] size-3 rounded-full border-2',
-                  c.refs.includes('HEAD') ? 'border-acc bg-acc' : 'border-line2 bg-bg',
-                )}
-              />
+        <ol className="mt-6">
+          {list.map((c, i) => (
+            <li key={c.hash} className="flex gap-2">
+              <GraphCell row={rows[i]} width={width} head={c.refs.includes('HEAD')} />
               <div
                 className={cx(
-                  'rounded-xl border transition-colors',
+                  'mb-1 min-w-0 flex-1 rounded-xl border transition-colors',
                   picked === c.hash
                     ? 'border-line2 bg-surface'
                     : 'border-transparent hover:border-line hover:bg-surface',
@@ -87,7 +110,14 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                     <span title={new Date(c.date).toLocaleString()}>{ago(c.date)}</span>
                   </div>
                 </button>
-                {picked === c.hash && <CommitDetails repo={repo} commit={c} desk={desk} />}
+                {picked === c.hash && (
+                  <CommitDetails
+                    repo={repo}
+                    commit={c}
+                    desk={desk}
+                    onRewrite={onBranch && !repo.detached ? () => setRewrite(list.indexOf(c)) : undefined}
+                  />
+                )}
               </div>
             </li>
           ))}

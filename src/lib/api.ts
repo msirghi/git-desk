@@ -1,5 +1,11 @@
 import type {
   BlameLine,
+  Label,
+  RebaseStep,
+  Job,
+  ProjectScripts,
+  Checkpoint,
+  PullCommit,
   ConflictState,
   LastCommit,
   Branch,
@@ -57,7 +63,10 @@ export const api = {
   release: (check = false) => call<ReleaseInfo>(`/api/version${check ? '?check' : ''}`),
   update: () => call<{ version: string }>('/api/update', { body: {} }),
   repos: () => call<RepoSummary[]>('/api/repos'),
-  config: () => call<{ roots: string[] }>('/api/config'),
+  config: () => call<{ roots: string[]; fetchEvery: number }>('/api/config'),
+  autostart: () => call<{ supported: boolean; on: boolean }>('/api/autostart'),
+  setAutostart: (on: boolean) => call<{ supported: boolean; on: boolean }>('/api/autostart', { body: { on } }),
+  setFetchEvery: (minutes: number) => call<{ fetchEvery: number }>('/api/config/fetch', { body: { minutes } }),
   addRoot: (path: string) =>
     call<{ roots: string[]; added: string; found: number }>('/api/config/roots', { body: { path } }),
   pickFolder: () => call<{ path: string | null }>('/api/folders/pick', { body: {} }),
@@ -66,7 +75,8 @@ export const api = {
   removeRoot: (path: string) => call<{ roots: string[] }>('/api/config/roots', { body: { path, remove: true } }),
   search: (q: string) => call<CommitHit[]>(`/api/search?q=${encodeURIComponent(q)}`),
   changes: (id: string) => call<FileChange[]>(`${repo(id)}/changes`),
-  commits: (id: string, q = '') => call<Commit[]>(`${repo(id)}/commits?q=${encodeURIComponent(q)}`),
+  commits: (id: string, q = '', all = false) =>
+    call<Commit[]>(`${repo(id)}/commits?q=${encodeURIComponent(q)}${all ? '&all=1' : ''}`),
   commit: (id: string, hash: string) => call<CommitDetail>(`${repo(id)}/commits/${hash}`),
   sync: (id: string, op: SyncOp) => call<RepoSummary>(`${repo(id)}/sync`, { body: { op } }),
   branch: (id: string, name: string, hash: string) => call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),
@@ -76,6 +86,18 @@ export const api = {
     id: string,
     c: { message: string; paths: string[]; hunks: Record<string, string[]>; amend: boolean; push: boolean },
   ) => call<{ hash: string; summary: RepoSummary }>(`${repo(id)}/commit`, { body: c }),
+  checkpoint: (id: string) => call<{ checkpoint: Checkpoint | null }>(`${repo(id)}/checkpoint`),
+  setCheckpoint: (id: string, clear = false) =>
+    call<{ checkpoint: Checkpoint | null }>(`${repo(id)}/checkpoint`, { body: { clear } }),
+  sinceCheckpoint: (id: string) => call<FileChange[]>(`${repo(id)}/since-checkpoint`),
+  scripts: (id: string) => call<ProjectScripts>(`${repo(id)}/scripts`),
+  jobs: (id: string) => call<Job[]>(`${repo(id)}/jobs`),
+  run: (id: string, script: string) => call<Job>(`${repo(id)}/run`, { body: { script } }),
+  job: (jobId: string, from: number) => call<Job>(`/api/jobs/${jobId}?from=${from}`),
+  stopJob: (jobId: string) => call<{ ok: true }>(`/api/jobs/${jobId}/stop`, { body: {} }),
+  notesFile: (id: string, text: string) => call<{ file: string }>(`${repo(id)}/notes-file`, { body: { text } }),
+  applySuggestion: (id: string, o: { path: string; startLine: number; line: number; text: string; branch: string }) =>
+    call<RepoSummary>(`${repo(id)}/apply-suggestion`, { body: o }),
   lastCommit: (id: string) => call<LastCommit | null>(`${repo(id)}/last-commit`),
   undoCommit: (id: string) => call<RepoSummary>(`${repo(id)}/undo-commit`, { body: {} }),
   conflicts: (id: string) => call<ConflictState>(`${repo(id)}/conflicts`),
@@ -87,6 +109,14 @@ export const api = {
     call<FileChange[]>(`${repo(id)}/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   stashes: (id: string) => call<Stash[]>(`${repo(id)}/stashes`),
   stashDiff: (id: string, index: number) => call<FileChange[]>(`${repo(id)}/stashes/${index}`),
+  cherryPick: (id: string, hash: string) =>
+    call<{ conflicts: boolean; summary: RepoSummary }>(`${repo(id)}/cherry-pick`, { body: { hash } }),
+  revert: (id: string, hash: string) =>
+    call<{ conflicts: boolean; summary: RepoSummary }>(`${repo(id)}/revert`, { body: { hash } }),
+  stashCreate: (id: string, o: { message: string; untracked: boolean; paths: string[] }) =>
+    call<RepoSummary>(`${repo(id)}/stash-create`, { body: o }),
+  rebase: (id: string, base: string | null, steps: RebaseStep[]) =>
+    call<{ conflicts: boolean; summary: RepoSummary }>(`${repo(id)}/rebase`, { body: { base, steps } }),
   stash: (id: string, index: number, action: 'apply' | 'pop' | 'drop') =>
     call<RepoSummary>(`${repo(id)}/stash`, { body: { index, action } }),
   worktrees: (id: string) => call<Worktree[]>(`${repo(id)}/worktrees`),
@@ -117,6 +147,15 @@ export const api = {
   pullViewed: (p: PullKey, path: string, key: string, value: boolean) =>
     call<{ ok: true }>('/api/pull/reviewed', { body: { ...pk(p), path, key, value } }),
   checkout: (p: PullKey) => call<{ repoId: string }>('/api/pull/checkout', { body: pk(p) }),
+  editPull: (
+    p: PullKey,
+    o: { addReviewers?: string[]; removeReviewers?: string[]; addLabels?: string[]; removeLabels?: string[] },
+  ) => call<{ ok: true }>('/api/pull/edit', { body: { ...pk(p), ...o } }),
+  repoLabels: (p: PullKey) => call<Label[]>(`/api/pull/labels?${pq(p)}`),
+  pullCommits: (p: PullKey) => call<PullCommit[]>(`/api/pull/commits?${pq(p)}`),
+  pullCommitFiles: (p: PullKey, sha: string) => call<FileChange[]>(`/api/pull/commit-files?${pq(p)}&${qs({ sha })}`),
+  pullCompare: (p: PullKey, base: string, head: string) =>
+    call<FileChange[]>(`/api/pull/compare?${pq(p)}&${qs({ base, head })}`),
   reply: (p: PullKey, commentId: number, body: string) =>
     call<{ ok: true }>('/api/pull/reply', { body: { ...pk(p), commentId, body } }),
   resolveThread: (p: PullKey, threadId: string, resolved: boolean) =>
@@ -131,3 +170,4 @@ export const api = {
 
 export type PullKey = Pick<PullRequest, 'host' | 'repo' | 'number'>
 const pk = (p: PullKey) => ({ host: p.host, repo: p.repo, n: p.number })
+const pq = (p: PullKey) => qs({ host: p.host, repo: p.repo, n: String(p.number) })

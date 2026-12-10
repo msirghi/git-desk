@@ -26,6 +26,12 @@ export interface Desk {
   sync: (id: string, op: SyncOp) => Promise<void>
   syncAll: (op: SyncOp) => Promise<void>
   createBranch: (id: string, name: string, hash: string) => Promise<boolean>
+  /** Runs a history change (cherry-pick, revert, rebase, stash); conflicts send you to Changes. */
+  rewrite: (
+    id: string,
+    run: () => Promise<RepoSummary | { conflicts: boolean; summary: RepoSummary }>,
+    done: string,
+  ) => Promise<boolean>
   addRoot: (path: string) => Promise<void>
   removeRoot: (path: string) => Promise<void>
   toast: (text: string, tone?: Toast['tone']) => void
@@ -167,6 +173,30 @@ export function useDesk(): Desk {
     [toast, fail],
   )
 
+  const rewrite = useCallback(
+    async (
+      id: string,
+      run: () => Promise<RepoSummary | { conflicts: boolean; summary: RepoSummary }>,
+      done: string,
+    ) => {
+      try {
+        const r = await run()
+        const summary = 'summary' in r ? r.summary : r
+        put(summary)
+        setVersion((v) => v + 1)
+        if ('conflicts' in r && r.conflicts) {
+          toast('Stopped on conflicts: resolve them in Changes', 'error')
+          location.hash = `#/repo/${id}?tab=changes`
+        } else toast(done)
+        return true
+      } catch (e) {
+        fail(e)
+        return false
+      }
+    },
+    [toast, fail],
+  )
+
   const addRoot = useCallback(
     async (path: string) => {
       try {
@@ -206,6 +236,7 @@ export function useDesk(): Desk {
     sync,
     syncAll,
     createBranch,
+    rewrite,
     addRoot,
     removeRoot,
     toast,

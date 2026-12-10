@@ -1,5 +1,9 @@
 // Small shared pieces of the Git Desk UI.
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { FindContext, findRanges } from './lib/find'
+import { isImage, isMarkdown } from './lib/raw'
+import { ImageDiff } from './components/diff/ImageDiff'
+import { MarkdownPreview } from './components/diff/MarkdownPreview'
 import {
   ArrowDown,
   ArrowUp,
@@ -282,6 +286,7 @@ export function DiffView({
   annotations,
   source,
   whole = false,
+  preview = false,
 }: {
   file: FileChange
   split?: boolean
@@ -290,8 +295,12 @@ export function DiffView({
   source?: FileSource
   /** Show every line of the file, not only the changes. */
   whole?: boolean
+  /** Markdown: show it rendered. */
+  preview?: boolean
 }) {
   const ctx = useGaps(file, source, whole)
+  if (source && isImage(file.path)) return <ImageDiff file={file} source={source} />
+  if (preview && source && isMarkdown(file.path)) return <MarkdownPreview source={source} path={file.path} />
   if (file.directory)
     return <div className="px-4 py-3 text-[13px] text-ink2">Untracked folder (or a nested repository) — no diff.</div>
   if (file.binary) return <div className="px-4 py-3 text-[13px] text-ink2">Binary file — no text diff.</div>
@@ -499,17 +508,20 @@ function Hunk({
   split: boolean
   annotations?: Annotations
 }) {
+  const find = useContext(FindContext)
   const colored = useMemo(() => {
     const html = highlightHunk(path, lines)
     const marks = wordMarks(lines)
     return new Map(
       lines.map((l, i) => {
-        const base = html ? (html[i] ?? '') : escapeHtml(l.text)
+        let out = html ? (html[i] ?? '') : escapeHtml(l.text)
         const m = marks.get(l)
-        return [l, { __html: m && l.type !== 'ctx' ? markHtml(base, m, l.type) : base }]
+        if (m && l.type !== 'ctx') out = markHtml(out, m, l.type)
+        if (find) out = markHtml(out, findRanges(l.text, find), 'find')
+        return [l, { __html: out }]
       }),
     )
-  }, [path, lines])
+  }, [path, lines, find])
   const code = (l: Line | undefined) => (l ? colored.get(l) : undefined)
   const props = { path, lines, code, annotations }
   return split ? <SplitHunk {...props} /> : <UnifiedHunk {...props} />

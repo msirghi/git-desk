@@ -98,7 +98,7 @@ export function escapeHtml(s: string): string {
  * characters of the text, not of the HTML; a mark is closed and reopened around tags
  * so the markup stays well formed.
  */
-export function markHtml(html: string, marks: Range[], kind: 'add' | 'del'): string {
+export function markHtml(html: string, marks: Range[], kind: 'add' | 'del' | 'find'): string {
   if (!marks.length) return html
   const open = `<span class="word-${kind}">`
   let out = ''

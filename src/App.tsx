@@ -8,6 +8,7 @@ import { PullPage } from './pages/PullPage'
 import { Pulls } from './pages/Pulls'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
+import { CommandPalette } from './components/CommandPalette'
 
 type Route =
   | { page: 'home' }
@@ -102,6 +103,7 @@ export function App() {
           onCreate={(name) => desk.createBranch(target.repoId, name, target.commit.hash)}
         />
       )}
+      <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />
       <Toasts toasts={desk.toasts} />
     </div>
   )

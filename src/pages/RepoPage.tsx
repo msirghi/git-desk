@@ -8,30 +8,38 @@ import {
   Loader2,
   Undo2,
 } from 'lucide-react'
-import type { ConflictState, FileChange, RepoSummary } from '../../shared/types.ts'
+import type { Commit, ConflictState, FileChange, RepoSummary } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api } from '../lib/api'
 import { cx } from '../lib/format'
 import type { Desk } from '../useDesk'
-import { BranchName, Button, Confirm, Empty, SyncButtons } from '../ui'
+import { BranchDialog, BranchName, Button, Confirm, Empty, SyncButtons } from '../ui'
 import { CommitDialog } from '../components/CommitDialog'
 import { useAgentNotes } from '../components/AgentNotes'
+import { useCheckpoint } from '../components/useCheckpoint'
+import { useAsk } from '../lib/commands'
 import { Conflicts } from '../components/Conflicts'
 import { UndoCommit } from '../components/commit/UndoCommit'
 import { Commits } from './Commits'
 import { Compare } from './Compare'
 import { Stashes } from './Stashes'
 import { Branches } from './Branches'
+import { Scripts } from './Scripts'
 import { PullDialog } from '../components/PullDialog'
 
-type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash'
-const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash']
+type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts'
+const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts']
+const tabInHash = (): Tab | null => {
+  const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
+  return TABS.includes(t as Tab) ? (t as Tab) : null
+}
 const LABEL: Record<Tab, string> = {
   changes: 'Changes',
   commits: 'Commits',
   branches: 'Branches',
   compare: 'Compare',
-  stash: 'Stash & worktrees',
+  stash: 'Stash',
+  scripts: 'Scripts',
 }
 
 /** Open pull requests in this repository that involve you. */
@@ -43,13 +51,32 @@ function openPullsOf(desk: Desk, repoId: string): number {
 }
 
 export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>(repo.changed ? 'changes' : 'commits')
+  const [tab, setTab] = useState<Tab>(() => tabInHash() ?? (repo.changed ? 'changes' : 'commits'))
+  useEffect(() => {
+    // "?tab=changes" in the address opens a tab (after a cherry-pick stopped on conflicts)
+    const onHash = () => {
+      const t = tabInHash()
+      if (t) setTab(t)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const pulls = openPullsOf(desk, repo.id)
   const [newPull, setNewPull] = useState(false)
   const { toast } = desk
   const closePull = useCallback(() => setNewPull(false), [])
   const pullError = useCallback((m: string) => toast(m, 'error'), [toast])
   const canPull = !!repo.remote && !repo.detached && repo.branch !== repo.base
+  const [branchFrom, setBranchFrom] = useState<Commit | null>(null)
+  useAsk('new-pull', () =>
+    canPull ? setNewPull(true) : toast('Switch to a branch other than the base, with a remote, first', 'error'),
+  )
+  useAsk('new-branch', () => {
+    api.commits(repo.id).then(
+      ([head]) => head && setBranchFrom(head),
+      (e: Error) => toast(e.message, 'error'),
+    )
+  })
 
   return (
     <>
@@ -79,6 +106,14 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         <SyncButtons repo={repo} busy={desk.busy[repo.id]} onSync={(op) => void desk.sync(repo.id, op)} />
       </div>
 
+      {branchFrom && (
+        <BranchDialog
+          repoName={repo.name}
+          commit={branchFrom}
+          onClose={() => setBranchFrom(null)}
+          onCreate={(name) => desk.createBranch(repo.id, name, branchFrom.hash)}
+        />
+      )}
       {newPull && (
         <PullDialog
           repo={repo}
@@ -115,11 +150,20 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
 
       {repo.error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{repo.error}</div>}
 
-      <div className="quiet-scroll mt-6 flex gap-6 overflow-x-auto border-b border-line whitespace-nowrap">
+      <div className="quiet-scroll mt-6 flex gap-5 overflow-x-auto border-b border-line whitespace-nowrap">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
+            // In a narrow window the row scrolls: keep the open tab in view.
+            ref={(el) => {
+              const box = el?.parentElement
+              if (!el || !box || tab !== t) return
+              const left = el.offsetLeft - box.offsetLeft
+              if (left < box.scrollLeft || left + el.offsetWidth > box.scrollLeft + box.clientWidth)
+                box.scrollLeft = left - 16
+            }}
+            title={t === 'stash' ? 'Stashes and worktrees' : undefined}
             className={cx(
               '-mb-px border-b-2 pb-2.5 text-[14px] font-medium',
               tab === t ? 'border-ink text-ink' : 'border-transparent text-ink3 hover:text-ink2',
@@ -136,6 +180,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         {tab === 'branches' && <Branches repo={repo} desk={desk} />}
         {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} />}
         {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
+        {tab === 'scripts' && <Scripts repo={repo} />}
       </div>
     </>
   )
@@ -144,9 +189,11 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
 function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [committing, setCommitting] = useState(false)
+  useAsk('commit', () => setCommitting(true))
   const [tick, setTick] = useState(0)
   const [conflicts, setConflicts] = useState<ConflictState | null>(null)
   const notes = useAgentNotes(repo)
+  const cp = useCheckpoint(repo, tick)
   const { toast, version, bump } = desk
 
   // Live: reread the changes whenever files change on disk (an agent at work).
@@ -239,14 +286,23 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
           }}
         />
       )}
+      {cp.active && (
+        <p className="mb-3 text-[13px] text-ink2">
+          Only what changed since the checkpoint
+          {cp.files && ` · ${cp.files.length} ${cp.files.length === 1 ? 'file' : 'files'}`}. Viewed marks are kept for
+          the full list (All).
+        </p>
+      )}
       <Review
-        files={files}
-        onViewed={viewed}
-        source={{ kind: 'local', repoId: repo.id }}
+        key={cp.active ? 'since' : 'all'}
+        files={cp.active ? (cp.files ?? []) : files}
+        onViewed={cp.active ? undefined : viewed}
+        source={{ kind: 'local', repoId: repo.id, baseRev: cp.active ? cp.hash : 'HEAD' }}
         annotations={notes.annotations}
         back={{ label: 'All repositories', onClick: onBack }}
         barActions={
           <>
+            {cp.controls}
             {notes.button}
             <Button kind="primary" className="h-7 px-2.5 text-[12px]" onClick={() => setCommitting(true)}>
               <GitCommitHorizontal size={14} /> Commit…

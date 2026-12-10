@@ -1,5 +1,5 @@
 // The list of notes for the agent, with Copy.
-import { ClipboardCopy, Trash2, X } from 'lucide-react'
+import { ClipboardCopy, FileText, Trash2, X } from 'lucide-react'
 import type { RepoSummary } from '../../shared/types.ts'
 import { notesText, type Note } from '../lib/notes'
 import { Button } from '../ui'
@@ -10,6 +10,7 @@ export function NotesPanel({
   onRemove,
   onClear,
   onCopy,
+  onSave,
   onClose,
 }: {
   repo: RepoSummary
@@ -17,6 +18,7 @@ export function NotesPanel({
   onRemove: (n: Note) => void
   onClear: () => void
   onCopy: () => void
+  onSave: () => void
   onClose: () => void
 }) {
   return (
@@ -69,6 +71,14 @@ export function NotesPanel({
               Clear all
             </Button>
           )}
+          <Button
+            kind="secondary"
+            disabled={!notes.length}
+            onClick={onSave}
+            title="Writes REVIEW_NOTES.md at the top of the repository (git ignores it) and copies a short prompt that points the agent to it"
+          >
+            <FileText size={14} /> Save as REVIEW_NOTES.md
+          </Button>
           <Button kind="primary" disabled={!notes.length} onClick={onCopy}>
             <ClipboardCopy size={14} /> Copy for the agent
           </Button>

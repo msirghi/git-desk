@@ -49,18 +49,33 @@ function explain(stderr: string): string {
     .replace(/^(fatal|error): /, '')
 }
 
-export function git(
-  cwd: string,
-  args: string[],
-  timeoutMs = 20_000,
-  env?: Record<string, string>,
-): Promise<string> {
+export function git(cwd: string, args: string[], timeoutMs = 20_000, env?: Record<string, string>): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile('git', args, { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
-      if (err) {
-        reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
-      } else resolve(stdout)
-    })
+    execFile(
+      'git',
+      args,
+      { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
+        } else resolve(stdout)
+      },
+    )
+  })
+}
+
+/** git() for binary output (a file's bytes at a commit). */
+export function gitBytes(cwd: string, args: string[], timeoutMs = 30_000): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'git',
+      args,
+      { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' },
+      (err, stdout, stderr) => {
+        if (err) reject(new GitError(explain(stderr.toString() || err.message) || `git ${args[0]} failed`))
+        else resolve(stdout)
+      },
+    )
   })
 }
 
@@ -195,7 +210,7 @@ export function fingerprint(text: string): string {
 
 const FIELD = '\x1f'
 const RECORD = '\x1e'
-export const LOG_FORMAT = `--format=%H${FIELD}%s${FIELD}%an${FIELD}%cI${FIELD}%D${RECORD}`
+export const LOG_FORMAT = `--format=%H${FIELD}%s${FIELD}%an${FIELD}%cI${FIELD}%D${FIELD}%P${RECORD}`
 
 /** Output of `git log` with LOG_FORMAT. */
 export function parseLog(out: string): Commit[] {
@@ -204,9 +219,10 @@ export function parseLog(out: string): Commit[] {
     .map((r) => r.trim())
     .filter(Boolean)
     .map((r) => {
-      const [hash, message, author, date, refs] = r.split(FIELD)
+      const [hash, message, author, date, refs, parents] = r.split(FIELD)
       return {
         hash,
+        parents: (parents ?? '').split(' ').filter(Boolean),
         message,
         author,
         date,

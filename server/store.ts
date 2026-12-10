@@ -17,6 +17,8 @@ export interface Config {
   roots: string[]
   /** Last folder chosen in Finder / Explorer: the picker opens there next time. */
   lastPicked?: string
+  /** Fetch every repository in the background this often, in minutes; 0 = never. */
+  fetchEvery: number
 }
 
 function ensureDir() {
@@ -45,6 +47,7 @@ export function readConfig(): Config {
   return {
     roots: Array.isArray(c.roots) ? c.roots : [],
     lastPicked: typeof c.lastPicked === 'string' ? c.lastPicked : undefined,
+    fetchEvery: typeof c.fetchEvery === 'number' && c.fetchEvery >= 0 ? c.fetchEvery : 0,
   }
 }
 
@@ -67,6 +70,12 @@ export function addRoot(path: string): Config & { added: string } {
   if (!c.roots.includes(real)) c.roots.push(real)
   writeJson(CONFIG, c)
   return { ...c, added: real }
+}
+
+export function setFetchEvery(minutes: number): Config {
+  const c = { ...readConfig(), fetchEvery: Math.max(0, Math.min(24 * 60, Math.round(minutes))) }
+  writeJson(CONFIG, c)
+  return c
 }
 
 export function removeRoot(path: string): Config {

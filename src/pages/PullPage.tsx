@@ -1,11 +1,14 @@
 // One pull request: its description, the same review screen as local changes (tree,
 // colours, Viewed marks that reset when the author changes a file), comments on lines,
 // and one "Post review" that sends the verdict and every comment to GitHub at once.
+import { usePullView } from '../components/pull/usePullView'
 import { Checks } from '../components/pull/Checks'
 import { MergeButton } from '../components/pull/MergeButton'
 import { Thread } from '../components/pull/Thread'
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, GitBranch, Loader2, MessageSquarePlus, Send } from 'lucide-react'
+import { ArrowLeft, ExternalLink, GitBranch, Loader2, MessageSquarePlus, Send, Wand2 } from 'lucide-react'
+import { CommentBody } from '../components/pull/CommentBody'
+import { People } from '../components/pull/People'
 import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api, type PullKey } from '../lib/api'
@@ -54,10 +57,12 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
   const [error, setError] = useState<string | null>(null)
   const [drafts, setDrafts] = useDrafts(`git-desk:review:${pr.host}/${pr.repo}#${pr.number}`)
   const [editing, setEditing] = useState<{ path: string; side: DraftComment['side']; line: number } | null>(null)
+  const [lineText, setLineText] = useState('')
   const [text, setText] = useState('')
   const [submitOpen, setSubmitOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const { toast, version, bump, loadPulls } = desk
+  const pv = usePullView(pr, detail)
 
   const load = useCallback(() => {
     api
@@ -112,6 +117,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
     const line = lineOf(l)
     if (!line) return
     setEditing({ path, side: sideOf(l), line })
+    setLineText(l.text)
     setText('')
   }
   const addDraft = () => {
@@ -121,6 +127,22 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
     setText('')
   }
   const removeDraft = (c: DraftComment) => setDrafts({ ...drafts, comments: drafts.comments.filter((x) => x !== c) })
+
+  const local = desk.repos?.find((r) => r.id === detail.localRepoId)
+  const applyHere = detail.state === 'open' && !!local && local.branch === detail.headRef
+  const applySuggestion = (c: PullComment, suggestion: string) =>
+    void desk.rewrite(
+      local!.id,
+      () =>
+        api.applySuggestion(local!.id, {
+          path: c.path,
+          startLine: c.startLine ?? c.line,
+          line: c.line,
+          text: suggestion,
+          branch: detail.headRef,
+        }),
+      `Applied to ${c.path.split('/').pop()}: commit it in ${local!.name}`,
+    )
 
   const below = (path: string, l: DiffLine) => {
     const line = lineOf(l)
@@ -134,7 +156,14 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
     return (
       <div className="space-y-2">
         {threadsOf(existing).map((t) => (
-          <Thread key={t[0].id} pr={pr} comments={t} canAct={detail.state === 'open'} onChange={load} />
+          <Thread
+            key={t[0].id}
+            pr={pr}
+            comments={t}
+            canAct={detail.state === 'open'}
+            onChange={load}
+            onApply={applyHere ? applySuggestion : undefined}
+          />
         ))}
         {mineHere.map((c, i) => (
           <div key={i} className="rounded-lg border border-acc/40 bg-acc-soft px-3 py-2">
@@ -144,7 +173,9 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
                 Remove
               </button>
             </div>
-            <div className="mt-1 whitespace-pre-wrap">{c.body}</div>
+            <div className="mt-1">
+              <CommentBody body={c.body} />
+            </div>
           </div>
         ))}
         {isEditing && (
@@ -168,6 +199,18 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
               <Button kind="ghost" className="h-7 px-2.5 text-[12px]" onClick={() => setEditing(null)}>
                 Cancel
               </Button>
+              {editing.side === 'RIGHT' && !text.includes('```suggestion') && (
+                <Button
+                  kind="ghost"
+                  className="h-7 px-2.5 text-[12px]"
+                  title="Propose new text for this line: the author can apply it with one click"
+                  onClick={() =>
+                    setText((t) => `${t}${t && !t.endsWith('\n') ? '\n' : ''}\`\`\`suggestion\n${lineText}\n\`\`\`\n`)
+                  }
+                >
+                  <Wand2 size={13} /> Suggest a change
+                </Button>
+              )}
               <span className="text-[11px] text-ink3">⌘↵ to add · posted when you submit the review</span>
             </div>
           </div>
@@ -274,6 +317,8 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
         </div>
       </div>
 
+      <People pr={pr} detail={detail} onChange={load} />
+
       {submitOpen && (
         <SubmitPanel
           drafts={drafts}
@@ -288,13 +333,32 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
       {detail.body.trim() && <Description text={detail.body} />}
       <Checks pr={pr} checks={detail.checks} />
 
-      <p className="mt-6 flex items-center gap-1.5 text-[12px] text-ink3">
-        <MessageSquarePlus size={13} /> Click a line number to comment on that line.
-      </p>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {pv.picker}
+        <p className="flex items-center gap-1.5 text-[12px] text-ink3">
+          <MessageSquarePlus size={13} />{' '}
+          {pv.key.startsWith('commit:')
+            ? 'One commit: comment from “All changes”.'
+            : 'Click a line number to comment on that line.'}
+        </p>
+        {!pv.all && !pv.files && (
+          <span className="flex items-center gap-1.5 text-[12px] text-ink2">
+            <Loader2 size={12} className="animate-spin" /> Loading…
+          </span>
+        )}
+      </div>
       <div className="mt-3">
         <Review
-          files={detail.files}
-          source={{ kind: 'pull', host: pr.host, repo: pr.repo, sha: detail.headSha, localRepoId: detail.localRepoId }}
+          key={pv.key}
+          files={pv.all ? detail.files : (pv.files ?? [])}
+          source={{
+            kind: 'pull',
+            host: pr.host,
+            repo: pr.repo,
+            sha: pv.key.startsWith('commit:') ? pv.key.slice(7) : detail.headSha,
+            baseSha: detail.baseSha,
+            localRepoId: detail.localRepoId,
+          }}
           back={{ label: 'Pull requests', onClick: onBack }}
           barActions={
             detail.state === 'open' && (
@@ -313,8 +377,12 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
               </Button>
             )
           }
-          onViewed={(f, value) => viewed(f.path, f.key, value)}
-          annotations={{ below, onComment: detail.state === 'open' ? startComment : undefined }}
+          onViewed={pv.all ? (f, value) => viewed(f.path, f.key, value) : undefined}
+          annotations={
+            pv.key.startsWith('commit:')
+              ? undefined
+              : { below, onComment: detail.state === 'open' ? startComment : undefined }
+          }
         />
       </div>
     </>

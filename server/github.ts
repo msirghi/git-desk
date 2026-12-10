@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import type { FileChange, PullComment, PullDetail, PullLists, PullRequest, ReviewDraft } from '../shared/types.ts'
 import { GitError, fingerprint, parseDiff } from './git.ts'
 import { listRepos, remoteOf, type RepoRef } from './repos.ts'
-import { checksOf, threadsOf } from './pullActions.ts'
+import { checksOf, reviewersOf, reviewsOf, threadsOf, viewerLogin } from './pullActions.ts'
 import { isReviewed, pruneReviewed, setReviewed, wasReviewed } from './store.ts'
 
 export class GhError extends Error {}
@@ -36,6 +36,27 @@ export function gh(args: string[], opts: { input?: string; cwd?: string; timeout
     })
     if (opts.input !== undefined) child.stdin.end(opts.input)
     else child.stdin.end()
+  })
+}
+
+/** gh for binary output (raw file contents). */
+export function ghBytes(args: string[], timeoutMs = 60_000): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('gh', args, {
+      env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1', GH_NO_UPDATE_NOTIFIER: '1', GH_PAGER: '' },
+    })
+    const chunks: Buffer[] = []
+    let err = ''
+    const timer = setTimeout(() => child.kill(), timeoutMs)
+    child.stdout.on('data', (d: Buffer) => chunks.push(d))
+    child.stderr.on('data', (d: Buffer) => (err += d))
+    child.on('error', (e) => (clearTimeout(timer), reject(new GhError(e.message))))
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (code === 0) resolve(Buffer.concat(chunks))
+      else reject(new GhError(err.trim().split('\n').pop() || 'gh failed'))
+    })
+    child.stdin.end()
   })
 }
 
@@ -189,7 +210,7 @@ export function pullRef(host: unknown, repo: unknown, number: unknown): PullRef 
 
 export const scope = (p: PullRef) => `pr:${p.host}/${p.repo.toLowerCase()}#${p.number}`
 
-interface RawFile {
+export interface RawFile {
   filename: string
   previous_filename?: string
   status: string
@@ -199,7 +220,7 @@ interface RawFile {
 }
 
 /** GitHub gives one patch per file; rebuild a git diff so the normal parser reads it. */
-function filesToDiff(files: RawFile[]): string {
+export function filesToDiff(files: RawFile[]): string {
   return files
     .map((f) => {
       const from = f.previous_filename ?? f.filename
@@ -219,6 +240,7 @@ interface RawComment {
   id: number
   path: string
   line: number | null
+  start_line?: number | null
   side: 'LEFT' | 'RIGHT'
   body: string
   created_at: string
@@ -242,13 +264,16 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
     paginate<RawComment>(p, `${base}/comments?per_page=100`),
     threadsOf(p).catch(() => []),
   ])
+  const [reviews, me] = await Promise.all([reviewsOf(p).catch(() => []), viewerLogin(p.host).catch(() => '')])
   const m = JSON.parse(meta) as {
     title: string
     body: string | null
     html_url: string
     user: { login: string } | null
     head: { sha: string; ref: string }
-    base: { ref: string }
+    base: { ref: string; sha: string }
+    requested_reviewers?: { login: string }[]
+    labels?: { name: string; color: string }[]
     state: string
     merged: boolean
     mergeable: boolean | null
@@ -275,6 +300,7 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
       id: c.id,
       path: c.path,
       line: c.line!,
+      startLine: c.start_line ?? undefined,
       side: c.side,
       body: c.body,
       author: c.user?.login ?? 'ghost',
@@ -303,8 +329,29 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
     comments,
     checks,
     mergeable: m.mergeable,
+    baseSha: m.base.sha,
+    myReviewSha:
+      reviews
+        .filter((r) => r.user?.login === me && r.commit_id)
+        .toSorted((a, b) => a.submitted_at.localeCompare(b.submitted_at))
+        .at(-1)?.commit_id ?? null,
+    reviewers: reviewersOf(
+      (m.requested_reviewers ?? []).map((u) => u.login),
+      reviews,
+      m.user?.login ?? '',
+    ),
+    labels: (m.labels ?? []).map((l) => ({ name: l.name, color: l.color })),
     localRepoId: localByRemote().get(p.repo.toLowerCase())?.id,
   }
+}
+
+export async function pullFileBytes(p: PullRef, sha: string, path: string): Promise<Buffer> {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new GhError('Unknown commit')
+  if (!path || path.split('/').includes('..')) throw new GhError('Unknown file')
+  const enc = path.split('/').map(encodeURIComponent).join('/')
+  return ghBytes(
+    withHost(p.host, ['api', '-H', 'Accept: application/vnd.github.raw', `repos/${p.repo}/contents/${enc}?ref=${sha}`]),
+  )
 }
 
 /** A file's text at a commit of the pull request (to show the lines around a change). */

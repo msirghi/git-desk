@@ -1,7 +1,7 @@
 // What one commit did: the full message, who and when, the files it changed (each opens
 // to its diff), and "New branch from here".
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Copy, GitBranch, Loader2 } from 'lucide-react'
+import { Check, Cherry, ChevronDown, ChevronRight, Copy, GitBranch, History, Loader2, Undo2 } from 'lucide-react'
 import type { Commit, CommitDetail, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { cx, isBranchName, short } from '../lib/format'
@@ -11,7 +11,18 @@ import { Button, DiffView, FileIcon, LineStats } from '../ui'
 /** Open every file at once when the whole commit is this small. */
 const OPEN_ALL_UNDER_LINES = 300
 
-export function CommitDetails({ repo, commit, desk }: { repo: RepoSummary; commit: Commit; desk: Desk }) {
+export function CommitDetails({
+  repo,
+  commit,
+  desk,
+  onRewrite,
+}: {
+  repo: RepoSummary
+  commit: Commit
+  desk: Desk
+  /** Present when the commit is on the current branch: rewrite history from it. */
+  onRewrite?: () => void
+}) {
   const [detail, setDetail] = useState<CommitDetail | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -57,6 +68,40 @@ export function CommitDetails({ repo, commit, desk }: { repo: RepoSummary; commi
           <span className="rounded bg-sunken px-1.5 py-px">Merge · changes against {short(detail.parents[0])}</span>
         )}
         <span className="flex-1" />
+        {onRewrite && (
+          <Button
+            className="h-7 px-2.5 text-[12px]"
+            onClick={onRewrite}
+            title="Reorder, squash, reword or drop this commit and the ones after it"
+          >
+            <History size={13} /> Rewrite from here
+          </Button>
+        )}
+        {onRewrite ? (
+          <Button
+            className="h-7 px-2.5 text-[12px]"
+            title="Add a new commit that undoes this one"
+            onClick={() =>
+              void desk.rewrite(repo.id, () => api.revert(repo.id, commit.hash), `Reverted ${short(commit.hash)}`)
+            }
+          >
+            <Undo2 size={13} /> Revert
+          </Button>
+        ) : (
+          <Button
+            className="h-7 px-2.5 text-[12px]"
+            title={`Apply this commit on top of ${repo.branch}`}
+            onClick={() =>
+              void desk.rewrite(
+                repo.id,
+                () => api.cherryPick(repo.id, commit.hash),
+                `Cherry-picked ${short(commit.hash)} onto ${repo.branch}`,
+              )
+            }
+          >
+            <Cherry size={13} /> Cherry-pick
+          </Button>
+        )}
         <Button className="h-7 px-2.5 text-[12px]" onClick={() => setBranching(!branching)}>
           <GitBranch size={13} /> New branch from here
         </Button>
@@ -114,7 +159,10 @@ export function CommitDetails({ repo, commit, desk }: { repo: RepoSummary; commi
                   </button>
                   {expanded && (
                     <div className="border-t border-line">
-                      <DiffView file={f} source={{ kind: 'local', repoId: repo.id, rev: commit.hash }} />
+                      <DiffView
+                        file={f}
+                        source={{ kind: 'local', repoId: repo.id, rev: commit.hash, baseRev: `${commit.hash}^` }}
+                      />
                     </div>
                   )}
                 </section>

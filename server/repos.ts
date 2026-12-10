@@ -241,11 +241,23 @@ function matches(c: Commit, q: string): boolean {
   return c.hash.startsWith(q) || c.message.toLowerCase().includes(q)
 }
 
+/** Branches, tags and remotes; not stashes or Git Desk's own checkpoints. */
+const EVERY_BRANCH = ['--exclude=refs/stash', '--exclude=refs/git-desk/*', '--all']
+
 /** Current branch history, or — with a query — search across all branches. */
-export async function commitsOf(repo: RepoRef, query = '', limit = 300): Promise<Commit[]> {
+export async function commitsOf(repo: RepoRef, query = '', limit = 300, allBranches = false): Promise<Commit[]> {
   const q = query.trim().toLowerCase()
-  if (!q) return parseLog(await git(repo.path, ['log', '-n', String(limit), LOG_FORMAT]))
-  const all = parseLog(await git(repo.path, ['log', '--all', '-n', '5000', LOG_FORMAT]))
+  if (!q)
+    return parseLog(
+      await git(repo.path, [
+        'log',
+        ...(allBranches ? [...EVERY_BRANCH, '--topo-order'] : []),
+        '-n',
+        String(limit),
+        LOG_FORMAT,
+      ]),
+    )
+  const all = parseLog(await git(repo.path, ['log', ...EVERY_BRANCH, '-n', '5000', LOG_FORMAT]))
   const hits = all.filter((c) => matches(c, q)).slice(0, limit)
   if (!hits.length && HASHLIKE.test(q)) {
     // Older than the last 5000 commits: ask git directly.

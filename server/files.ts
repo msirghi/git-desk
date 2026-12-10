@@ -5,12 +5,12 @@ import { existsSync, realpathSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import type { BlameLine, Commit, EditorId } from '../shared/types.ts'
-import { GitError, LOG_FORMAT, git, parseLog } from './git.ts'
+import { GitError, LOG_FORMAT, git, gitBytes, parseLog } from './git.ts'
 import { verifyRef, type RepoRef } from './repos.ts'
 
 const MAX_BYTES = 4 * 1024 * 1024
 
-function checkPath(path: string): string {
+export function checkPath(path: string): string {
   if (
     !path ||
     path.startsWith('-') ||
@@ -23,7 +23,7 @@ function checkPath(path: string): string {
 }
 
 /** Absolute path of a file in the working tree, refusing anything that leads outside it. */
-function inTree(repo: RepoRef, path: string): string {
+export function inTree(repo: RepoRef, path: string): string {
   const full = join(repo.path, checkPath(path))
   if (!existsSync(full)) throw new GitError('The file is not there any more')
   const real = realpathSync(full)
@@ -41,6 +41,32 @@ export async function fileText(repo: RepoRef, path: string, rev: string | null):
   }
   const hash = await verifyRef(repo, rev)
   return git(repo.path, ['show', `${hash}:${checkPath(path)}`])
+}
+
+export const IMAGE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+  svg: 'image/svg+xml',
+}
+
+export const imageType = (path: string) => IMAGE_TYPES[path.split('.').pop()?.toLowerCase() ?? '']
+
+/** An image's bytes, now or at a revision, to show it before and after. */
+export async function imageBytes(repo: RepoRef, path: string, rev: string | null): Promise<Buffer> {
+  if (!imageType(path)) throw new GitError('Not an image')
+  if (!rev) {
+    const full = inTree(repo, path)
+    if (statSync(full).size > MAX_BYTES * 4) throw new GitError('The image is too large')
+    return readFile(full)
+  }
+  const hash = await verifyRef(repo, rev)
+  return gitBytes(repo.path, ['show', `${hash}:${checkPath(path)}`])
 }
 
 /** Who last changed each line; without rev, the working copy (uncommitted lines included). */

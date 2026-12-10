@@ -1,0 +1,37 @@
+// Background fetch: every few minutes (Settings), fetch every repository so "behind"
+// counts are current without pressing Fetch. Quiet: a failing remote is skipped.
+import { git } from './git.ts'
+import { listRepos } from './repos.ts'
+import { readConfig } from './store.ts'
+
+let timer: NodeJS.Timeout | null = null
+let running = false
+export let lastFetch: string | null = null
+
+async function fetchAll() {
+  if (running) return
+  running = true
+  try {
+    const repos = listRepos()
+    for (let i = 0; i < repos.length; i += 4)
+      await Promise.all(
+        repos
+          .slice(i, i + 4)
+          .map((r) => git(r.path, ['fetch', '--all', '--prune', '--quiet'], 120_000).catch(() => {})),
+      )
+    lastFetch = new Date().toISOString()
+  } finally {
+    running = false
+  }
+}
+
+/** (Re)starts the schedule from the saved setting. */
+export function scheduleFetch() {
+  if (timer) clearInterval(timer)
+  timer = null
+  const minutes = readConfig().fetchEvery
+  if (minutes > 0) {
+    timer = setInterval(() => void fetchAll(), minutes * 60_000)
+    timer.unref()
+  }
+}

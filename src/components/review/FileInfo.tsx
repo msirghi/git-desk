@@ -172,7 +172,7 @@ function CommitFile({ repoId, hash, path }: { repoId: string; hash: string; path
   if (!file) return <p className="px-4 pb-3 text-[13px] text-ink2">No change to this file in the diff.</p>
   return (
     <div className="border-t border-line">
-      <DiffView file={file} source={{ kind: 'local', repoId, rev: hash }} />
+      <DiffView file={file} source={{ kind: 'local', repoId, rev: hash, baseRev: `${hash}^` }} />
     </div>
   )
 }

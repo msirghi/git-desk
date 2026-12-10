@@ -61,8 +61,16 @@ export interface FileChange {
   whitespaceOnly?: boolean
 }
 
+export interface RebaseStep {
+  hash: string
+  action: 'pick' | 'reword' | 'squash' | 'fixup' | 'drop'
+  /** New message, for reword. */
+  message?: string
+}
+
 export interface Commit {
   hash: string
+  parents: string[]
   message: string
   author: string
   /** ISO time. */
@@ -138,6 +146,8 @@ export interface PullComment {
   id: number
   path: string
   line: number
+  /** First line, when the comment is on several lines. */
+  startLine?: number
   side: 'LEFT' | 'RIGHT'
   body: string
   author: string
@@ -177,7 +187,35 @@ export interface PullDetail {
   comments: PullComment[]
   checks: CheckRun[]
   mergeable: boolean | null
+  baseSha: string
+  /** The commit your last review was on, when you reviewed it. */
+  myReviewSha: string | null
+  reviewers: Reviewer[]
+  labels: Label[]
   localRepoId?: string
+}
+
+export interface Reviewer {
+  login: string
+  state: 'requested' | 'approved' | 'changes' | 'commented'
+}
+
+export interface Label {
+  name: string
+  color: string
+}
+
+export interface PullCommit {
+  sha: string
+  message: string
+  author: string
+  date: string
+}
+
+export interface Checkpoint {
+  hash: string
+  /** When it was set. */
+  at: string
 }
 
 export interface DraftComment {
@@ -237,6 +275,24 @@ export interface ConflictState {
   files: { path: string; text: string | null }[]
 }
 
+export interface ProjectScripts {
+  /** pnpm, yarn, bun or npm; null without a package.json. */
+  runner: string | null
+  scripts: { name: string; command: string }[]
+}
+
+export interface Job {
+  id: string
+  repoId: string
+  script: string
+  status: 'running' | 'ok' | 'failed' | 'stopped'
+  code: number | null
+  started: string
+  /** Characters of output so far (ask for more from here). */
+  offset: number
+  out: string
+}
+
 export interface BlameLine {
   /** Empty for lines not committed yet. */
   hash: string
@@ -250,8 +306,8 @@ export type EditorId = 'webstorm' | 'idea' | 'vscode' | 'cursor' | 'zed' | 'syst
 
 /** Where a review's files come from, to load whole files (lines around a change, blame). */
 export type FileSource =
-  | { kind: 'local'; repoId: string; rev?: string }
-  | { kind: 'pull'; host: string; repo: string; sha: string; localRepoId?: string }
+  | { kind: 'local'; repoId: string; rev?: string; baseRev?: string }
+  | { kind: 'pull'; host: string; repo: string; sha: string; baseSha?: string; localRepoId?: string }
 
 export interface ApiError {
   error: string

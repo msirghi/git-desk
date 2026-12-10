@@ -6,7 +6,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
-import type { DraftComment, EditorId, ReviewDraft, SyncOp } from '../shared/types.ts'
+import type { DraftComment, EditorId, RebaseStep, ReviewDraft, SyncOp } from '../shared/types.ts'
 import {
   GhError,
   checkoutPull,
@@ -16,10 +16,24 @@ import {
   pullLists,
   pullRef,
   submitReview,
+  pullFileBytes,
 } from './github.ts'
-import { blame, fileText, history, openInEditor } from './files.ts'
+import { blame, fileText, history, imageBytes, imageType, openInEditor } from './files.ts'
 import { subscribe } from './watch.ts'
-import { checkLog, mergePull, replyTo, resolveThread } from './pullActions.ts'
+import { jobOutput, jobsOf, runScript, scriptsOf, stopJob } from './scripts.ts'
+import { writeNotesFile } from './notesFile.ts'
+import {
+  checkLog,
+  commitFiles,
+  compareFiles,
+  editPull,
+  mergePull,
+  pullCommits,
+  replyTo,
+  repoLabels,
+  resolveThread,
+} from './pullActions.ts'
+import { clearCheckpoint, getCheckpoint, setCheckpoint, sinceCheckpoint } from './checkpoint.ts'
 import { commitChanges, lastCommit, undoLastCommit } from './commit.ts'
 import { conflictsOf, finishOp, markResolved, resolveConflict } from './conflicts.ts'
 import { createPull, deleteBranch, deleteMerged, listBranches, pullDefaults, switchBranch } from './branches.ts'
@@ -43,7 +57,11 @@ import {
   summarize,
   sync,
 } from './repos.ts'
-import { RootError, addRoot, readConfig, removeRoot } from './store.ts'
+import { RootError, addRoot, readConfig, removeRoot, setFetchEvery } from './store.ts'
+import { scheduleFetch } from './fetcher.ts'
+import { autostartOn, autostartSupported, setAutostart } from './autostart.ts'
+import { applySuggestion } from './suggestion.ts'
+import { cherryPick, createStash, rebase, revertCommit } from './rewrite.ts'
 import { listFolders, pickFolder, suggestFolders } from './folders.ts'
 import { PACKAGED, VERSION, install, latestVersion, newer } from './update.ts'
 
@@ -130,7 +148,7 @@ function reviewDraft(b: Record<string, unknown>): ReviewDraft {
   }
 }
 
-async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestart: () => void) {
+async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestart: () => void, port: number) {
   const { pathname } = url
   const method = req.method ?? 'GET'
   if (method !== 'GET' && req.headers['x-git-desk'] !== '1') throw new HttpError(403, 'Missing X-Git-Desk header')
@@ -157,6 +175,18 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     setTimeout(onRestart, 200) // let the response reach the browser first
     return
   }
+  if (method === 'GET' && pathname === '/api/autostart')
+    return send(res, 200, { supported: autostartSupported, on: autostartOn() })
+  if (method === 'POST' && pathname === '/api/autostart') {
+    const b = await body(req)
+    return send(res, 200, { supported: true, on: setAutostart(b.on === true, port) })
+  }
+  if (method === 'POST' && pathname === '/api/config/fetch') {
+    const b = await body(req)
+    const c = setFetchEvery(Number(b.minutes))
+    scheduleFetch()
+    return send(res, 200, c)
+  }
   if (method === 'POST' && pathname === '/api/config/roots') {
     const b = await body(req)
     const path = str(b.path, 'path')
@@ -177,17 +207,33 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const q = url.searchParams
     return send(res, 200, await pullDetail(pullRef(q.get('host'), q.get('repo'), q.get('n'))))
   }
+  if (method === 'GET' && pathname === '/api/pull/raw') {
+    const q = url.searchParams
+    const ref = pullRef(q.get('host'), q.get('repo'), q.get('n') ?? '1')
+    const path = q.get('path') ?? ''
+    if (!imageType(path)) throw new HttpError(400, 'Not an image')
+    return sendImage(res, path, await pullFileBytes(ref, q.get('sha') ?? '', path))
+  }
   if (method === 'GET' && pathname === '/api/pull/file') {
     const q = url.searchParams
     const ref = pullRef(q.get('host'), q.get('repo'), q.get('n') ?? '1')
     return send(res, 200, { text: await pullFileText(ref, q.get('sha') ?? '', q.get('path') ?? '') })
+  }
+  const pg = /^\/api\/pull\/(commits|commit-files|compare|labels)$/.exec(pathname)
+  if (pg && method === 'GET') {
+    const q = url.searchParams
+    const ref = pullRef(q.get('host'), q.get('repo'), q.get('n'))
+    if (pg[1] === 'commits') return send(res, 200, await pullCommits(ref))
+    if (pg[1] === 'labels') return send(res, 200, await repoLabels(ref))
+    if (pg[1] === 'commit-files') return send(res, 200, await commitFiles(ref, q.get('sha') ?? ''))
+    return send(res, 200, await compareFiles(ref, q.get('base') ?? '', q.get('head') ?? ''))
   }
   if (method === 'GET' && pathname === '/api/pull/log') {
     const q = url.searchParams
     const ref = pullRef(q.get('host'), q.get('repo'), q.get('n'))
     return send(res, 200, { log: await checkLog(ref, Number(q.get('job'))) })
   }
-  const pr = /^\/api\/pull\/(reviewed|checkout|review|reply|resolve|merge)$/.exec(pathname)
+  const pr = /^\/api\/pull\/(reviewed|checkout|review|reply|resolve|merge|edit)$/.exec(pathname)
   if (pr && method === 'POST') {
     const b = await body(req)
     const ref = pullRef(b.host, b.repo, b.n)
@@ -197,6 +243,16 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     }
     if (pr[1] === 'resolve') {
       await resolveThread(ref, str(b.threadId, 'threadId'), b.resolved === true)
+      return send(res, 200, { ok: true })
+    }
+    if (pr[1] === 'edit') {
+      const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : [])
+      await editPull(ref, {
+        addReviewers: list(b.addReviewers),
+        removeReviewers: list(b.removeReviewers),
+        addLabels: list(b.addLabels),
+        removeLabels: list(b.removeLabels),
+      })
       return send(res, 200, { ok: true })
     }
     if (pr[1] === 'merge') {
@@ -217,6 +273,13 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
   if (c && method === 'GET') return send(res, 200, await commitDetail(findRepo(c[1]), c[2]))
 
+  const jb = /^\/api\/jobs\/([0-9a-f]{12})(\/stop)?$/.exec(pathname)
+  if (jb) {
+    if (method === 'GET') return send(res, 200, jobOutput(jb[1], Number(url.searchParams.get('from') ?? 0)))
+    await body(req)
+    stopJob(jb[1])
+    return send(res, 200, { ok: true })
+  }
   const w = /^\/api\/repos\/([0-9a-f]{10})\/watch$/.exec(pathname)
   if (w && method === 'GET') {
     // Server-sent events: "change" whenever files in the repository change.
@@ -236,7 +299,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -253,6 +316,14 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(res, 200, { text: await fileText(repo, q.get('path') ?? '', q.get('rev') || null) })
   if (method === 'GET' && action === 'blame')
     return send(res, 200, await blame(repo, q.get('path') ?? '', q.get('rev') || null))
+  if (method === 'GET' && action === 'scripts') return send(res, 200, scriptsOf(repo))
+  if (method === 'GET' && action === 'jobs') return send(res, 200, jobsOf(repo))
+  if (method === 'GET' && action === 'raw') {
+    const path = q.get('path') ?? ''
+    return sendImage(res, path, await imageBytes(repo, path, q.get('rev') || null))
+  }
+  if (method === 'GET' && action === 'checkpoint') return send(res, 200, { checkpoint: await getCheckpoint(repo) })
+  if (method === 'GET' && action === 'since-checkpoint') return send(res, 200, await sinceCheckpoint(repo))
   if (method === 'GET' && action === 'last-commit') return send(res, 200, await lastCommit(repo))
   if (method === 'GET' && action === 'conflicts') return send(res, 200, await conflictsOf(repo))
   if (method === 'GET' && action === 'branches') return send(res, 200, await listBranches(repo))
@@ -260,7 +331,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'history') return send(res, 200, await history(repo, q.get('path') ?? ''))
   if (method === 'GET' && action === 'worktrees') return send(res, 200, await worktrees(repo))
   if (method === 'GET' && action === 'commits')
-    return send(res, 200, await commitsOf(repo, url.searchParams.get('q') ?? ''))
+    return send(
+      res,
+      200,
+      await commitsOf(repo, url.searchParams.get('q') ?? '', 300, url.searchParams.get('all') === '1'),
+    )
   if (method !== 'POST') throw new HttpError(405, 'Method not allowed')
 
   const b = await body(req)
@@ -276,9 +351,54 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     if (b.hunks && typeof b.hunks === 'object')
       for (const [k, v] of Object.entries(b.hunks as Record<string, unknown>))
         if (Array.isArray(v)) hunks[k] = v.filter((h): h is string => typeof h === 'string')
-    const hash = await commitChanges(repo, { message: str(b.message, 'message'), paths, hunks, amend: b.amend === true })
+    const hash = await commitChanges(repo, {
+      message: str(b.message, 'message'),
+      paths,
+      hunks,
+      amend: b.amend === true,
+    })
     if (b.push === true) await sync(repo, 'push')
     return send(res, 200, { hash, summary: await summarize(repo) })
+  } else if (action === 'cherry-pick' || action === 'revert') {
+    const ref = str(b.hash, 'hash')
+    const r = action === 'revert' ? await revertCommit(repo, ref) : await cherryPick(repo, ref)
+    return send(res, 200, { ...r, summary: await summarize(repo) })
+  } else if (action === 'stash-create') {
+    const paths = Array.isArray(b.paths) ? b.paths.filter((p): p is string => typeof p === 'string') : []
+    await createStash(repo, {
+      message: typeof b.message === 'string' ? b.message : '',
+      untracked: b.untracked === true,
+      paths,
+    })
+  } else if (action === 'rebase') {
+    const steps = Array.isArray(b.steps)
+      ? b.steps.map((s) => {
+          const o = (s ?? {}) as Record<string, unknown>
+          return {
+            hash: str(o.hash, 'hash'),
+            action: str(o.action, 'action') as RebaseStep['action'],
+            message: typeof o.message === 'string' ? o.message : undefined,
+          }
+        })
+      : []
+    const r = await rebase(repo, typeof b.base === 'string' && b.base ? b.base : null, steps)
+    return send(res, 200, { ...r, summary: await summarize(repo) })
+  } else if (action === 'apply-suggestion') {
+    await applySuggestion(repo, {
+      path: str(b.path, 'path'),
+      startLine: Number(b.startLine),
+      line: Number(b.line),
+      text: typeof b.text === 'string' ? b.text : '',
+      branch: str(b.branch, 'branch'),
+    })
+  } else if (action === 'run') {
+    return send(res, 200, runScript(repo, str(b.script, 'script')))
+  } else if (action === 'notes-file') {
+    return send(res, 200, { file: await writeNotesFile(repo, str(b.text, 'text')) })
+  } else if (action === 'checkpoint') {
+    if (b.clear === true) await clearCheckpoint(repo)
+    else return send(res, 200, { checkpoint: await setCheckpoint(repo) })
+    return send(res, 200, { checkpoint: null })
   } else if (action === 'undo-commit') {
     await undoLastCommit(repo)
   } else if (action === 'resolve') {
@@ -319,6 +439,17 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   return send(res, 200, await summarize(repo))
 }
 
+/** An image from a repository: shown in <img> only; the CSP keeps an SVG's scripts from running. */
+function sendImage(res: ServerResponse, path: string, bytes: Buffer) {
+  res.writeHead(200, {
+    'content-type': imageType(path) ?? 'application/octet-stream',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-cache',
+  })
+  res.end(bytes)
+}
+
 function serveStatic(res: ServerResponse, root: string, pathname: string) {
   const safe = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, '')
   let file = join(root, safe)
@@ -337,6 +468,7 @@ const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Git Desk</title
 <p>Open the link that <b>git-desk</b> printed in the terminal.</p></body>`
 
 export function startServer(opts: { port: number; token: string; staticDir: string | null; onRestart: () => void }) {
+  scheduleFetch()
   const server = createServer(async (req, res) => {
     try {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '')
@@ -356,7 +488,7 @@ export function startServer(opts: { port: number; token: string; staticDir: stri
         same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, LEGACY_COOKIE), opts.token)
       if (url.pathname.startsWith('/api/')) {
         if (!authed) throw new HttpError(401, 'Not signed in: open the link from the terminal')
-        return await api(req, res, url, opts.onRestart)
+        return await api(req, res, url, opts.onRestart, opts.port)
       }
       if (!opts.staticDir) throw new HttpError(404, 'UI is served by Vite in dev')
       if (!authed && (url.pathname === '/' || url.pathname === '/index.html')) {

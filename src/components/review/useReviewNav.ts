@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FileChange } from '../../../shared/types.ts'
 
-/** Height of the sticky bar: a file whose header reached it is the one being read. */
-const BAR = 64
+/** Height of the sticky bar (it can wrap): a file whose header reached it is the one being read. */
+const barHeight = () =>
+  (document.querySelector<HTMLElement>('[data-review-root] .sticky.top-0')?.offsetHeight ?? 48) + 16
 
 export const fileId = (path: string) => `file:${path}`
 
@@ -15,6 +16,7 @@ export interface NavActions {
   toggleWhitespace: () => void
   toggleAll: () => void
   toggleHelp: () => void
+  openFind: () => void
 }
 
 export function useReviewNav(files: FileChange[], actions: NavActions, keys: boolean) {
@@ -29,7 +31,7 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
     let idx = 0
     list.forEach((f, i) => {
       const el = document.getElementById(fileId(f.path))
-      if (el && el.getBoundingClientRect().top <= BAR) idx = i
+      if (el && el.getBoundingClientRect().top <= barHeight()) idx = i
     })
     return idx
   }, [])
@@ -41,7 +43,7 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
       frame = 0
       const list = latest.current.files
       const first = list[0] && document.getElementById(fileId(list[0].path))
-      const started = !!first && first.getBoundingClientRect().top <= BAR
+      const started = !!first && first.getBoundingClientRect().top <= barHeight()
       setCurrent(started ? (list[currentIndex()]?.path ?? null) : null)
     }
     const onScroll = () => {
@@ -62,7 +64,8 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
       const i = currentIndex()
       const el = document.getElementById(fileId(list[i].path))
       // "Previous" from the middle of a file first goes back to its start.
-      if (delta < 0 && el && el.getBoundingClientRect().top < BAR - 20) return latest.current.actions.jump(list[i].path)
+      if (delta < 0 && el && el.getBoundingClientRect().top < barHeight() - 20)
+        return latest.current.actions.jump(list[i].path)
       const next = Math.min(list.length - 1, Math.max(0, i + delta))
       latest.current.actions.jump(list[next].path)
     },
@@ -75,7 +78,7 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
     if (!list.length) return
     const i = currentIndex()
     const here = list[i]
-    const started = (document.getElementById(fileId(here.path))?.getBoundingClientRect().top ?? 1e9) <= BAR
+    const started = (document.getElementById(fileId(here.path))?.getBoundingClientRect().top ?? 1e9) <= barHeight()
     if (a.toggleViewed && started && !here.reviewed) a.toggleViewed(here)
     // Not inside a file yet (top of the page): the first candidate is this one.
     const order = started ? [...list.slice(i + 1), ...list.slice(0, i + 1)] : [...list.slice(i), ...list.slice(0, i)]
@@ -102,6 +105,7 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
         w: a.toggleWhitespace,
         e: a.toggleAll,
         '?': a.toggleHelp,
+        f: a.openFind,
         '/': () => {
           const input = [...document.querySelectorAll<HTMLInputElement>('[data-review-filter]')].find(
             (x) => x.offsetParent !== null,
@@ -128,6 +132,7 @@ export const SHORTCUTS: [string, string][] = [
   ['e', 'Collapse or expand all files'],
   ['w', 'Hide or show whitespace changes'],
   ['s', 'Unified or side by side'],
+  ['f', 'Find in the diffs (↵ next, ⇧↵ previous)'],
   ['/', 'Filter files'],
   ['?', 'Show these shortcuts'],
 ]

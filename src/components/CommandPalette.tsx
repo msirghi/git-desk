@@ -1,0 +1,114 @@
+// ⌘K on every page but the start page (where ⌘K is the search box): run an action or
+// jump to a repository. ↑ ↓ to move, ↵ to run, Esc to close.
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Command as CommandIcon, FolderGit2, Zap } from 'lucide-react'
+import type { RepoSummary } from '../../shared/types.ts'
+import { commandsFor, matchCommands, type Command } from '../lib/commands'
+import { cx } from '../lib/format'
+import type { Desk } from '../useDesk'
+
+export function CommandPalette({ desk, repo, enabled }: { desk: Desk; repo: RepoSummary | null; enabled: boolean }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [enabled])
+  if (!open || !enabled) return null
+  return createPortal(<Palette desk={desk} repo={repo} onClose={() => setOpen(false)} />, document.body)
+}
+
+function Palette({ desk, repo, onClose }: { desk: Desk; repo: RepoSummary | null; onClose: () => void }) {
+  const [q, setQ] = useState('')
+  const [active, setActive] = useState(0)
+  const list = useRef<HTMLUListElement>(null)
+  const repoItems: Command[] = (desk.repos ?? [])
+    .filter((r) => r.id !== repo?.id && q.trim() && r.name.toLowerCase().includes(q.trim().toLowerCase()))
+    .slice(0, 6)
+    .map((r) => ({
+      id: `repo:${r.id}`,
+      label: `Open ${r.name}`,
+      hint: r.branch,
+      run: () => {
+        location.hash = `/repo/${r.id}`
+      },
+    }))
+  const items = [...matchCommands(commandsFor(desk, repo), q), ...repoItems]
+  const current = Math.min(active, Math.max(0, items.length - 1))
+  const run = (c: Command) => {
+    onClose()
+    c.run()
+  }
+
+  useEffect(() => {
+    list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [current])
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/30 p-4 pt-[12vh]" onClick={onClose}>
+      <div
+        className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <CommandIcon size={16} className="text-ink3" />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setActive(0)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                setActive(Math.min(current + 1, items.length - 1))
+              }
+              if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setActive(Math.max(current - 1, 0))
+              }
+              if (e.key === 'Enter' && items[current]) run(items[current])
+              if (e.key === 'Escape') onClose()
+            }}
+            placeholder={
+              repo ? `Do something in ${repo.name}, or open a repository` : 'Do something, or open a repository'
+            }
+            className="h-12 flex-1 bg-transparent text-[15px] outline-none"
+          />
+        </div>
+        <ul ref={list} className="thin-scroll max-h-[50vh] overflow-y-auto py-1">
+          {items.map((c, i) => (
+            <li key={c.id}>
+              <button
+                data-active={i === current}
+                onMouseMove={() => setActive(i)}
+                onClick={() => run(c)}
+                className={cx(
+                  'flex w-full items-center gap-3 px-4 py-2 text-left text-[14px]',
+                  i === current && 'bg-acc-soft',
+                )}
+              >
+                {c.id.startsWith('repo:') ? (
+                  <FolderGit2 size={15} className="shrink-0 text-ink3" />
+                ) : (
+                  <Zap size={15} className="shrink-0 text-ink3" />
+                )}
+                <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                {c.hint && <span className="shrink-0 truncate text-[12px] text-ink3">{c.hint}</span>}
+              </button>
+            </li>
+          ))}
+          {!items.length && <li className="px-4 py-3 text-[13px] text-ink2">Nothing matches “{q}”.</li>}
+        </ul>
+      </div>
+    </div>
+  )
+}

@@ -4,6 +4,7 @@ import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { BranchName, Button, RepoStatus, SyncButtons } from '../ui'
 import { GlobalSearch } from './Search'
+import { commandsFor } from '../lib/commands'
 import { FolderPicker } from '../components/FolderPicker'
 import { UpdateBanner } from '../components/UpdateBanner'
 
@@ -62,7 +63,16 @@ export function Home({
         )}
       </p>
 
-      <GlobalSearch repos={repos} pulls={desk.pulls} onOpenRepo={onOpen} onPick={onPick} />
+      <GlobalSearch
+        repos={repos}
+        pulls={desk.pulls}
+        onOpenRepo={onOpen}
+        onPick={onPick}
+        commands={[
+          ...repos.flatMap((r) => commandsFor(desk, r).filter((c) => ['fetch', 'pull', 'push'].includes(c.id))),
+          ...commandsFor(desk, null),
+        ].map((c, i) => ({ ...c, id: `${i}:${c.id}` }))}
+      />
 
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
         <Button kind="ghost" disabled={anyBusy || !repos.length} onClick={() => void desk.syncAll('fetch')}>

@@ -52,7 +52,9 @@ below it.
 
 **Search.** The search box on the home page (⌘K or `/`) finds repositories by name, branch or
 path, and commits in every repository by hash or message. Enter opens a repository, or starts a
-new branch from a commit.
+new branch from a commit. It also runs actions: “push orders”, “fetch all”. On every other page
+⌘K opens a list of actions — fetch, pull, push, commit, new branch, open a pull request, go to
+a tab — for the repository you are in, and jumps to any other repository.
 
 **Changes** shows a file tree with a filter next to the diffs, like a GitHub pull request
 (drag the tree's edge to resize it, or hide it); mark files as Viewed as you go — a file
@@ -61,10 +63,21 @@ in the last commit. **Commits** opens any commit to its full message and diff.
 **Compare** shows everything between two commits or branches, or from a commit to now —
 say, all an agent changed since it started. **Branches** lists local branches (how far
 ahead or behind, merged or not) and the ones only on the remote: switch, check out, delete,
-or delete every merged one at once. **Stash & worktrees** lists stashes (look inside,
-apply, delete) and the repository's worktrees.
+or delete every merged one at once. **Stash** stashes your changes (all files or some, new
+files included or not), lists stashes (look inside, apply, delete) and the repository's
+worktrees. **Scripts** runs the project's `package.json` scripts (with pnpm, yarn, bun or npm,
+from its lock file) and shows the output; `path:line` in the output opens in your editor.
 
-**Reading a diff.** Changed words inside a changed line are marked. Between hunks, show
+**Commits** draws the graph of branches and merges (**All branches** for every branch).
+Open a commit to **Revert** it, or — one that is not on your branch — **Cherry-pick** it.
+**Rewrite from here** rewrites that commit and the ones after it: drag to reorder, then
+keep, reword, squash, fixup or drop each one. Local changes are put aside meanwhile. If a
+cherry-pick, revert or rewrite stops on conflicts, Changes shows them.
+
+**Reading a diff.** Changed words inside a changed line are marked. `f` finds text in every
+diff (Enter / ⇧Enter step through the hits). Lock files, snapshots, build output and
+generated code start folded. Changed images show before and after; Markdown files can be
+read rendered (the eye button). Between hunks, show
 20 more lines or all of them; the unfold button in a file's header shows the whole file.
 ⌥-click a line number (or the arrow button in the header) to open the file there in your
 editor — WebStorm, IntelliJ, VS Code, Cursor or Zed, chosen in Settings. The clock button
@@ -73,7 +86,13 @@ each commit's change to it one click away.
 
 **Working with an agent.** Changes updates by itself while files change on disk. Click a
 line number to leave a note for the agent; **Notes** in the bar lists them and copies them
-all as one message (file, line, code and your note) to paste back to the agent.
+all as one message (file, line, code and your note) to paste back to the agent, or saves them
+as `REVIEW_NOTES.md` at the top of the repository (git ignores it, through
+`.git/info/exclude`) and copies a short prompt that points the agent to it.
+
+**Only what is new.** **Checkpoint** remembers the files as they are; **Since …** then shows
+only what changed after it — the agent's next round, not everything again. On a pull request,
+pick **Since your last review** or one commit at a time.
 
 **Committing.** **Commit…** commits the files you pick (all, only the viewed ones, or only
 some hunks of a file: open it with ▸), can amend the last commit and push after.
@@ -94,15 +113,21 @@ unviewed, `j` / `k` next / previous file, `v` viewed, `e` collapse all, `w` whit
 the ones you reviewed that are still open, and yours, with checks, approvals and
 conflicts. Open one to review it on the same screen as local changes, comment on lines,
 then **Review** posts the summary, the verdict (comment, approve, request changes) and
-every line comment to GitHub at once. **Check out** switches your local copy to the pull
+every line comment to GitHub at once. **Suggest a change** in a line comment proposes new text
+for the line; a suggestion from someone else has **Apply locally** when the pull request's
+branch is checked out here. Ask for reviews (again), remove a request, add or remove labels.
+Filter the list by repository, author, checks and drafts. **Check out** switches your local copy to the pull
 request's branch. Reply to a thread or resolve it; see the checks and read the log of a
 failed GitHub Actions job; **Merge** (squash, merge commit or rebase, and delete the
 branch). Desktop notifications (Settings) tell you when a review is requested from you,
 when checks fail on your pull request, and when it is approved or changes are requested.
 Git Desk never stores a GitHub token: it asks `gh`.
 
-**Text size**: in Settings, the size of code in diffs (11–18 px) and a zoom for the whole
-interface (90–125%).
+**Look**: in Settings, light or dark (or as the system is), the size of code in diffs
+(11–18 px) and a zoom for the whole interface (90–125%).
+
+**Background fetch**: in Settings, fetch every repository every 5–60 minutes, so “behind”
+is current without pressing Fetch.
 
 **Install as an app**: in Chrome or Edge, the install icon in the address bar, or the
 button in Settings. It opens in its own window; `git-desk` still has to be running.
@@ -115,8 +140,9 @@ button in Settings. It opens in its own window; `git-desk` still has to be runni
 
 Other commands: `git-desk version`, `git-desk stop`, `git-desk update`.
 
-To keep it running in the background, start it with `--no-open` from a login item or
-`launchd` job.
+To keep it running in the background, tick **Start Git Desk when I log in** in Settings: a
+LaunchAgent on macOS (`~/Library/LaunchAgents/dev.git-desk.plist`), an autostart entry on
+Linux. It runs with `--no-open`.
 
 ## What each button does
 
@@ -134,6 +160,12 @@ To keep it running in the background, start it with `--no-open` from a login ite
 | Continue / Abort     | `git commit --no-edit` (merge) or `git <rebase\|cherry-pick> --continue`; `--abort`           |
 | New pull request     | push, then `gh pr create`                                                                     |
 | Merge                | `gh pr merge --squash\|--merge\|--rebase`                                                     |
+| Cherry-pick / Revert | `git cherry-pick <hash>` / `git revert --no-edit <hash>`                                      |
+| Rewrite from here    | `git rebase -i --autostash <parent>` with your plan as the todo list, no editor               |
+| Stash changes        | `git stash push [-m <message>] [--include-untracked] [-- <files>]`                            |
+| Checkpoint           | a commit of the files as they are, under `refs/git-desk/checkpoint` (no branch moves)         |
+| Reviewers / labels   | `gh pr edit --add-reviewer\|--remove-reviewer\|--add-label\|--remove-label`                   |
+| Apply a suggestion   | replaces those lines in the file; you commit it                                               |
 
 Anything git refuses (diverged branches, conflicts with uncommitted work, no network) shows as a
 short message; sort those out in the terminal.

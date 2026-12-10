@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react'
 import { useInstall } from '../lib/install'
+import { CODE_SIZES, UI_SCALES, codeSize, setCodeSize, setUiScale, uiScale } from '../lib/appearance'
+import { cx } from '../lib/format'
 import { FolderPicker } from '../components/FolderPicker'
 import { api, type ReleaseInfo } from '../lib/api'
 import type { Desk } from '../useDesk'
@@ -69,10 +71,84 @@ export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
         </div>
       </section>
 
+      <TextSize />
+
       <InstallApp />
 
       <About />
     </>
+  )
+}
+
+function TextSize() {
+  const [code, setCode] = useState(codeSize)
+  const [ui, setUi] = useState(uiScale)
+  return (
+    <section className="mt-12 border-t border-line pt-6">
+      <h2 className="text-[15px] font-semibold">Text size</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[10rem_1fr] sm:items-center">
+        <span className="text-[13px] text-ink2">Code in diffs</span>
+        <Segmented
+          options={CODE_SIZES}
+          value={code}
+          label={(n) => `${n}`}
+          onChange={(n) => {
+            setCodeSize(n)
+            setCode(n)
+          }}
+        />
+        <span className="text-[13px] text-ink2">Whole interface</span>
+        <Segmented
+          options={UI_SCALES}
+          value={ui}
+          label={(n) => `${n}%`}
+          onChange={(n) => {
+            setUiScale(n)
+            setUi(n)
+          }}
+        />
+      </div>
+      <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[length:var(--code-size,12px)] leading-[calc(var(--code-size,12px)*1.66)] whitespace-pre">
+        <div>
+          <span className="hljs-keyword">const</span>
+          {' total = files.'}
+          <span className="hljs-title function_">reduce</span>
+          {'((n, f) => n + f.additions, '}
+          <span className="hljs-number">0</span>
+          {')'}
+        </div>
+        <div className="hljs-comment">{'// code in diffs looks like this'}</div>
+      </div>
+    </section>
+  )
+}
+
+function Segmented({
+  options,
+  value,
+  label,
+  onChange,
+}: {
+  options: number[]
+  value: number
+  label: (n: number) => string
+  onChange: (n: number) => void
+}) {
+  return (
+    <div className="flex w-fit flex-wrap rounded-md border border-line2 p-0.5">
+      {options.map((n) => (
+        <button
+          key={n}
+          onClick={() => onChange(n)}
+          className={cx(
+            'h-7 min-w-9 rounded px-2 text-[12px] tabular-nums',
+            n === value ? 'bg-acc text-white' : 'text-ink2 hover:bg-sunken hover:text-ink',
+          )}
+        >
+          {label(n)}
+        </button>
+      ))}
+    </div>
   )
 }
 

@@ -77,6 +77,9 @@ then **Review** posts the summary, the verdict (comment, approve, request change
 every line comment to GitHub at once. **Check out** switches your local copy to the pull
 request's branch. Git Desk never stores a GitHub token: it asks `gh`.
 
+**Text size**: in Settings, the size of code in diffs (11–18 px) and a zoom for the whole
+interface (90–125%).
+
 **Install as an app**: in Chrome or Edge, the install icon in the address bar, or the
 button in Settings. It opens in its own window; `git-desk` still has to be running.
 

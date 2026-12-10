@@ -293,7 +293,7 @@ export function DiffView({
       </div>
     )
   return (
-    <div className="quiet-scroll overflow-x-auto font-mono text-[12px] leading-[20px]">
+    <div className="quiet-scroll overflow-x-auto font-mono text-[length:var(--code-size,12px)] leading-[calc(var(--code-size,12px)*1.66)]">
       {file.oldPath && <div className="px-3 py-1 text-ink3">Renamed from {file.oldPath}</div>}
       {/* As wide as the longest line, so row colours run to the end when scrolled sideways. */}
       <div className="w-max min-w-full">

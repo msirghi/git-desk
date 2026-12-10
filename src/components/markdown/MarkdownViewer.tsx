@@ -4,8 +4,7 @@
 import { useState } from 'react'
 import { BookOpen, ExternalLink, Loader2, RefreshCw, Search } from 'lucide-react'
 import type { RepoSummary } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
-import { editor } from '../../lib/editor'
+import { openFile } from '../../lib/editor'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
@@ -33,8 +32,7 @@ export function MarkdownButton({ repo }: { repo: RepoSummary }) {
 function MarkdownViewer({ repo, onClose }: { repo: RepoSummary; onClose: () => void }) {
   const v = useMarkdownViewer(repo)
   const nav = useListNav()
-  const openInEditor = () =>
-    v.picked && api.open(repo.id, v.picked, 1, editor()).catch((e) => notify(errorText(e), 'error'))
+  const openInEditor = () => v.picked && openFile(repo.id, v.picked, 1).catch((e) => notify(errorText(e), 'error'))
 
   return (
     <Dialog

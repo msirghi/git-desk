@@ -1,7 +1,18 @@
-import { ArrowDown, ArrowUp, ChevronRight, CircleDot, GitPullRequest, Loader2, RefreshCw, Settings } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  CircleDot,
+  GitPullRequest,
+  Loader2,
+  RefreshCw,
+  Settings,
+  Star,
+} from 'lucide-react'
 import { Tickets } from '../components/jira/Tickets'
 import { Todos } from '../components/todos/Todos'
 import { MyPulls } from '../components/home/MyPulls'
+import { WaitingReviews } from '../components/home/WaitingReviews'
 import { Morning } from '../components/home/Morning'
 import { IssueChip } from '../components/jira/IssueChip'
 import { jiraOn, useJiraSettings } from '../lib/jira'
@@ -13,6 +24,8 @@ import { GlobalSearch } from './Search'
 import { commandsFor } from '../lib/commands'
 import { useListNav } from '../lib/useListNav'
 import { CleanupButton } from '../components/Cleanup'
+import { favoritesFirst, toggleFavorite, useFavorites } from '../lib/favorites'
+import { cx } from '../lib/format'
 import type { RepoSummary } from '../../shared/types.ts'
 
 const DAY = 24 * 3600_000
@@ -34,7 +47,8 @@ export function Home({
   onPulls: () => void
   onPick: (hit: CommitHit) => void
 }) {
-  const repos = desk.repos ?? []
+  const favs = useFavorites()
+  const repos = favoritesFirst(desk.repos ?? [], favs)
   const jira = jiraOn(useJiraSettings())
   const list = useListNav<HTMLUListElement>({ primary: true })
   const anyBusy = Object.values(desk.busy).some(Boolean)
@@ -111,6 +125,7 @@ export function Home({
         <div className="order-2 flex min-w-0 flex-col gap-10 lg:order-1">
           <Morning desk={desk} jira={jira} />
           <Todos version={desk.version} />
+          <WaitingReviews desk={desk} />
           <MyPulls desk={desk} />
           {jira && <Tickets version={desk.version} />}
         </div>
@@ -142,9 +157,22 @@ export function Home({
                 key={r.id}
                 className="group relative -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 hover:bg-surface"
               >
+                <button
+                  onClick={() => toggleFavorite(r.id)}
+                  aria-pressed={favs.includes(r.id)}
+                  title={favs.includes(r.id) ? 'Remove from favorites' : 'Add to favorites: it stays at the top (s)'}
+                  className={cx(
+                    'relative z-10 -mr-2 shrink-0 rounded p-1 hover:bg-sunken',
+                    favs.includes(r.id)
+                      ? 'text-warn'
+                      : 'text-ink3 opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+                  )}
+                >
+                  <Star size={14} fill={favs.includes(r.id) ? 'currentColor' : 'none'} />
+                </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-3">
-                    {/* The whole row opens the repository; f / p / P fetch, pull, push it. */}
+                    {/* The whole row opens the repository; f / p / P fetch, pull, push it; s stars it. */}
                     <a
                       href={`#/repo/${r.id}`}
                       data-nav
@@ -154,12 +182,17 @@ export function Home({
                       }}
                       onKeyDown={(e) => {
                         if (e.metaKey || e.ctrlKey || e.altKey) return
+                        if (e.key === 's') {
+                          e.preventDefault()
+                          toggleFavorite(r.id)
+                          return
+                        }
                         const op = e.key === 'f' ? 'fetch' : e.key === 'p' ? 'pull' : e.key === 'P' ? 'push' : null
                         if (!op) return
                         e.preventDefault()
                         void desk.sync(r.id, op)
                       }}
-                      aria-keyshortcuts="f p Shift+P"
+                      aria-keyshortcuts="f p Shift+P s"
                       className="truncate rounded-lg font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-acc"
                     >
                       {r.name}

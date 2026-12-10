@@ -5,6 +5,7 @@ import { useGlobalKeys } from './lib/globalKeys'
 import { useCloseKey } from './lib/closeKey'
 import { TabBar } from './components/TabBar'
 import { TabSwitcher } from './components/TabSwitcher'
+import { RecentFiles } from './components/RecentFiles'
 import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
@@ -73,6 +74,19 @@ export function App() {
   const [route, go] = useRoute()
   const [target, setTarget] = useState<CommitHit | null>(null)
   const [searching, setSearching] = useState(false)
+  const [recent, setRecent] = useState(false)
+  useEffect(() => {
+    // ⌘E / Ctrl+E: recent files, from anywhere (in a field too, as in an IDE)
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyE') {
+        if (document.querySelector('[role="dialog"]') && !document.querySelector('[aria-label="Recent files"]')) return
+        e.preventDefault()
+        setRecent(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
   const home = () => go({ page: 'home' })
   useCloseKey()
@@ -152,6 +166,7 @@ export function App() {
           />
         </Dialog>
       )}
+      {recent && <RecentFiles desk={desk} onClose={() => setRecent(false)} />}
       <IssueHost desk={desk} />
       <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />
       <Toasts toasts={desk.toasts} />

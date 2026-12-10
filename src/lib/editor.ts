@@ -1,6 +1,7 @@
 // Which editor "Open in editor" uses: chosen in Settings, kept in this browser.
 import type { EditorId, FileSource } from '../../shared/types.ts'
 import { api } from './api'
+import { recordFile } from './recentFiles'
 
 export const EDITORS: { id: EditorId; name: string }[] = [
   { id: 'webstorm', name: 'WebStorm' },
@@ -31,5 +32,6 @@ export function localRepo(src: FileSource | undefined): string | undefined {
 }
 
 export function openFile(repoId: string, path: string, line: number) {
+  recordFile(repoId, path, line)
   return api.open(repoId, path, line, editor())
 }

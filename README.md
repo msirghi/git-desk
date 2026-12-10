@@ -56,7 +56,7 @@ new branch from a commit. It also runs actions: “push orders”, “fetch all�
 ⌘K opens a list of actions — fetch, pull, push, commit, new branch, open a pull request, go to
 a tab — for the repository you are in, and jumps to any other repository.
 
-**Start page.** To-dos on the left: write your own, or pick up the `TODO`, `FIXME` and `HACK`
+**Start page.** Pull requests waiting for your review, the longest waiting first, with how long. To-dos on the left: write your own, or pick up the `TODO`, `FIXME` and `HACK`
 comments you added in code (only the lines new on your branch). Any to-do, or a review note, can
 become a Jira issue in one click. Below them, your pull requests with their checks and review, and
 your tickets. After a few hours away, **While you were away** lists what needs you: reviews asked of
@@ -70,6 +70,22 @@ search over any page; what you pick opens in a new tab.
 **Markdown** (in a repository) shows its `.md` files rendered: the README and docs, and the files agents
 work from and write — `TASK.md`, `REVIEW_NOTES.md`, plans — even when git ignores them. The newest are at the
 top, links between files open in the viewer, pictures load, and an open file follows edits as they happen.
+
+**Worth a second look.** Above any list of changes (yours, a pull request, a comparison), Git Desk flags
+what deserves a closer read: tests or test cases removed, checks silenced (`eslint-disable`, `@ts-ignore`,
+`noqa`…), tests skipped or focused, dependencies, build or CI changed, something that looks like a secret,
+and very large files. The **?** on a file copies its diff — or only the lines you selected — with a question
+to the agent, ready to paste.
+
+**Before the merge.** Compare opens with what merging into the base would do: how far the branch and the
+base moved apart, the files changed on both sides and the ones that would conflict (worked out in memory,
+nothing is touched). When new commits land on your upstream or on the base, Git Desk says so, on the desktop
+too with notifications on; the base's lead shows next to the repository (`main +3`).
+
+**Find things.** ⇧U also searches the code of every repository (`git grep`, new files included). ⌘E lists
+the files you worked with lately in every repository: Enter opens one in your editor, ⌥Enter its repository.
+Star a repository (or press `s` on it) to keep it at the top of the start page. Commits → **Branch graph**
+draws every branch with its merges, remembered per repository.
 
 **Checks** (next to Commit) run the project's own scripts — lint, tests, type checks — all at once
 before you commit, and show which failed and why. The commit window says how they went.
@@ -240,18 +256,18 @@ repository changed for a while and then stopped for 2 minutes: the agent has fin
 
 Everything works without the mouse. The focus ring shows only when you use the keyboard.
 
-| Where                                                                              | Keys                                                                                                                                                                                                                                           |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any list (repositories, pull requests, commits, branches, stashes, scripts, files) | ↑ ↓ or j k to move, Home / End, Enter to open. ↓ starts on the list when nothing is focused                                                                                                                                                    |
-| Repository on the start page                                                       | f fetch · p pull · ⇧P push                                                                                                                                                                                                                     |
-| Branches                                                                           | Enter switches to the branch, Delete asks to delete it                                                                                                                                                                                         |
-| File tree and commit dialog                                                        | ← → fold and unfold folders and hunks, Space ticks a file                                                                                                                                                                                      |
-| Repository page                                                                    | ← → or 1–6 switch tabs, u back to all repositories                                                                                                                                                                                             |
-| Pull request, pull requests, settings                                              | u goes back                                                                                                                                                                                                                                    |
-| Dialogs                                                                            | Tab stays inside, Esc closes, the focus returns to what opened it                                                                                                                                                                              |
-| Everywhere but the start page                                                      | ⌘K actions                                                                                                                                                                                                                                     |
-| Everywhere                                                                         | ⇧⌫ back to the start page · g h start page · g t write a to-do · g p pull requests · g i issues · g s settings                                                                                                                                 |
-| Tabs                                                                               | Every repository and pull request you open gets a tab at the top. ⇧1…⇧9 a tab by its place · ⇧← ⇧→ previous / next · ⇧W close · ⇧U search from any page · ⌃Tab (hold ⌃, Tab to move, let go to open) the last used first, as in JetBrains IDEs |
+| Where                                                                              | Keys                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any list (repositories, pull requests, commits, branches, stashes, scripts, files) | ↑ ↓ or j k to move, Home / End, Enter to open. ↓ starts on the list when nothing is focused                                                                                                                                                                      |
+| Repository on the start page                                                       | f fetch · p pull · ⇧P push                                                                                                                                                                                                                                       |
+| Branches                                                                           | Enter switches to the branch, Delete asks to delete it                                                                                                                                                                                                           |
+| File tree and commit dialog                                                        | ← → fold and unfold folders and hunks, Space ticks a file                                                                                                                                                                                                        |
+| Repository page                                                                    | ← → or 1–6 switch tabs, u back to all repositories                                                                                                                                                                                                               |
+| Pull request, pull requests, settings                                              | u goes back                                                                                                                                                                                                                                                      |
+| Dialogs                                                                            | Tab stays inside, Esc closes, the focus returns to what opened it                                                                                                                                                                                                |
+| Everywhere but the start page                                                      | ⌘K actions                                                                                                                                                                                                                                                       |
+| Everywhere                                                                         | ⇧⌫ back to the start page · g h start page · g t write a to-do · g p pull requests · g i issues · g s settings                                                                                                                                                   |
+| Tabs                                                                               | Every repository and pull request you open gets a tab at the top. ⇧1…⇧9 a tab by its place · ⇧← ⇧→ previous / next · ⇧W close · ⇧U search from any page · ⌃Tab (hold ⌃, Tab to move, let go to open) the last used first, as in JetBrains IDEs · ⌘E recent files |
 
 ## What each button does
 

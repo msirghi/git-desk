@@ -563,6 +563,43 @@ export const RU: Record<string, string> = {
   here: 'здесь',
   'Filter files': 'Фильтр файлов',
   'Switch tabs, the last used first: hold ⌃, press Tab': 'Переключить вкладки, сначала последние: держите ⌃, жмите Tab',
+  'Tests removed': 'Удалены тесты',
+  'Checks silenced': 'Отключены проверки',
+  'Tests skipped or focused': 'Тесты пропущены или выделены',
+  'Dependencies changed': 'Изменены зависимости',
+  'Build or CI changed': 'Изменены сборка или CI',
+  'Looks like a secret': 'Похоже на секрет',
+  'Very large change': 'Очень большое изменение',
+  'Add to favorites: it stays at the top (s)': 'В избранное: всегда наверху (s)',
+  'Remove from favorites': 'Убрать из избранного',
+  'Ask the agent: copies this change (or the lines you selected in it) with a question to finish':
+    'Спросить агента: копирует это изменение (или выделенные в нём строки) с вопросом, который вы допишете',
+  'Branch graph': 'Граф веток',
+  'Branch graph: every branch with its merges, not only the current one (remembered for this repository)':
+    'Граф веток: все ветки с мёржами, не только текущая (запоминается для репозитория)',
+  'Changed on both sides': 'Изменены с обеих сторон',
+  'Copied the selected lines with a question for the agent: add yours after “My question:”':
+    'Выделенные строки скопированы с вопросом для агента: допишите свой после «My question:»',
+  'Enter opens it in your editor · ⌥Enter its repository here':
+    'Enter — открыть в редакторе · ⌥Enter — его репозиторий здесь',
+  'Files you open, pick in a review or find in the code show up here.':
+    'Здесь появятся файлы, которые вы открываете, выбираете в ревью или находите в коде.',
+  'Filter recent files': 'Фильтр недавних файлов',
+  'In the code': 'В коде',
+  'Merge preview': 'Предпросмотр мёржа',
+  'Merges cleanly': 'Мёржится без конфликтов',
+  'No recent file matches.': 'Недавних файлов с таким именем нет.',
+  'Recent files': 'Недавние файлы',
+  'Recent files, in every repository': 'Недавние файлы во всех репозиториях',
+  'Recent files: type to filter': 'Недавние файлы: начните печатать для фильтра',
+  'See what goes in': 'Посмотреть, что войдёт',
+  'Test file deleted': 'Удалён файл тестов',
+  'Working out the merge into the base…': 'Считаю мёрж в основную ветку…',
+  'Worth a second look': 'Стоит взглянуть ещё раз',
+  'Would conflict (the commits only)': 'Будут конфликты (только по коммитам)',
+  Markdown: 'Markdown',
+  Added: 'Добавлен',
+  Changed: 'Изменён',
 }
 
 const n = (k: number, one: string, few: string, many: string) => {
@@ -574,6 +611,16 @@ const n = (k: number, one: string, few: string, many: string) => {
 type Pattern = [RegExp, (...m: string[]) => string]
 
 /** Text with numbers in it, anywhere. */
+const FLAGS: Record<string, string> = {
+  'Tests removed': 'Удалены тесты',
+  'Checks silenced': 'Отключены проверки',
+  'Tests skipped or focused': 'Тесты пропущены или выделены',
+  'Dependencies changed': 'Изменены зависимости',
+  'Build or CI changed': 'Изменены сборка или CI',
+  'Looks like a secret': 'Похоже на секрет',
+  'Very large change': 'Очень большое изменение',
+}
+
 export const RU_PATTERNS: Pattern[] = [
   [/^(\d+) assigned to you$/, (c) => `Назначено на вас: ${c}`],
   [
@@ -656,6 +703,28 @@ export const RU_PATTERNS: Pattern[] = [
   [/^Snapshots of (.+)$/, (r) => `Снимки ${r}`],
   [/^Save TASK\.md in (.+)$/, (r) => `Сохранить TASK.md в ${r}`],
   [/^Markdown in (.+)$/, (r) => `Markdown в ${r}`],
+  [
+    /^((?:Tests removed|Checks silenced|Tests skipped or focused|Dependencies changed|Build or CI changed|Looks like a secret|Very large change) \(\d+\)(?: · (?:Tests removed|Checks silenced|Tests skipped or focused|Dependencies changed|Build or CI changed|Looks like a secret|Very large change) \(\d+\))*)$/,
+    (all) =>
+      all
+        .split(' · ')
+        .map((part) => part.replace(/^(.+) \((\d+)\)$/, (_, l: string, c: string) => `${FLAGS[l] ?? l} (${c})`))
+        .join(' · '),
+  ],
+  [/^Into (\S+)$/, (b) => `В ${b}`],
+  [/^See what changed on (.+)$/, (b) => `Посмотреть, что изменилось в ${b}`],
+  [/^(\d+) files? would conflict$/, (c) => `Конфликтов: ${c}`],
+  [/^waiting (\d+ (?:min|h|days?))$/, (t) => `ждёт ${t}`],
+  [
+    /^(\d+) commits? goe?s? in, (\d+) files? changed \(uncommitted included\)\. $/,
+    (a, f) => `Войдёт коммитов: ${a}, изменено файлов: ${f} (вместе с незакоммиченными). `,
+  ],
+  [
+    /^(.+) moved on by (\d+) commits? since you left it, in (\d+) files?\.$/,
+    (b, c, f) =>
+      `${b} ушла вперёд на ${c} ${n(+c, 'коммит', 'коммита', 'коммитов')} с момента ответвления, в ${f} ${n(+f, 'файле', 'файлах', 'файлах')}.`,
+  ],
+  [/^(.+) hasn't moved since you left it\.$/, (b) => `${b} не изменилась с момента ответвления.`],
 ]
 
 /** Only in toasts: these could match a commit message elsewhere. */
@@ -689,6 +758,11 @@ export const RU_TOASTS: Pattern[] = [
   [/^Removed (\d+) task folders?$/, (c) => `Удалено папок задач: ${c}`],
   [/^Took (.+) from (.+)$/, (f, r) => `${f} взят из ${r}`],
   [/^(.+) is not a Markdown file here$/, (f) => `${f} — не Markdown-файл этого репозитория`],
+  [
+    /^Copied the change in (.+) for the agent: add your question after “My question:”$/,
+    (f) => `Изменение в ${f} скопировано для агента: допишите вопрос после «My question:»`,
+  ],
+  [/^(.+): (\d+) new on origin\/(.+)$/, (r, c, b) => `${r}: ${c} новых в origin/${b}`],
 ]
 
 /** Only in labels and tooltips. */
@@ -709,4 +783,8 @@ export const RU_ATTRS: Pattern[] = [
   [/^Run (.+)$/, (s) => `Запускать ${s}`],
   [/^Write REVIEW\.md in (.+); git ignores it$/, (p) => `Записать REVIEW.md в ${p}; git его не видит`],
   [/^Restore (.+)$/, (f) => `Вернуть ${f}`],
+  [
+    /^origin\/(.+) has (\d+) commits? this branch doesn't have$/,
+    (b, c) => `В origin/${b} есть ${c} ${n(+c, 'коммит', 'коммита', 'коммитов')}, которых нет в этой ветке`,
+  ],
 ]

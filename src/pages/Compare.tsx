@@ -5,6 +5,7 @@ import { ArrowRight, Download, FolderGit2, GitCompare, Loader2 } from 'lucide-re
 import type { FileChange, RepoSummary, Worktree } from '../../shared/types.ts'
 import { Button, Confirm, Empty } from '../ui'
 import { Review } from '../components/Review'
+import { MergePreviewCard } from '../components/compare/MergePreviewCard'
 import { api } from '../lib/api'
 import type { Desk } from '../useDesk'
 
@@ -62,6 +63,15 @@ export function Compare({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk;
 
   return (
     <>
+      <MergePreviewCard
+        repo={repo}
+        version={desk.version}
+        onCompare={(a, b) => {
+          setFrom(a)
+          setTo(b)
+          void run(undefined, a, b)
+        }}
+      />
       <form
         onSubmit={(e) => void run(e)}
         ref={(el) => {

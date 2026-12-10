@@ -14,6 +14,8 @@ export interface RepoSummary {
   upstream: string | null
   ahead: number
   behind: number
+  /** On a branch other than the base: commits on origin's base that this branch doesn't have yet. */
+  baseBehind?: number
   /** Files that differ from HEAD (staged, unstaged or untracked). */
   changed: number
   /** Changed files not yet marked as viewed. */
@@ -331,6 +333,35 @@ export interface ReflogEntry {
 }
 
 /** A copy of the files Git Desk took while you (or an agent) worked. */
+export interface CodeHit {
+  repoId: string
+  repoName: string
+  path: string
+  line: number
+  text: string
+}
+
+export interface MergePreview {
+  /** origin/main, or main without a remote. */
+  base: string
+  branch: string
+  /** The branch is the base itself: nothing to preview. */
+  onBase: boolean
+  /** Where the branch left the base (the merge base), when they share history. */
+  fork: string | null
+  /** Commits here that the base doesn't have, and the other way round. */
+  ahead: number
+  behind: number
+  /** Files this branch changed since it left the base, uncommitted ones included. */
+  mine: string[]
+  /** Files the base changed since then. */
+  theirs: string[]
+  /** Changed on both sides. */
+  both: string[]
+  /** Files a merge of the commits would stop on; null when git can't tell. */
+  conflicts: string[] | null
+}
+
 export interface MarkdownFile {
   path: string
   /** Last changed (ISO). */

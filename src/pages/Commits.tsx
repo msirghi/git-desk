@@ -17,7 +17,13 @@ import { cx, short } from '../lib/format'
 
 export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [query, setQuery] = useState('')
-  const [all, setAll] = useState(false)
+  const graphKey = `git-desk:graph:${repo.id}`
+  const [all, setAllState] = useState(() => localStorage.getItem(graphKey) === '1')
+  const setAll = (on: boolean) => {
+    setAllState(on)
+    if (on) localStorage.setItem(graphKey, '1')
+    else localStorage.removeItem(graphKey)
+  }
   const nav = useListNav<HTMLDivElement>({ primary: true })
   const [list, setList] = useState<Commit[] | null>(null)
   const { toast, version } = desk
@@ -64,10 +70,10 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
         </div>
         <label
           className="flex shrink-0 cursor-pointer items-center gap-2 text-[13px] text-ink2"
-          title="Show every branch in the graph, not only the current one"
+          title="Branch graph: every branch with its merges, not only the current one (remembered for this repository)"
         >
           <input type="checkbox" className="accent-acc" checked={all} onChange={(e) => setAll(e.target.checked)} />
-          All branches
+          Branch graph
         </label>
         <UndoButton repo={repo} desk={desk} />
       </div>

@@ -28,6 +28,7 @@ import type { FileSource } from '../../shared/types.ts'
 import { localRepo, openFile } from '../lib/editor'
 import { errorText, notify } from '../lib/notify'
 import { FileTools } from './review/FileTools'
+import { Flags } from './review/Flags'
 import { FindBar } from './review/FindBar'
 import { useFind } from './review/useFind'
 import { useBarHeight } from './review/useBarHeight'
@@ -38,6 +39,7 @@ import { hideWhitespace } from '../lib/whitespace'
 import { SHORTCUTS, fileId, useReviewNav } from './review/useReviewNav'
 import { FileFilter, FileTree } from './FileTree'
 import { sinceText, useLatest } from './review/useLatest'
+import { recordFile } from '../lib/recentFiles'
 
 const WIDTH_KEY = 'git-desk:tree-width'
 const HIDDEN_KEY = 'git-desk:tree-hidden'
@@ -142,6 +144,7 @@ export function Review({
   const allOpen = shown.length > 0 && shown.every(isOpen)
 
   const jumpTo = (path: string) => {
+    if (repoId) recordFile(repoId, path)
     setOpen((o) => ({ ...o, [path]: true }))
     setTreeOpen(false)
     // after React has opened (or collapsed) files, so the position is final
@@ -386,6 +389,8 @@ export function Review({
               Showing {shown.length} of {files.length} files
             </p>
           )}
+
+          <Flags files={files} onJump={jumpTo} />
 
           <div className="mt-5 space-y-3">
             {shown.map((f) => {

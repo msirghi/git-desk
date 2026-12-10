@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MarkdownFile, RepoSummary } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { renderMarkdown } from '../../lib/markdown'
+import { recordFile } from '../../lib/recentFiles'
 import { errorText, notify } from '../../lib/notify'
 
 const PICK = (repoId: string) => `git-desk:md:${repoId}`
@@ -60,6 +61,7 @@ export function useMarkdownViewer(repo: RepoSummary) {
   }, [repo.id, picked])
 
   const pick = (path: string) => {
+    recordFile(repo.id, path)
     if (path === picked) return
     setHtml(null)
     setError(null)

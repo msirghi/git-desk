@@ -1,7 +1,7 @@
 // App state: the repo list, what is running, toasts. Detail views load their own data
 // and reload whenever `version` changes (after any action, and when the window regains focus).
 import { onNotify } from './lib/notify'
-import { notifyPulls } from './lib/desktopNotify'
+import { notifyPulls, notifyRepos, seenRepo } from './lib/desktopNotify'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PullLists, RepoSummary, SyncOp } from '../shared/types.ts'
 import { ApiError, api } from './lib/api'
@@ -71,12 +71,13 @@ export function useDesk(): Desk {
     try {
       const [list, config] = await Promise.all([api.repos(), api.config()])
       setRepos(list)
+      notifyRepos(list, toast)
       setRoots(config.roots)
       setLocked(false)
     } catch (e) {
       fail(e)
     }
-  }, [fail])
+  }, [fail, toast])
 
   const loadPulls = useCallback(async (refresh = false) => {
     try {
@@ -112,7 +113,10 @@ export function useDesk(): Desk {
     }
   }, [load, bump, loadPulls])
 
-  const put = (summary: RepoSummary) => setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
+  const put = (summary: RepoSummary) => (
+    seenRepo(summary),
+    setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
+  )
 
   const sync = useCallback(
     async (id: string, op: SyncOp) => {

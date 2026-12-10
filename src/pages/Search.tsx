@@ -17,7 +17,10 @@ import type { JiraIssue, JiraSettings } from '../../shared/types.ts'
 import { issueKeysFor, jiraOn, knownIssues, openIssue, useJiraSettings } from '../lib/jira'
 import { IssueLine } from '../components/jira/IssueChip'
 import { matchCommands, type Command } from '../lib/commands'
-import type { CommitHit, PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
+import type { CodeHit, CommitHit, PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
+import { openFile } from '../lib/editor'
+import { isFavorite } from '../lib/favorites'
+import { errorText, notify } from '../lib/notify'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
 import { cx, pullHash, short } from '../lib/format'
@@ -54,7 +57,10 @@ function matchRepos(repos: RepoSummary[], q: string): RepoSummary[] {
   return repos
     .map((r) => ({ r, s: score(r) }))
     .filter((x) => x.s >= 0)
-    .sort((a, b) => a.s - b.s || a.r.name.localeCompare(b.r.name))
+    .sort(
+      (a, b) =>
+        a.s - b.s || Number(isFavorite(b.r.id)) - Number(isFavorite(a.r.id)) || a.r.name.localeCompare(b.r.name),
+    )
     .slice(0, MAX_REPOS)
     .map((x) => x.r)
 }
@@ -80,6 +86,7 @@ type Item =
   | { kind: 'action'; command: Command }
   | { kind: 'commit'; hit: CommitHit }
   | { kind: 'issue'; key: string; issue: JiraIssue | null }
+  | { kind: 'code'; hit: CodeHit }
 
 export function GlobalSearch({
   repos,
@@ -103,6 +110,7 @@ export function GlobalSearch({
   const [query, setQuery] = useState('')
   const jira = useJiraSettings()
   const [hits, setHits] = useState<CommitHit[]>([])
+  const [code, setCode] = useState<CodeHit[]>([])
   const [loading, setLoading] = useState(false)
   const [active, setActive] = useState(0)
   const input = useRef<HTMLInputElement>(null)
@@ -130,6 +138,10 @@ export function GlobalSearch({
         .then((h) => !stale && setHits(h))
         .catch(() => !stale && setHits([]))
         .finally(() => !stale && setLoading(false))
+      api.codeSearch(q).then(
+        (h) => !stale && setCode(h),
+        () => !stale && setCode([]),
+      )
     }, 180)
     return () => {
       stale = true
@@ -147,7 +159,8 @@ export function GlobalSearch({
         .map((command) => ({ kind: 'action', command }))
     : []
   const issueItems: Item[] = q ? matchIssues(q, jira) : []
-  const items = [...repoItems, ...pullItems, ...actionItems, ...issueItems, ...commitItems]
+  const codeItems: Item[] = q.length >= 3 ? code.map((hit) => ({ kind: 'code', hit })) : []
+  const items = [...repoItems, ...pullItems, ...actionItems, ...issueItems, ...commitItems, ...codeItems]
   const current = Math.min(active, Math.max(items.length - 1, 0))
 
   useEffect(() => {
@@ -159,6 +172,8 @@ export function GlobalSearch({
     else if (item.kind === 'pull') location.hash = pullHash(item.pull).slice(1)
     else if (item.kind === 'action') item.command.run()
     else if (item.kind === 'issue') openIssue(item.key)
+    else if (item.kind === 'code')
+      openFile(item.hit.repoId, item.hit.path, item.hit.line).catch((e) => notify(errorText(e), 'error'))
     else onPick(item.hit)
     setQuery('')
     setHits([])
@@ -177,7 +192,10 @@ export function GlobalSearch({
           setQuery(e.target.value)
           setActive(0)
           setLoading(!!e.target.value.trim())
-          if (!e.target.value.trim()) setHits([])
+          if (!e.target.value.trim()) {
+            setHits([])
+            setCode([])
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
@@ -341,6 +359,31 @@ export function GlobalSearch({
                 <span className="shrink-0 rounded bg-sunken px-1.5 py-px text-[12px] text-ink2">{h.repoName}</span>
                 <Hint show={i === current}>
                   <GitBranch size={13} /> Branch
+                </Hint>
+              </Row>
+            )
+          })}
+
+          {codeItems.length > 0 && <Heading>In the code</Heading>}
+          {codeItems.map((item, k) => {
+            if (item.kind !== 'code') return null
+            const i = items.length - codeItems.length + k
+            const h = item.hit
+            return (
+              <Row
+                key={`${h.repoId}:${h.path}:${h.line}`}
+                active={i === current}
+                i={i}
+                onHover={() => setActive(i)}
+                onClick={() => choose(item)}
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-mono text-[12px] text-ink2">{`${h.path}:${h.line}`}</span>
+                  <span className="truncate font-mono text-[12px]">{h.text}</span>
+                </span>
+                <span className="shrink-0 rounded bg-sunken px-1.5 py-px text-[12px] text-ink2">{h.repoName}</span>
+                <Hint show={i === current}>
+                  Open <ChevronRight size={13} />
                 </Hint>
               </Row>
             )

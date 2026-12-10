@@ -25,3 +25,13 @@ export function ago(iso: string | null | undefined): string {
   }
   return ru ? 'только что' : 'just now'
 }
+
+/** How long since then, short: "40 min", "5 h", "3 days". */
+export function waited(iso: string): string {
+  const ru = lang() === 'ru'
+  const m = Math.max(0, (Date.now() - Date.parse(iso)) / 60_000)
+  if (m < 60) return `${Math.floor(m)} ${ru ? 'мин' : 'min'}`
+  if (m < 48 * 60) return `${Math.floor(m / 60)} ${ru ? 'ч' : 'h'}`
+  const d = Math.floor(m / 1440)
+  return ru ? `${d} дн.` : `${d} ${d === 1 ? 'day' : 'days'}`
+}

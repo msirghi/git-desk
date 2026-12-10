@@ -1,7 +1,8 @@
 // Per-file buttons in a review: the whole file, open in the editor, blame and history.
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, Eye, History, Pencil, UnfoldVertical } from 'lucide-react'
+import { ExternalLink, Eye, History, MessageCircleQuestion, Pencil, UnfoldVertical } from 'lucide-react'
+import { askAbout } from '../../lib/ask'
 import { EditFile } from './EditFile'
 import { isMarkdown } from '../../lib/raw'
 import type { FileChange, FileSource } from '../../../shared/types.ts'
@@ -56,6 +57,15 @@ export function FileTools({
           onClick={() => onWhole(!whole)}
         >
           <UnfoldVertical size={15} />
+        </button>
+      )}
+      {!file.binary && !file.directory && file.hunks.length > 0 && (
+        <button
+          className={btn}
+          title="Ask the agent: copies this change (or the lines you selected in it) with a question to finish"
+          onClick={(e) => void askAbout(file, e.currentTarget)}
+        >
+          <MessageCircleQuestion size={15} />
         </button>
       )}
       {editable && repoId && (

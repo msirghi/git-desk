@@ -196,7 +196,7 @@ export function RepoStatus({ repo, busy }: { repo: Repo; busy?: SyncOp }) {
         <CircleAlert size={12} /> Can't read
       </span>
     )
-  const clean = !repo.ahead && !repo.behind && !repo.changed
+  const clean = !repo.ahead && !repo.behind && !repo.changed && !repo.baseBehind
   if (clean)
     return (
       <span className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-ink3">
@@ -208,6 +208,14 @@ export function RepoStatus({ repo, busy }: { repo: Repo; busy?: SyncOp }) {
       {repo.behind > 0 && (
         <span className="text-warn" title={`${repo.behind} commits to pull`}>
           ↓{repo.behind}
+        </span>
+      )}
+      {!!repo.baseBehind && (
+        <span
+          className="text-ink3"
+          title={`origin/${repo.base} has ${repo.baseBehind} commits this branch doesn't have`}
+        >
+          {`${repo.base} +${repo.baseBehind}`}
         </span>
       )}
       {repo.ahead > 0 && (

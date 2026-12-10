@@ -127,8 +127,14 @@ export async function summarize(repo: RepoRef): Promise<RepoSummary> {
       baseBranch(repo.path),
       changesOf(repo),
     ])
+    const originBase = `refs/remotes/origin/${baseName}`
+    const baseBehind =
+      status.branch !== baseName && !status.detached
+        ? Number((await gitMaybe(repo.path, ['rev-list', '--count', `HEAD..${originBase}`]))?.trim() || 0)
+        : 0
     return {
       ...base,
+      baseBehind,
       branch: status.branch,
       detached: status.detached,
       base: baseName,

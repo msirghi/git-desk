@@ -12,6 +12,7 @@ import { GitError } from './git.ts'
 import {
   changesOf,
   commitDetail,
+  commitFiles,
   compare,
   discardFile,
   stashAction,
@@ -182,7 +183,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -206,6 +207,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     await sync(repo, op)
   } else if (action === 'branch') {
     await createBranch(repo, str(b.name, 'name').trim(), str(b.hash, 'hash'))
+  } else if (action === 'commit') {
+    const paths = Array.isArray(b.paths) ? b.paths.filter((p): p is string => typeof p === 'string') : []
+    const hash = await commitFiles(repo, str(b.message, 'message'), paths)
+    if (b.push === true) await sync(repo, 'push')
+    return send(res, 200, { hash, summary: await summarize(repo) })
   } else if (action === 'discard') {
     await discardFile(repo, str(b.path, 'path'))
   } else if (action === 'stash') {

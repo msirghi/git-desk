@@ -57,6 +57,8 @@ export interface FileChange {
   reviewed: boolean
   /** Was marked viewed, but the diff has changed since. */
   changedSinceReview?: boolean
+  /** With "hide whitespace" on: nothing left but spacing changes. */
+  whitespaceOnly?: boolean
 }
 
 export interface Commit {

@@ -414,3 +414,17 @@ export async function worktrees(repo: RepoRef): Promise<Worktree[]> {
       }
     })
 }
+
+/** Commits exactly these changed files (new, changed, deleted or renamed), nothing else that is staged. */
+export async function commitFiles(repo: RepoRef, message: string, paths: string[]): Promise<string> {
+  if (!message.trim()) throw new GitError('Write a commit message')
+  const changes = await changesOf(repo)
+  const byPath = new Map(changes.map((f) => [f.path, f]))
+  const picked = paths.map((p) => byPath.get(p))
+  if (!picked.length || picked.some((f) => !f)) throw new GitError('Some files have no changes any more: reload')
+  const specs = [...new Set(picked.flatMap((f) => [f!.path, f!.oldPath].filter((x): x is string => !!x)))]
+  await git(repo.path, ['add', '-A', '--', ...specs])
+  // A path list commits those paths only, so other staged work stays staged.
+  await git(repo.path, ['commit', '-m', message.trim(), '--', ...specs], 180_000)
+  return (await git(repo.path, ['rev-parse', '--short', 'HEAD'])).trim()
+}

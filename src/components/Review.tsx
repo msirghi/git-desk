@@ -1,11 +1,15 @@
 // One review screen for every list of changed files: uncommitted changes, a pull request,
 // a comparison, a stash. Tree with a filter on the left (drag its edge to resize, or hide
 // it), diffs on the right; "Viewed" marks and comments when the caller provides them.
-import { useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Keyboard,
+  Pilcrow,
   Columns2,
   FolderTree,
   PanelLeftClose,
@@ -16,7 +20,9 @@ import {
 import type { FileChange } from '../../shared/types.ts'
 import { cx } from '../lib/format'
 import { matchesFilter, treeOrder } from '../lib/paths'
-import { DiffView, FileIcon, LineStats, ReviewCheck, type Annotations } from '../ui'
+import { Button, DiffView, FileIcon, LineStats, ReviewCheck, type Annotations } from '../ui'
+import { hideWhitespace } from '../lib/whitespace'
+import { SHORTCUTS, fileId, useReviewNav } from './review/useReviewNav'
 import { FileFilter, FileTree } from './FileTree'
 
 const WIDTH_KEY = 'git-desk:tree-width'
@@ -62,13 +68,28 @@ export interface ReviewProps {
   aside?: ReactNode
   /** A back button at the start of the sticky bar, so it is always one click away. */
   back?: { label: string; onClick: () => void }
+  /** Buttons at the end of the sticky bar (Commit…, Review). */
+  barActions?: ReactNode
+  /** Keyboard shortcuts (off for reviews nested in a list, like a stash). Default on. */
+  keys?: boolean
 }
 
-export function Review({ files, onViewed, fileActions, annotations, aside, back }: ReviewProps) {
+export function Review({
+  files,
+  onViewed,
+  fileActions,
+  annotations,
+  aside,
+  back,
+  barActions,
+  keys = true,
+}: ReviewProps) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [split, setSplit] = useState(() => localStorage.getItem('git-desk:split') === '1')
   const [filter, setFilter] = useState('')
   const [treeOpen, setTreeOpen] = useState(false)
+  const [ws, setWs] = useState(() => localStorage.getItem('git-desk:ws') === '1')
+  const [help, setHelp] = useState(false)
   const tree = useTreeWidth()
 
   const done = files.filter((f) => f.reviewed).length
@@ -77,14 +98,24 @@ export function Review({ files, onViewed, fileActions, annotations, aside, back 
   const added = files.reduce((n, f) => n + f.additions, 0)
   const removed = files.reduce((n, f) => n + f.deletions, 0)
   const isOpen = (f: FileChange) => open[f.path] ?? !(onViewed && f.reviewed)
-  const shown = (filter ? files.filter((f) => matchesFilter(f.path, filter)) : files).toSorted((a, b) =>
-    treeOrder(a.path, b.path),
-  )
+  const shown = useMemo(() => {
+    const list = (filter ? files.filter((f) => matchesFilter(f.path, filter)) : files).toSorted((a, b) =>
+      treeOrder(a.path, b.path),
+    )
+    return ws ? list.map(hideWhitespace) : list
+  }, [files, filter, ws])
+  const allOpen = shown.length > 0 && shown.every(isOpen)
 
   const jumpTo = (path: string) => {
     setOpen((o) => ({ ...o, [path]: true }))
     setTreeOpen(false)
-    requestAnimationFrame(() => document.getElementById(`file:${path}`)?.scrollIntoView({ block: 'start' }))
+    // after React has opened (or collapsed) files, so the position is final
+    setTimeout(() => document.getElementById(fileId(path))?.scrollIntoView({ block: 'start' }), 0)
+  }
+  const toggleAll = () => setOpen(Object.fromEntries(shown.map((f) => [f.path, !allOpen])))
+  const setWhitespace = (v: boolean) => {
+    setWs(v)
+    localStorage.setItem('git-desk:ws', v ? '1' : '0')
   }
   const toggleViewed = (f: FileChange) => {
     const value = !f.reviewed
@@ -95,6 +126,19 @@ export function Review({ files, onViewed, fileActions, annotations, aside, back 
     setSplit(v)
     localStorage.setItem('git-desk:split', v ? '1' : '0')
   }
+
+  const nav = useReviewNav(
+    shown,
+    {
+      jump: jumpTo,
+      toggleViewed: onViewed ? (f) => toggleViewed(f) : undefined,
+      toggleSplit: () => setMode(!split),
+      toggleWhitespace: () => setWhitespace(!ws),
+      toggleAll,
+      toggleHelp: () => setHelp((h) => !h),
+    },
+    keys,
+  )
 
   const totals = <Totals files={files.length} added={added} removed={removed} />
 
@@ -143,30 +187,78 @@ export function Review({ files, onViewed, fileActions, annotations, aside, back 
           >
             {tree.hidden ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
           </button>
+          {nav.current ? (
+            <span
+              className="hidden max-w-[16rem] min-w-0 truncate text-[13px] font-medium xl:inline"
+              title={nav.current}
+            >
+              {nav.current.split('/').pop()}
+            </span>
+          ) : null}
           {onViewed ? (
             <>
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+              <div className="h-1 min-w-8 flex-1 overflow-hidden rounded-full bg-line">
                 <div
                   className="h-full rounded-full bg-add transition-all"
                   style={{ width: `${(done / Math.max(files.length, 1)) * 100}%` }}
                 />
               </div>
-              <span className={cx('text-[13px] whitespace-nowrap tabular-nums', all ? 'text-add' : 'text-ink2')}>
-                {all ? 'All files reviewed' : `${done} of ${files.length} reviewed`}
+              <span
+                className={cx(
+                  'hidden text-[13px] whitespace-nowrap tabular-nums md:inline',
+                  all ? 'text-add' : 'text-ink2',
+                )}
+              >
+                {all ? 'All reviewed' : `${done} of ${files.length} reviewed`}
               </span>
+              {!all && (
+                <Button kind="secondary" className="h-7 px-2.5 text-[12px]" onClick={nav.nextUnviewed}>
+                  Next <Kbd>n</Kbd>
+                </Button>
+              )}
             </>
           ) : (
             <div className="flex-1">{tree.hidden && totals}</div>
           )}
-          <div className="flex rounded-md border border-line2 p-0.5">
-            <ModeButton active={!split} onClick={() => setMode(false)} title="Unified">
-              <Rows2 size={14} />
-            </ModeButton>
-            <ModeButton active={split} onClick={() => setMode(true)} title="Side by side">
-              <Columns2 size={14} />
-            </ModeButton>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <IconToggle
+              active={false}
+              onClick={toggleAll}
+              title={allOpen ? 'Collapse all files (e)' : 'Expand all files (e)'}
+            >
+              {allOpen ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
+            </IconToggle>
+            <IconToggle active={ws} onClick={() => setWhitespace(!ws)} title="Hide whitespace changes (w)">
+              <Pilcrow size={15} />
+            </IconToggle>
+            <div className="ml-1 flex rounded-md border border-line2 p-0.5">
+              <ModeButton active={!split} onClick={() => setMode(false)} title="Unified (s)">
+                <Rows2 size={14} />
+              </ModeButton>
+              <ModeButton active={split} onClick={() => setMode(true)} title="Side by side (s)">
+                <Columns2 size={14} />
+              </ModeButton>
+            </div>
+            {keys && (
+              <div className="relative">
+                <IconToggle active={help} onClick={() => setHelp(!help)} title="Keyboard shortcuts (?)">
+                  <Keyboard size={15} />
+                </IconToggle>
+                {help && <Shortcuts onClose={() => setHelp(false)} />}
+              </div>
+            )}
           </div>
+          {barActions && <div className="flex shrink-0 items-center gap-2">{barActions}</div>}
         </div>
+
+        {ws && (
+          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink2">
+            <Pilcrow size={13} /> Whitespace changes are hidden ·{' '}
+            <button onClick={() => setWhitespace(false)} className="text-acc hover:underline">
+              show them
+            </button>
+          </p>
+        )}
 
         {changedAgain > 0 && (
           <p className="mt-3 flex items-center gap-1.5 text-[13px] text-warn">
@@ -212,7 +304,7 @@ export function Review({ files, onViewed, fileActions, annotations, aside, back 
             return (
               <section
                 key={f.path}
-                id={`file:${f.path}`}
+                id={fileId(f.path)}
                 className={cx(
                   'scroll-mt-14 rounded-xl border bg-surface',
                   onViewed && f.reviewed ? 'border-line' : 'border-line2',
@@ -270,6 +362,54 @@ function Totals({ files, added, removed }: { files: number; added: number; remov
         <span className="text-add">+{added}</span> <span className="text-del">−{removed}</span>
       </span>
     </div>
+  )
+}
+
+function IconToggle({
+  active,
+  onClick,
+  title,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={cx(
+        'flex h-7 w-7 items-center justify-center rounded-md',
+        active ? 'bg-acc-soft text-acc' : 'text-ink3 hover:bg-sunken hover:text-ink',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="rounded border border-line2 px-1 font-mono text-[10px] leading-4 text-ink3">{children}</kbd>
+}
+
+function Shortcuts({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <div className="fixed inset-0 z-30" onClick={onClose} />
+      <div className="absolute top-9 right-0 z-40 w-80 rounded-xl border border-line bg-surface p-3 shadow-xl">
+        <div className="mb-2 text-[13px] font-semibold">Keyboard shortcuts</div>
+        <ul className="space-y-1.5">
+          {SHORTCUTS.map(([key, what]) => (
+            <li key={key} className="flex items-center justify-between gap-3 text-[12px] text-ink2">
+              <span>{what}</span>
+              <Kbd>{key}</Kbd>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   )
 }
 

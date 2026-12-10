@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, GitPullRequest, Loader2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Check, GitCommitHorizontal, GitPullRequest, Loader2, Undo2 } from 'lucide-react'
 import type { FileChange, RepoSummary } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api } from '../lib/api'
 import { cx } from '../lib/format'
 import type { Desk } from '../useDesk'
-import { BranchName, Confirm, Empty, SyncButtons } from '../ui'
+import { BranchName, Button, Confirm, Empty, SyncButtons } from '../ui'
+import { CommitDialog } from '../components/CommitDialog'
 import { Commits } from './Commits'
 import { Compare } from './Compare'
 import { Stashes } from './Stashes'
@@ -97,6 +98,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
 
 function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
   const [files, setFiles] = useState<FileChange[] | null>(null)
+  const [committing, setCommitting] = useState(false)
   const { toast, version, bump } = desk
 
   useEffect(() => {
@@ -148,21 +150,41 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
   }
 
   return (
-    <Review
-      files={files}
-      onViewed={viewed}
-      back={{ label: 'All repositories', onClick: onBack }}
-      fileActions={(f) =>
-        !f.directory && (
-          <Confirm
-            question={f.status === 'added' ? 'Delete this new file?' : 'Discard changes?'}
-            confirm={f.status === 'added' ? 'Delete' : 'Discard'}
-            onConfirm={() => discard(f)}
-          >
-            <Undo2 size={13} /> <span className="hidden sm:inline">Discard</span>
-          </Confirm>
-        )
-      }
-    />
+    <>
+      {committing && (
+        <CommitDialog
+          repo={repo}
+          files={files}
+          onClose={() => setCommitting(false)}
+          onError={(m) => toast(m, 'error')}
+          onDone={(hash, pushed) => {
+            setCommitting(false)
+            toast(`Committed ${hash}${pushed ? ' and pushed' : ''}`)
+            bump()
+          }}
+        />
+      )}
+      <Review
+        files={files}
+        onViewed={viewed}
+        back={{ label: 'All repositories', onClick: onBack }}
+        barActions={
+          <Button kind="primary" className="h-7 px-2.5 text-[12px]" onClick={() => setCommitting(true)}>
+            <GitCommitHorizontal size={14} /> Commit…
+          </Button>
+        }
+        fileActions={(f) =>
+          !f.directory && (
+            <Confirm
+              question={f.status === 'added' ? 'Delete this new file?' : 'Discard changes?'}
+              confirm={f.status === 'added' ? 'Delete' : 'Discard'}
+              onConfirm={() => discard(f)}
+            >
+              <Undo2 size={13} /> <span className="hidden sm:inline">Discard</span>
+            </Confirm>
+          )
+        }
+      />
+    </>
   )
 }

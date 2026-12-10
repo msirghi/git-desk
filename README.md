@@ -62,6 +62,13 @@ in the last commit. **Commits** opens any commit to its full message and diff.
 say, all an agent changed since it started. **Stash & worktrees** lists stashes (look
 inside, apply, delete) and the repository's worktrees.
 
+**Reviewing fast.** The bar at the top stays in view: back, the file you are reading,
+progress, **Next** (marks the file viewed and goes to the next unviewed one), collapse
+all, hide whitespace changes, unified / side by side, and **Commit…** (commit the files
+you pick — all, or only the viewed ones — and optionally push). Keys: `n` next
+unviewed, `j` / `k` next / previous file, `v` viewed, `e` collapse all, `w` whitespace,
+`s` side by side, `/` filter, `?` the list.
+
 **Pull requests** (needs the [GitHub CLI](https://cli.github.com), signed in with
 `gh auth login`; works with GitHub Enterprise too): the ones waiting for your review,
 the ones you reviewed that are still open, and yours, with checks, approvals and

@@ -134,7 +134,7 @@ function StashFiles({ repoId, index, onError }: { repoId: string; index: number;
       .catch((e: Error) => (setFiles([]), onError(e.message)))
   }, [repoId, index, onError])
   if (!files) return <Loading />
-  return <Review files={files} />
+  return <Review files={files} keys={false} />
 }
 
 function Loading() {

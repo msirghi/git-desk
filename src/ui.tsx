@@ -285,7 +285,11 @@ export function DiffView({
   if (!file.hunks.length)
     return (
       <div className="px-4 py-3 text-[13px] text-ink2">
-        {file.truncated ? 'Too large to show here.' : 'No content changes (mode or rename only).'}
+        {file.whitespaceOnly
+          ? 'Only whitespace changes (hidden).'
+          : file.truncated
+            ? 'Too large to show here.'
+            : 'No content changes (mode or rename only).'}
       </div>
     )
   return (

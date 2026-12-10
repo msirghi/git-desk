@@ -50,6 +50,7 @@ export function FileFilter({ value, onChange }: { value: string; onChange: (v: s
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && onChange('')}
         placeholder="Filter files…"
+        data-review-filter
         className="h-8 w-full rounded-md border border-line2 bg-surface pr-8 pl-8 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
       />
       {value && (

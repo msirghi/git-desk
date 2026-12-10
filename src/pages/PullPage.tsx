@@ -271,6 +271,23 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
         <Review
           files={detail.files}
           back={{ label: 'Pull requests', onClick: onBack }}
+          barActions={
+            detail.state === 'open' && (
+              <Button
+                kind="primary"
+                className="h-7 px-2.5 text-[12px]"
+                onClick={() => {
+                  setSubmitOpen(true)
+                  window.scrollTo({ top: 0 })
+                }}
+              >
+                <Send size={13} /> Review
+                {drafts.comments.length > 0 && (
+                  <span className="rounded-full bg-white/25 px-1.5 text-[11px]">{drafts.comments.length}</span>
+                )}
+              </Button>
+            )
+          }
           onViewed={(f, value) => viewed(f.path, f.key, value)}
           annotations={{ below, onComment: detail.state === 'open' ? startComment : undefined }}
         />

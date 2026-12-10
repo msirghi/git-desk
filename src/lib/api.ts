@@ -64,6 +64,8 @@ export const api = {
   branch: (id: string, name: string, hash: string) => call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),
   reviewed: (id: string, path: string, key: string, value: boolean) =>
     call<{ ok: true }>(`${repo(id)}/reviewed`, { body: { path, key, value } }),
+  commitFiles: (id: string, message: string, paths: string[], push: boolean) =>
+    call<{ hash: string; summary: RepoSummary }>(`${repo(id)}/commit`, { body: { message, paths, push } }),
   discard: (id: string, path: string) => call<RepoSummary>(`${repo(id)}/discard`, { body: { path } }),
   compare: (id: string, from: string, to: string) =>
     call<FileChange[]>(`${repo(id)}/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),

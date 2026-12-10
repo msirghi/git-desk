@@ -5,6 +5,7 @@ import type { Desk } from '../useDesk'
 import { BranchName, Button, RepoStatus, SyncButtons } from '../ui'
 import { GlobalSearch } from './Search'
 import { commandsFor } from '../lib/commands'
+import { useListNav } from '../lib/useListNav'
 import { FolderPicker } from '../components/FolderPicker'
 import { UpdateBanner } from '../components/UpdateBanner'
 
@@ -22,6 +23,7 @@ export function Home({
   onPick: (hit: CommitHit) => void
 }) {
   const repos = desk.repos ?? []
+  const list = useListNav<HTMLUListElement>({ primary: true })
   const anyBusy = Object.values(desk.busy).some(Boolean)
   const toReview = repos.reduce((n, r) => n + r.toReview, 0)
   const waiting = desk.pulls?.reviewRequested.length ?? 0
@@ -92,16 +94,31 @@ export function Home({
         </div>
       )}
 
-      <ul className="mt-2 divide-y divide-line border-y border-line">
+      <ul ref={list} aria-label="Repositories" className="mt-2 divide-y divide-line border-y border-line">
         {repos.map((r) => (
-          <li
-            key={r.id}
-            onClick={() => onOpen(r.id)}
-            className="group -mx-3 flex cursor-pointer items-center gap-4 rounded-lg px-3 py-4 hover:bg-surface"
-          >
+          <li key={r.id} className="group relative -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 hover:bg-surface">
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="truncate font-medium">{r.name}</span>
+                {/* The whole row opens the repository; f / p / P fetch, pull, push it. */}
+                <a
+                  href={`#/repo/${r.id}`}
+                  data-nav
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onOpen(r.id)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.altKey) return
+                    const op = e.key === 'f' ? 'fetch' : e.key === 'p' ? 'pull' : e.key === 'P' ? 'push' : null
+                    if (!op) return
+                    e.preventDefault()
+                    void desk.sync(r.id, op)
+                  }}
+                  aria-keyshortcuts="f p Shift+P"
+                  className="truncate rounded-lg font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-acc"
+                >
+                  {r.name}
+                </a>
                 <RepoStatus repo={r} busy={desk.busy[r.id]} />
               </div>
               <div className="mt-1 flex min-w-0 items-center gap-3 text-ink3">
@@ -121,9 +138,9 @@ export function Home({
             {prsOf(r.id) > 0 && (
               <a
                 href={`#/pulls?repo=${encodeURIComponent(r.remote ?? '')}`}
-                onClick={(e) => e.stopPropagation()}
                 title="Open pull requests that involve you"
-                className="hidden shrink-0 items-center gap-1 rounded-full border border-line2 px-2 py-0.5 text-[12px] text-ink2 hover:text-acc sm:inline-flex"
+                aria-label={`${prsOf(r.id)} open pull requests that involve you`}
+                className="relative z-10 hidden shrink-0 items-center gap-1 rounded-full border border-line2 px-2 py-0.5 text-[12px] text-ink2 hover:text-acc sm:inline-flex"
               >
                 <GitPullRequest size={12} /> {prsOf(r.id)}
               </a>
@@ -133,10 +150,7 @@ export function Home({
                 Review {r.toReview}
               </span>
             )}
-            <span
-              className="hidden shrink-0 md:group-hover:block md:focus-within:block"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <span className="relative z-10 hidden shrink-0 md:group-focus-within:block md:group-hover:block">
               <SyncButtons repo={r} busy={desk.busy[r.id]} compact onSync={(op) => void desk.sync(r.id, op)} />
             </span>
             <ChevronRight size={16} className="shrink-0 text-ink3" />

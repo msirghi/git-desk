@@ -1,4 +1,5 @@
 // Settings: which folders are scanned (change them any time), and the app's version.
+import { usePageKeys } from '../lib/usePageKeys'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react'
 import { useInstall } from '../lib/install'
@@ -17,6 +18,7 @@ import { Button } from '../ui'
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
 export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
+  usePageKeys({ u: onBack })
   const [folders, setFolders] = useState<{ path: string; repos: number }[] | null>(null)
 
   useEffect(() => {
@@ -205,6 +207,7 @@ function Segmented({
       {options.map((n) => (
         <button
           key={n}
+          aria-pressed={n === value}
           onClick={() => onChange(n)}
           className={cx(
             'h-7 min-w-9 rounded px-2 text-[12px] tabular-nums',

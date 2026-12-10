@@ -10,8 +10,10 @@ import { splittable } from './useCommitForm'
 function Box({ state }: { state: 'on' | 'off' | 'some' }) {
   return (
     <span
+      aria-hidden
       className={cx(
-        'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
+        // the real checkbox is hidden just before it: its keyboard focus shows here
+        'flex h-4 w-4 shrink-0 items-center justify-center rounded border peer-focus-visible:ring-2 peer-focus-visible:ring-acc peer-focus-visible:ring-offset-1',
         state === 'off' ? 'border-line2' : 'border-acc bg-acc text-white',
       )}
     >
@@ -48,15 +50,34 @@ export function FileRow({
     <li>
       <div className="flex items-center gap-1 px-2 hover:bg-sunken">
         <button
+          tabIndex={-1}
           className={cx('rounded p-0.5 text-ink3 hover:text-ink', !parts && 'invisible')}
           onClick={() => setOpen(!open)}
-          title="Pick hunks"
+          title="Pick hunks (→ on the file)"
+          aria-label={`Pick hunks of ${file.path}`}
+          aria-expanded={open}
         >
           {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         </button>
         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1.5 text-[13px]">
+          <input
+            type="checkbox"
+            data-nav
+            className="peer sr-only"
+            checked={picked}
+            onChange={onToggle}
+            aria-label={`${file.path}${state === 'some' ? `, ${file.hunks.length - skipped.length} of ${file.hunks.length} hunks` : ''}`}
+            aria-expanded={parts ? open : undefined}
+            onKeyDown={(e) => {
+              // → shows the hunks, ← hides them
+              if (!parts) return
+              const want = e.key === 'ArrowRight' ? true : e.key === 'ArrowLeft' ? false : null
+              if (want === null || want === open) return
+              e.preventDefault()
+              setOpen(want)
+            }}
+          />
           <Box state={state} />
-          <input type="checkbox" className="sr-only" checked={picked} onChange={onToggle} />
           <FileIcon status={file.status} />
           <span className="min-w-0 flex-1 truncate font-mono text-[12px]" title={file.path}>
             {file.path}
@@ -76,8 +97,15 @@ export function FileRow({
             return (
               <li key={h.header}>
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[12px] hover:bg-sunken">
+                  <input
+                    type="checkbox"
+                    data-nav
+                    className="peer sr-only"
+                    checked={on}
+                    onChange={() => onToggleHunk(h.header)}
+                    aria-label={`Hunk ${/@@ (.*?) @@/.exec(h.header)?.[1] ?? ''}: ${preview(h)}`}
+                  />
                   <Box state={on ? 'on' : 'off'} />
-                  <input type="checkbox" className="sr-only" checked={on} onChange={() => onToggleHunk(h.header)} />
                   <span className="shrink-0 font-mono text-[11px] text-ink3">{/@@ (.*?) @@/.exec(h.header)?.[1]}</span>
                   <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{preview(h)}</span>
                 </label>

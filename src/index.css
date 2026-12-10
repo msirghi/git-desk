@@ -304,3 +304,24 @@ button {
   color: inherit;
   text-decoration: none;
 }
+
+/* Keyboard focus: always visible (mouse clicks don't show it) */
+:where(button, a, summary, select, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible {
+  outline: 2px solid var(--color-acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* A row of a list you move through with the arrows */
+[data-nav]:focus-visible {
+  outline-offset: -2px;
+  background: var(--color-acc-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

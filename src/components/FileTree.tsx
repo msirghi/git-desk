@@ -6,6 +6,7 @@ import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from 
 import type { FileChange } from '../../shared/types.ts'
 import { cx } from '../lib/format'
 import { FileIcon, LineStats } from '../ui'
+import { useListNav } from '../lib/useListNav'
 
 interface Node {
   name: string
@@ -50,6 +51,7 @@ export function FileFilter({ value, onChange }: { value: string; onChange: (v: s
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && onChange('')}
         placeholder="Filter files…"
+        aria-label="Filter files"
         data-review-filter
         className="h-8 w-full rounded-md border border-line2 bg-surface pr-8 pl-8 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
       />
@@ -69,6 +71,7 @@ export function FileFilter({ value, onChange }: { value: string; onChange: (v: s
 export function FileTree({ files, onSelect }: { files: FileChange[]; onSelect: (path: string) => void }) {
   const tree = useMemo(() => buildTree(files), [files])
   const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const nav = useListNav()
   if (!files.length) return <div className="px-2 py-2 text-[13px] text-ink3">No files match.</div>
 
   const render = (node: Node, depth: number): React.ReactNode => (
@@ -78,6 +81,15 @@ export function FileTree({ files, onSelect }: { files: FileChange[]; onSelect: (
         return (
           <div key={folder.path}>
             <button
+              data-nav
+              aria-expanded={!isClosed}
+              onKeyDown={(e) => {
+                // ← folds the folder, → unfolds it
+                if ((e.key === 'ArrowLeft' && !isClosed) || (e.key === 'ArrowRight' && isClosed)) {
+                  e.preventDefault()
+                  setClosed((c) => ({ ...c, [folder.path]: !isClosed }))
+                }
+              }}
               onClick={() => setClosed((c) => ({ ...c, [folder.path]: !isClosed }))}
               className="flex w-full items-center gap-1.5 rounded-md py-1 pr-2 text-left text-[13px] hover:bg-sunken"
               style={{ paddingLeft: depth * 14 + 4 }}
@@ -101,6 +113,8 @@ export function FileTree({ files, onSelect }: { files: FileChange[]; onSelect: (
       {node.files.map((f) => (
         <button
           key={f.path}
+          data-nav
+          aria-label={`${f.path}${f.reviewed ? ', viewed' : ''}`}
           onClick={() => onSelect(f.path)}
           title={f.path}
           className="flex w-full items-center gap-1.5 rounded-md py-1 pr-2 text-left text-[13px] hover:bg-sunken"
@@ -114,5 +128,9 @@ export function FileTree({ files, onSelect }: { files: FileChange[]; onSelect: (
     </>
   )
 
-  return <div className="py-1">{render(tree, 0)}</div>
+  return (
+    <nav ref={nav} aria-label="Changed files" className="py-1">
+      {render(tree, 0)}
+    </nav>
+  )
 }

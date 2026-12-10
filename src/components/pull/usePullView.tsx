@@ -34,6 +34,7 @@ export function usePullView(pr: PullKey, detail: PullDetail | null) {
 
   const picker = (
     <select
+      aria-label="Show changes"
       value={view}
       onChange={(e) => {
         setFiles(null)

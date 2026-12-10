@@ -1,5 +1,7 @@
 // Merge the pull request: pick how (squash, merge commit, rebase), optionally delete the
 // branch, confirm.
+import type { ReactNode } from 'react'
+import { useDialog } from '../../lib/useDialog'
 import { useState } from 'react'
 import { GitMerge, Loader2 } from 'lucide-react'
 import { api, type PullKey } from '../../lib/api'
@@ -41,7 +43,7 @@ export function MergeButton({ pr, blocked, onDone }: { pr: PullKey; blocked: str
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute top-10 right-0 z-40 w-80 rounded-xl border border-line bg-surface p-4 shadow-xl">
+          <MergeMenu label={`Merge #${pr.number}`} onClose={() => setOpen(false)}>
             <div className="text-[14px] font-semibold">Merge #{pr.number}</div>
             {blocked && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-1.5 text-[12px] text-warn">{blocked}</p>}
             <div className="mt-3 space-y-1.5 text-[13px]">
@@ -75,9 +77,25 @@ export function MergeButton({ pr, blocked, onDone }: { pr: PullKey; blocked: str
                 {busy && <Loader2 size={14} className="animate-spin" />} {LABEL[method]}
               </Button>
             </div>
-          </div>
+          </MergeMenu>
         </>
       )}
+    </div>
+  )
+}
+
+/** The merge options, next to the button: the focus goes in, Esc closes. */
+function MergeMenu({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useDialog(onClose)
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label={label}
+      tabIndex={-1}
+      className="absolute top-10 right-0 z-40 w-80 rounded-xl border border-line bg-surface p-4 shadow-xl outline-none"
+    >
+      {children}
     </div>
   )
 }

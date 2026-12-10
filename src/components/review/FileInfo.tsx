@@ -1,4 +1,5 @@
 // Blame and history of one file, in a panel over the review.
+import { Dialog } from '../Dialog'
 import { useEffect, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { DiffView } from '../../ui'
@@ -24,42 +25,40 @@ export function FileInfo({
 }) {
   const [tab, setTab] = useState<Tab>('blame')
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <div
-        className="flex h-full w-full max-w-5xl flex-col border-l border-line bg-surface shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
-        tabIndex={-1}
-      >
-        <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-          <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{path}</span>
-          <div className="flex rounded-md border border-line2 p-0.5 text-[12px]">
-            {(['blame', 'history'] as Tab[]).map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={cx(
-                  'rounded px-2.5 py-1 capitalize',
-                  tab === t ? 'bg-acc text-white' : 'text-ink2 hover:text-ink',
-                )}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          <button onClick={onClose} className="rounded-md p-1 text-ink3 hover:bg-sunken hover:text-ink" title="Close">
-            <X size={16} />
-          </button>
+    <Dialog
+      label={`Blame and history of ${path}`}
+      onClose={onClose}
+      place="side"
+      className="flex h-full w-full max-w-5xl flex-col border-l border-line bg-surface shadow-2xl"
+    >
+      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{path}</span>
+        <div className="flex rounded-md border border-line2 p-0.5 text-[12px]">
+          {(['blame', 'history'] as Tab[]).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={cx(
+                'rounded px-2.5 py-1 capitalize',
+                tab === t ? 'bg-acc text-white' : 'text-ink2 hover:text-ink',
+              )}
+            >
+              {t}
+            </button>
+          ))}
         </div>
-        <div className="thin-scroll min-h-0 flex-1 overflow-auto">
-          {tab === 'blame' ? (
-            <Blame repoId={repoId} path={path} rev={rev} />
-          ) : (
-            <HistoryList repoId={repoId} path={path} />
-          )}
-        </div>
+        <button onClick={onClose} className="rounded-md p-1 text-ink3 hover:bg-sunken hover:text-ink" title="Close">
+          <X size={16} />
+        </button>
       </div>
-    </div>
+      <div className="thin-scroll min-h-0 flex-1 overflow-auto">
+        {tab === 'blame' ? (
+          <Blame repoId={repoId} path={path} rev={rev} />
+        ) : (
+          <HistoryList repoId={repoId} path={path} />
+        )}
+      </div>
+    </Dialog>
   )
 }
 

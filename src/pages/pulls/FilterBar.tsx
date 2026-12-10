@@ -28,6 +28,7 @@ export function FilterBar({
         value={repoFixed ?? f.repo}
         disabled={!!repoFixed}
         onChange={(e) => set({ repo: e.target.value })}
+        aria-label="Repository"
         className={select}
       >
         <option value="">All repositories</option>
@@ -37,7 +38,7 @@ export function FilterBar({
           </option>
         ))}
       </select>
-      <select value={f.author} onChange={(e) => set({ author: e.target.value })} className={select}>
+      <select aria-label="Author" value={f.author} onChange={(e) => set({ author: e.target.value })} className={select}>
         <option value="">Anyone</option>
         {authors.map((a) => (
           <option key={a} value={a}>
@@ -45,7 +46,12 @@ export function FilterBar({
           </option>
         ))}
       </select>
-      <select value={f.checks} onChange={(e) => set({ checks: e.target.value as ChecksFilter })} className={select}>
+      <select
+        aria-label="Checks"
+        value={f.checks}
+        onChange={(e) => set({ checks: e.target.value as ChecksFilter })}
+        className={select}
+      >
         <option value="any">Any checks</option>
         <option value="failure">Checks failed</option>
         <option value="pending">Checks running</option>

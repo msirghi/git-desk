@@ -1,4 +1,5 @@
 // Small shared pieces of the Git Desk UI.
+import { Dialog } from './components/Dialog'
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FindContext, findRanges } from './lib/find'
 import { isImage, isMarkdown } from './lib/raw'
@@ -59,16 +60,22 @@ export function Confirm({
   confirm,
   onConfirm,
   children,
+  label,
 }: {
   question: string
   confirm: string
   onConfirm: () => void
   children: ReactNode
+  /** Name for screen readers when the button shows only an icon. */
+  label?: string
 }) {
   const [asking, setAsking] = useState(false)
   if (!asking)
     return (
       <button
+        data-confirm
+        aria-label={label}
+        title={label}
         onClick={() => setAsking(true)}
         className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink3 hover:bg-sunken hover:text-del"
       >
@@ -76,9 +83,20 @@ export function Confirm({
       </button>
     )
   return (
-    <span className="inline-flex items-center gap-1 text-[12px] whitespace-nowrap">
+    <span
+      role="group"
+      aria-label={question}
+      className="inline-flex items-center gap-1 text-[12px] whitespace-nowrap"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          setAsking(false)
+        }
+      }}
+    >
       <span className="text-ink2">{question}</span>
       <button
+        autoFocus
         onClick={() => {
           setAsking(false)
           onConfirm()
@@ -250,6 +268,8 @@ export function LineStats({ file }: { file: FileChange }) {
 export function ReviewCheck({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
   return (
     <button
+      aria-pressed={checked}
+      aria-keyshortcuts="v"
       onClick={(e) => {
         e.stopPropagation()
         onToggle()
@@ -711,61 +731,60 @@ export function BranchDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-40 grid place-items-center bg-black/30 p-4 backdrop-blur-[2px]"
-      onMouseDown={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+    <Dialog
+      label="New branch from commit"
+      onClose={onClose}
+      className="w-full max-w-md rounded-xl border border-line bg-surface shadow-2xl"
     >
-      <div
-        className="w-full max-w-md rounded-xl border border-line bg-surface shadow-2xl"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="border-b border-line px-5 py-4">
-          <h2 className="text-[15px] font-semibold">New branch from commit</h2>
-          <p className="mt-0.5 text-[13px] text-ink2">{repoName}</p>
-        </div>
-        <div className="space-y-4 px-5 py-4">
-          <div className="rounded-lg bg-sunken px-3 py-2.5">
-            <div className="font-mono text-[12px] text-acc">{short(commit.hash)}</div>
-            <div className="mt-0.5 truncate text-[13px]">{commit.message}</div>
-            <div className="mt-0.5 text-[12px] text-ink3">
-              {commit.author} · {ago(commit.date)}
-            </div>
-          </div>
-          <label className="block">
-            <span className="text-[13px] font-medium">Branch name</span>
-            <input
-              ref={input}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void submit()}
-              placeholder="hotfix/payment-timeout"
-              className="mt-1.5 h-9 w-full rounded-md border border-line2 bg-surface px-3 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
-            />
-          </label>
-          <p className="text-[12px] text-ink3">
-            Runs{' '}
-            <code className="font-mono text-ink2">
-              git switch -c {name || '<name>'} {short(commit.hash)}
-            </code>
-          </p>
-        </div>
-        <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
-          <Button kind="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button kind="primary" disabled={!valid || saving} onClick={() => void submit()}>
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <GitBranch size={14} />} Create and switch
-          </Button>
-        </div>
+      <div className="border-b border-line px-5 py-4">
+        <h2 className="text-[15px] font-semibold">New branch from commit</h2>
+        <p className="mt-0.5 text-[13px] text-ink2">{repoName}</p>
       </div>
-    </div>
+      <div className="space-y-4 px-5 py-4">
+        <div className="rounded-lg bg-sunken px-3 py-2.5">
+          <div className="font-mono text-[12px] text-acc">{short(commit.hash)}</div>
+          <div className="mt-0.5 truncate text-[13px]">{commit.message}</div>
+          <div className="mt-0.5 text-[12px] text-ink3">
+            {commit.author} · {ago(commit.date)}
+          </div>
+        </div>
+        <label className="block">
+          <span className="text-[13px] font-medium">Branch name</span>
+          <input
+            ref={input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void submit()}
+            placeholder="hotfix/payment-timeout"
+            className="mt-1.5 h-9 w-full rounded-md border border-line2 bg-surface px-3 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
+          />
+        </label>
+        <p className="text-[12px] text-ink3">
+          Runs{' '}
+          <code className="font-mono text-ink2">
+            git switch -c {name || '<name>'} {short(commit.hash)}
+          </code>
+        </p>
+      </div>
+      <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+        <Button kind="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button kind="primary" disabled={!valid || saving} onClick={() => void submit()}>
+          {saving ? <Loader2 size={14} className="animate-spin" /> : <GitBranch size={14} />} Create and switch
+        </Button>
+      </div>
+    </Dialog>
   )
 }
 
 export function Toasts({ toasts }: { toasts: Toast[] }) {
   return (
-    <div className="pointer-events-none fixed top-4 right-4 z-50 flex flex-col items-end gap-2">
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed top-4 right-4 z-50 flex flex-col items-end gap-2"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}

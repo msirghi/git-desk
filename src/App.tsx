@@ -69,7 +69,7 @@ export function App() {
 
   return (
     <div className="min-h-full">
-      <div
+      <main
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >
         {open ? (
@@ -94,7 +94,7 @@ export function App() {
             onPick={setTarget}
           />
         )}
-      </div>
+      </main>
       {target && (
         <BranchDialog
           repoName={target.repoName}

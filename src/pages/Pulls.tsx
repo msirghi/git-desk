@@ -1,5 +1,6 @@
 // Pull requests that involve you, across every repository: waiting for your review,
 // ones you reviewed that are still open, and your own.
+import { usePageKeys } from '../lib/usePageKeys'
 import {
   ArrowLeft,
   CircleCheck,
@@ -18,11 +19,14 @@ import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { FilterBar } from './pulls/FilterBar'
 import { usePullFilters } from './pulls/usePullFilters'
+import { useListNav } from '../lib/useListNav'
 
 export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: string; onBack: () => void }) {
+  usePageKeys({ u: onBack })
   const [refreshing, setRefreshing] = useState(false)
   const { pulls, pullsError } = desk
   const filters = usePullFilters(repoFilter)
+  const list = useListNav<HTMLDivElement>({ primary: true })
   const only = filters.apply
 
   const refresh = async () => {
@@ -72,7 +76,7 @@ export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: s
       )}
 
       {pulls && (
-        <>
+        <div ref={list}>
           <FilterBar
             all={[...pulls.reviewRequested, ...pulls.reviewed, ...pulls.mine]}
             f={filters.f}
@@ -94,7 +98,7 @@ export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: s
             empty="None."
           />
           <Section title="Yours" list={only(pulls.mine)} empty="You have no open pull requests." />
-        </>
+        </div>
       )}
     </>
   )
@@ -109,7 +113,7 @@ function Section({ title, hint, list, empty }: { title: string; hint?: string; l
         {hint && list.length > 0 && <span className="text-[12px] text-ink3">· {hint}</span>}
       </div>
       {list.length ? (
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <ul aria-label={title} className="mt-3 divide-y divide-line border-y border-line">
           {list.map((p) => (
             <PullRow key={`${p.host}/${p.repo}#${p.number}`} pull={p} />
           ))}
@@ -124,7 +128,7 @@ function Section({ title, hint, list, empty }: { title: string; hint?: string; l
 export function PullRow({ pull: p }: { pull: PullRequest }) {
   return (
     <li>
-      <a href={pullHash(p)} className="group flex items-start gap-3 py-3 hover:bg-sunken/50">
+      <a href={pullHash(p)} data-nav className="group flex items-start gap-3 py-3 hover:bg-sunken/50">
         <GitPullRequest size={16} className={cx('mt-0.5 shrink-0', p.draft ? 'text-ink3' : 'text-add')} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">

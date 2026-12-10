@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Archive, ChevronDown, ChevronRight, FolderGit2, Loader2 } from 'lucide-react'
 import { NewStash } from './stash/NewStash'
+import { useListNav } from '../lib/useListNav'
 import type { FileChange, RepoSummary, Stash, Worktree } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api } from '../lib/api'
@@ -16,6 +17,7 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [trees, setTrees] = useState<Worktree[] | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
+  const nav = useListNav<HTMLUListElement>({ primary: true })
   const { version, toast, bump } = desk
 
   useEffect(() => {
@@ -61,11 +63,13 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       ) : !list.length ? (
         <p className="mt-2 text-[13px] text-ink2">No stashes. Changes you stash with “git stash” show up here.</p>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul ref={nav} aria-label="Stashes" className="mt-3 space-y-2">
           {list.map((s) => (
             <li key={`${s.index}:${s.message}`} className="rounded-xl border border-line2 bg-surface">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                 <button
+                  data-nav
+                  aria-expanded={open === s.index}
                   onClick={() => setOpen(open === s.index ? null : s.index)}
                   className="flex min-w-[min(100%,14rem)] flex-1 items-center gap-2 text-left"
                 >
@@ -84,7 +88,12 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                   <Button className="h-7 px-2.5 text-[12px]" onClick={() => void act(s, 'pop')}>
                     Apply &amp; remove
                   </Button>
-                  <Confirm question="Delete this stash?" confirm="Delete" onConfirm={() => void act(s, 'drop')}>
+                  <Confirm
+                    question="Delete this stash?"
+                    confirm="Delete"
+                    label="Delete this stash"
+                    onConfirm={() => void act(s, 'drop')}
+                  >
                     Delete
                   </Confirm>
                 </div>

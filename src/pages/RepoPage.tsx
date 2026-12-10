@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePageKeys } from '../lib/usePageKeys'
 import {
   ArrowLeft,
   Check,
@@ -61,6 +62,11 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  // 1–6 open a tab, u goes back to all repositories
+  usePageKeys({
+    ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
+    u: onBack,
+  })
   const pulls = openPullsOf(desk, repo.id)
   const [newPull, setNewPull] = useState(false)
   const { toast } = desk
@@ -150,10 +156,38 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
 
       {repo.error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{repo.error}</div>}
 
-      <div className="quiet-scroll mt-6 flex gap-5 overflow-x-auto border-b border-line whitespace-nowrap">
-        {TABS.map((t) => (
+      <div
+        role="tablist"
+        aria-label="Repository"
+        onKeyDown={(e) => {
+          // ← → move between tabs, Home / End to the first / last
+          const i = TABS.indexOf(tab)
+          const to =
+            e.key === 'ArrowRight'
+              ? (i + 1) % TABS.length
+              : e.key === 'ArrowLeft'
+                ? (i - 1 + TABS.length) % TABS.length
+                : e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? TABS.length - 1
+                    : -1
+          if (to < 0) return
+          e.preventDefault()
+          setTab(TABS[to])
+          e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus()
+        }}
+        className="quiet-scroll mt-6 flex gap-5 overflow-x-auto border-b border-line whitespace-nowrap"
+      >
+        {TABS.map((t, i) => (
           <button
             key={t}
+            role="tab"
+            id={`tab-${t}`}
+            aria-selected={tab === t}
+            aria-controls="repo-panel"
+            aria-keyshortcuts={String(i + 1)}
+            tabIndex={tab === t ? 0 : -1}
             onClick={() => setTab(t)}
             // In a narrow window the row scrolls: keep the open tab in view.
             ref={(el) => {
@@ -174,7 +208,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         ))}
       </div>
 
-      <div className="mt-6">
+      <div id="repo-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-6">
         {tab === 'changes' && <Changes repo={repo} desk={desk} onBack={onBack} />}
         {tab === 'commits' && <Commits repo={repo} desk={desk} />}
         {tab === 'branches' && <Branches repo={repo} desk={desk} />}

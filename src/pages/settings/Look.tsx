@@ -12,12 +12,13 @@ export function Look() {
   return (
     <section className="mt-12 border-t border-line pt-6">
       <h2 className="text-[15px] font-semibold">Theme</h2>
-      <div className="mt-4 flex w-fit rounded-md border border-line2 p-0.5">
+      <div role="group" aria-label="Theme" className="mt-4 flex w-fit rounded-md border border-line2 p-0.5">
         {THEMES.map((id) => {
           const Icon = ICON[id]
           return (
             <button
               key={id}
+              aria-pressed={id === t}
               onClick={() => {
                 setTheme(id)
                 setT(id)

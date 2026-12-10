@@ -8,6 +8,7 @@ import { errorText, notify } from '../lib/notify'
 import { Empty } from '../ui'
 import { Output } from './scripts/Output'
 import { useJob } from './scripts/useJob'
+import { useListNav } from '../lib/useListNav'
 
 const FIRST = ['test', 'lint', 'typecheck', 'type-check', 'check', 'build', 'format', 'dev']
 
@@ -15,6 +16,7 @@ export function Scripts({ repo }: { repo: RepoSummary }) {
   const [info, setInfo] = useState<ProjectScripts | null>(null)
   const [job, setJob] = useState<Job | null>(null)
   const { out, status } = useJob(job)
+  const nav = useListNav<HTMLUListElement>({ primary: true })
 
   useEffect(() => {
     api.scripts(repo.id).then(setInfo, (e) => (notify(errorText(e), 'error'), setInfo({ runner: null, scripts: [] })))
@@ -41,12 +43,14 @@ export function Scripts({ repo }: { repo: RepoSummary }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <ul className="space-y-0.5">
+      <ul ref={nav} aria-label="Scripts" className="space-y-0.5">
         {sorted.map((s) => {
           const mine = job?.script === s.name
           return (
             <li key={s.name}>
               <button
+                data-nav
+                aria-label={`Run ${s.name}: ${s.command}`}
                 onClick={() => void run(s.name)}
                 title={s.command}
                 className={cx(

@@ -1,6 +1,7 @@
 // One pull request: its description, the same review screen as local changes (tree,
 // colours, Viewed marks that reset when the author changes a file), comments on lines,
 // and one "Post review" that sends the verdict and every comment to GitHub at once.
+import { usePageKeys } from '../lib/usePageKeys'
 import { usePullView } from '../components/pull/usePullView'
 import { Checks } from '../components/pull/Checks'
 import { MergeButton } from '../components/pull/MergeButton'
@@ -53,6 +54,7 @@ function threadsOf(comments: PullComment[]): PullComment[][] {
 }
 
 export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack: () => void }) {
+  usePageKeys({ u: onBack })
   const [detail, setDetail] = useState<PullDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [drafts, setDrafts] = useDrafts(`git-desk:review:${pr.host}/${pr.repo}#${pr.number}`)

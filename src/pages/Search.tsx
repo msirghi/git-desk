@@ -122,6 +122,10 @@ export function GlobalSearch({
   const items = [...repoItems, ...pullItems, ...actionItems, ...commitItems]
   const current = Math.min(active, Math.max(items.length - 1, 0))
 
+  useEffect(() => {
+    document.getElementById(`search-option-${current}`)?.scrollIntoView({ block: 'nearest' })
+  }, [current])
+
   const choose = (item: Item) => {
     if (item.kind === 'repo') onOpenRepo(item.repo.id)
     else if (item.kind === 'pull') location.hash = pullHash(item.pull).slice(1)
@@ -147,7 +151,9 @@ export function GlobalSearch({
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault()
-            setActive(Math.min(current + 1, items.length - 1))
+            // Empty search: ↓ goes on to the list below.
+            if (!q) document.querySelector<HTMLElement>('[data-nav]')?.focus()
+            else setActive(Math.min(current + 1, items.length - 1))
           }
           if (e.key === 'ArrowUp') {
             e.preventDefault()
@@ -160,6 +166,12 @@ export function GlobalSearch({
           }
         }}
         placeholder="Search repositories, pull requests and commits, or paste a hash"
+        aria-label="Search repositories, pull requests, commits and actions"
+        role="combobox"
+        aria-expanded={!!q}
+        aria-controls="search-results"
+        aria-activedescendant={q && items.length ? `search-option-${current}` : undefined}
+        aria-autocomplete="list"
         className="h-[52px] w-full rounded-xl border border-line2 bg-surface pr-20 pl-12 text-[15px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
       />
       <span className="absolute top-[26px] right-4 flex -translate-y-1/2 items-center gap-0.5 rounded-md border border-line2 px-1.5 py-0.5 text-[11px] text-ink3">
@@ -167,11 +179,22 @@ export function GlobalSearch({
       </span>
 
       {q && (
-        <div className="absolute inset-x-0 top-[58px] z-20 max-h-[65vh] overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-xl">
+        <div
+          id="search-results"
+          role="listbox"
+          aria-label="Search results"
+          className="absolute inset-x-0 top-[58px] z-20 max-h-[65vh] overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-xl"
+        >
           {repoItems.length > 0 && <Heading>Repositories</Heading>}
           {repoItems.map((item, i) =>
             item.kind === 'repo' ? (
-              <Row key={item.repo.id} active={i === current} onHover={() => setActive(i)} onClick={() => choose(item)}>
+              <Row
+                key={item.repo.id}
+                active={i === current}
+                i={i}
+                onHover={() => setActive(i)}
+                onClick={() => choose(item)}
+              >
                 <FolderGit2 size={15} className="shrink-0 text-ink3" />
                 <span className="shrink-0 font-medium">{item.repo.name}</span>
                 <RepoStatus repo={item.repo} />
@@ -193,6 +216,7 @@ export function GlobalSearch({
               <Row
                 key={`${p.repo}#${p.number}`}
                 active={i === current}
+                i={i}
                 onHover={() => setActive(i)}
                 onClick={() => choose(item)}
               >
@@ -216,6 +240,7 @@ export function GlobalSearch({
               <Row
                 key={item.command.id}
                 active={i === current}
+                i={i}
                 onHover={() => setActive(i)}
                 onClick={() => choose(item)}
               >
@@ -244,6 +269,7 @@ export function GlobalSearch({
               <Row
                 key={h.repoId + h.commit.hash}
                 active={i === current}
+                i={i}
                 onHover={() => setActive(i)}
                 onClick={() => choose(item)}
               >
@@ -269,17 +295,23 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 function Row({
   active,
+  i,
   onHover,
   onClick,
   children,
 }: {
   active: boolean
+  i: number
   onHover: () => void
   onClick: () => void
   children: React.ReactNode
 }) {
   return (
     <button
+      id={`search-option-${i}`}
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
       onMouseEnter={onHover}
       onClick={onClick}
       className={cx('flex w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left', active && 'bg-acc-soft')}

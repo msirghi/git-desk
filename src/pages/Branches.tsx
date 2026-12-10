@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, GitBranch, Loader2, Trash2 } from 'lucide-react'
 import type { Branch, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
+import { useListNav } from '../lib/useListNav'
 import { cx } from '../lib/format'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
@@ -13,6 +14,7 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [list, setList] = useState<Branch[] | null>(null)
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const nav = useListNav({ primary: true })
   const { toast, bump, version } = desk
 
   const load = useCallback(() => {
@@ -50,9 +52,11 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const merged = list.filter((b) => b.merged && !b.current && !b.remote)
 
   return (
-    <div className="max-w-4xl">
+    <div ref={nav} className="max-w-4xl">
       <div className="flex flex-wrap items-center gap-3">
         <input
+          data-list-filter
+          aria-label="Filter branches"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Filter branches"
@@ -82,7 +86,16 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
 
       <Section title="Local">
         {local.map((b) => (
-          <Row key={b.name} b={b} busy={busy === b.name}>
+          <Row
+            key={b.name}
+            b={b}
+            busy={busy === b.name}
+            onEnter={
+              b.current
+                ? undefined
+                : () => void run(b.name, () => api.switchBranch(repo.id, b.name, false), `Switched to ${b.name}`)
+            }
+          >
             {!b.current && (
               <Button
                 kind="secondary"
@@ -99,6 +112,7 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
               <Confirm
                 question={b.merged ? `Delete ${b.name}?` : `${b.name} is not merged. Delete and lose its commits?`}
                 confirm="Delete"
+                label={`Delete ${b.name}`}
                 onConfirm={() =>
                   void run(b.name, () => api.deleteBranch(repo.id, b.name, !b.merged), `Deleted ${b.name}`)
                 }
@@ -113,7 +127,18 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       {remote.length > 0 && (
         <Section title="Only on the remote">
           {remote.map((b) => (
-            <Row key={b.name} b={b} busy={busy === b.name}>
+            <Row
+              key={b.name}
+              b={b}
+              busy={busy === b.name}
+              onEnter={() =>
+                void run(
+                  b.name,
+                  () => api.switchBranch(repo.id, b.name, true),
+                  `Switched to ${b.name.replace(/^[^/]+\//, '')}`,
+                )
+              }
+            >
               <Button
                 kind="secondary"
                 className="h-7 px-2.5 text-[12px]"
@@ -140,14 +165,44 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section className="mt-6">
       <h3 className="mb-2 text-[12px] font-medium text-ink3">{title}</h3>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">{children}</ul>
+      <ul aria-label={title} className="divide-y divide-line rounded-xl border border-line bg-surface">
+        {children}
+      </ul>
     </section>
   )
 }
 
-function Row({ b, busy, children }: { b: Branch; busy: boolean; children: React.ReactNode }) {
+function Row({
+  b,
+  busy,
+  onEnter,
+  children,
+}: {
+  b: Branch
+  busy: boolean
+  /** Enter on the row: switch to it / check it out. */
+  onEnter?: () => void
+  children: React.ReactNode
+}) {
   return (
-    <li className={cx('flex items-center gap-3 px-4 py-2.5', b.current && 'bg-acc-soft/40')}>
+    <li
+      data-nav
+      tabIndex={-1}
+      aria-label={`${b.name}${b.current ? ', current branch' : ''}${b.merged ? ', merged' : ''}`}
+      aria-keyshortcuts="Enter Delete"
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' && onEnter && !busy) {
+          e.preventDefault()
+          onEnter()
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault()
+          e.currentTarget.querySelector<HTMLButtonElement>('[data-confirm]')?.click()
+        }
+      }}
+      className={cx('flex items-center gap-3 px-4 py-2.5', b.current && 'bg-acc-soft/40')}
+    >
       {b.current ? (
         <Check size={15} className="shrink-0 text-acc" />
       ) : (

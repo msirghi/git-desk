@@ -1,4 +1,5 @@
 // The pull request's checks, with the log of a failed GitHub Actions job one click away.
+import { Dialog } from '../Dialog'
 import { useEffect, useState } from 'react'
 import { CircleCheck, CircleDot, CircleX, ExternalLink, Loader2, ScrollText, X } from 'lucide-react'
 import type { CheckRun } from '../../../shared/types.ts'
@@ -72,38 +73,38 @@ function LogView({ pr, check, onClose }: { pr: PullKey; check: CheckRun; onClose
     }
   }, [pr, check.id])
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <div
-        className="flex h-full w-full max-w-5xl flex-col border-l border-line bg-surface shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-          <CircleX size={15} className="text-del" />
-          <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{check.name}</span>
-          <span className="text-[12px] text-ink3">failed steps, last 600 lines</span>
-          <button onClick={onClose} className="rounded-md p-1 text-ink3 hover:bg-sunken hover:text-ink" title="Close">
-            <X size={16} />
-          </button>
-        </div>
-        {text === null ? (
-          <p className="flex items-center gap-2 p-4 text-[13px] text-ink2">
-            {error ?? (
-              <>
-                <Loader2 size={14} className="animate-spin" /> Reading the log…
-              </>
-            )}
-          </p>
-        ) : (
-          <pre
-            ref={(el) => {
-              if (el) el.scrollTop = el.scrollHeight
-            }}
-            className="thin-scroll min-h-0 flex-1 overflow-auto bg-sunken p-4 font-mono text-[12px] leading-5 whitespace-pre"
-          >
-            {text || 'The log is empty.'}
-          </pre>
-        )}
+    <Dialog
+      label={`Log of ${check.name}`}
+      onClose={onClose}
+      place="side"
+      className="flex h-full w-full max-w-5xl flex-col border-l border-line bg-surface shadow-2xl"
+    >
+      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <CircleX size={15} className="text-del" />
+        <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{check.name}</span>
+        <span className="text-[12px] text-ink3">failed steps, last 600 lines</span>
+        <button onClick={onClose} className="rounded-md p-1 text-ink3 hover:bg-sunken hover:text-ink" title="Close">
+          <X size={16} />
+        </button>
       </div>
-    </div>
+      {text === null ? (
+        <p className="flex items-center gap-2 p-4 text-[13px] text-ink2">
+          {error ?? (
+            <>
+              <Loader2 size={14} className="animate-spin" /> Reading the log…
+            </>
+          )}
+        </p>
+      ) : (
+        <pre
+          ref={(el) => {
+            if (el) el.scrollTop = el.scrollHeight
+          }}
+          className="thin-scroll min-h-0 flex-1 overflow-auto bg-sunken p-4 font-mono text-[12px] leading-5 whitespace-pre"
+        >
+          {text || 'The log is empty.'}
+        </pre>
+      )}
+    </Dialog>
   )
 }

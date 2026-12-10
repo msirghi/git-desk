@@ -1,6 +1,7 @@
 // One review screen for every list of changed files: uncommitted changes, a pull request,
 // a comparison, a stash. Tree with a filter on the left (drag its edge to resize, or hide
 // it), diffs on the right; "Viewed" marks and comments when the caller provides them.
+import { useDialog } from '../lib/useDialog'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -449,6 +450,7 @@ function IconToggle({
     <button
       onClick={onClick}
       title={title}
+      aria-pressed={active}
       className={cx(
         'flex h-7 w-7 items-center justify-center rounded-md',
         active ? 'bg-acc-soft text-acc' : 'text-ink3 hover:bg-sunken hover:text-ink',
@@ -464,10 +466,17 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 function Shortcuts({ onClose }: { onClose: () => void }) {
+  const ref = useDialog(onClose)
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} />
-      <div className="absolute top-9 right-0 z-40 w-80 rounded-xl border border-line bg-surface p-3 shadow-xl">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-label="Keyboard shortcuts"
+        tabIndex={-1}
+        className="absolute top-9 right-0 z-40 w-80 rounded-xl border border-line bg-surface p-3 shadow-xl outline-none"
+      >
         <div className="mb-2 text-[13px] font-semibold">Keyboard shortcuts</div>
         <ul className="space-y-1.5">
           {SHORTCUTS.map(([key, what]) => (
@@ -497,6 +506,7 @@ function ModeButton({
     <button
       onClick={onClick}
       title={title}
+      aria-pressed={active}
       className={cx('rounded px-1.5 py-1', active ? 'bg-sunken text-ink' : 'text-ink3 hover:text-ink2')}
     >
       {children}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GraphCell } from './commits/GraphCell'
 import { graphRows } from '../lib/graph'
+import { useListNav } from '../lib/useListNav'
 import { GitCommitHorizontal, Loader2, Search } from 'lucide-react'
 import { CommitDetails } from './CommitDetails'
 import { RebaseDialog } from '../components/rebase/RebaseDialog'
@@ -16,6 +17,7 @@ import { cx, short } from '../lib/format'
 export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
+  const nav = useListNav<HTMLDivElement>({ primary: true })
   const [list, setList] = useState<Commit[] | null>(null)
   const { toast, version } = desk
   const [picked, setPicked] = useState<string | null>(null)
@@ -43,7 +45,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   }, [repo.id, query, all, version, toast])
 
   return (
-    <div>
+    <div ref={nav}>
       <div className="relative flex items-center gap-3">
         <div className="relative flex-1">
           <Search size={17} className="absolute top-1/2 left-4 -translate-y-1/2 text-ink3" />
@@ -54,6 +56,8 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
               setPicked(null)
             }}
             placeholder="Paste a hash or search messages on all branches"
+            aria-label="Search commits by hash or message"
+            data-list-filter
             className="h-11 w-full rounded-xl border border-line2 bg-surface pr-4 pl-11 text-[14px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
           />
         </div>
@@ -83,7 +87,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
         />
       )}
       {list && (
-        <ol className="mt-6">
+        <ol aria-label="Commits" className="mt-6">
           {list.map((c, i) => (
             <li key={c.hash} className="flex gap-2">
               <GraphCell row={rows[i]} width={width} head={c.refs.includes('HEAD')} />
@@ -96,6 +100,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                 )}
               >
                 <button
+                  data-nav
                   onClick={() => setPicked(picked === c.hash ? null : c.hash)}
                   className="w-full px-4 py-3 text-left"
                   aria-expanded={picked === c.hash}

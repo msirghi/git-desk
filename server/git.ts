@@ -1,0 +1,205 @@
+// Thin wrapper over the git CLI: no shell, no prompts, and parsers for its output.
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import type { Commit, DiffLine, FileChange, FileStatus, Hunk } from '../shared/types.ts'
+
+export class GitError extends Error {}
+
+const ENV = {
+  ...process.env,
+  // Never wait for a password prompt in a server: fail instead.
+  GIT_TERMINAL_PROMPT: '0',
+  GIT_OPTIONAL_LOCKS: '0',
+  LC_ALL: 'C',
+}
+
+const FRIENDLY: [RegExp, string][] = [
+  [/Not possible to fast-forward|have diverged/i, 'Can’t pull: this branch and the remote both have new commits. Merge or rebase in the terminal.'],
+  [/\[rejected\].*\(fetch first\)|non-fast-forward/i, 'Push rejected: the remote has commits you don’t have yet. Pull first.'],
+  [/would be overwritten by (checkout|merge)/i, 'Your uncommitted changes would be overwritten. Commit or stash them first.'],
+  [/already exists/i, 'A branch with this name already exists.'],
+  [/could not read Username|Authentication failed|Permission denied \(publickey\)/i, 'Git could not sign in to the remote. Check that it works in the terminal.'],
+  [/Could not resolve host|Connection timed out|unable to access/i, 'Can’t reach the remote. Check the network or VPN.'],
+]
+
+/** Turn git's stderr into one short sentence: known cases get a plain explanation. */
+function explain(stderr: string): string {
+  for (const [re, text] of FRIENDLY) if (re.test(stderr)) return text
+  return stderr
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('hint:'))
+    .slice(-2)
+    .join(' ')
+    .replace(/^(fatal|error): /, '')
+}
+
+export function git(cwd: string, args: string[], timeoutMs = 20_000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'git',
+      args,
+      { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
+        } else resolve(stdout)
+      },
+    )
+  })
+}
+
+/** Like git(), but resolves to null instead of throwing. */
+export async function gitMaybe(cwd: string, args: string[]): Promise<string | null> {
+  try {
+    return await git(cwd, args)
+  } catch {
+    return null
+  }
+}
+
+export interface Status {
+  branch: string
+  detached: boolean
+  upstream: string | null
+  ahead: number
+  behind: number
+  changed: number
+}
+
+/** `git status --porcelain=v2 --branch -z` */
+export function parseStatus(out: string): Status {
+  const s: Status = { branch: '', detached: false, upstream: null, ahead: 0, behind: 0, changed: 0 }
+  let oid = ''
+  const entries = out.split('\0')
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i]
+    if (e.startsWith('# branch.oid ')) oid = e.slice(13)
+    else if (e.startsWith('# branch.head ')) s.branch = e.slice(14)
+    else if (e.startsWith('# branch.upstream ')) s.upstream = e.slice(18)
+    else if (e.startsWith('# branch.ab ')) {
+      const m = /\+(\d+) -(\d+)/.exec(e)
+      s.ahead = Number(m?.[1] ?? 0)
+      s.behind = Number(m?.[2] ?? 0)
+    } else if (e.startsWith('1 ') || e.startsWith('u ') || e.startsWith('? ')) s.changed++
+    else if (e.startsWith('2 ')) {
+      s.changed++
+      i++ // rename entries carry the old path as the next field
+    }
+  }
+  if (s.branch === '(detached)') {
+    s.detached = true
+    s.branch = oid.slice(0, 7)
+  }
+  return s
+}
+
+const MAX_LINES_PER_FILE = 2000
+
+/** `git diff HEAD` (unified, no colour) → one FileChange per file. */
+export function parseDiff(out: string): FileChange[] {
+  const files: FileChange[] = []
+  const chunks = out.split(/^diff --git /m).slice(1)
+  for (const chunk of chunks) {
+    const lines = chunk.split('\n')
+    const head = lines[0]
+    let path = /^a\/(.*) b\/(.*)$/.exec(head)?.[2] ?? head
+    let oldPath: string | undefined
+    let status: FileStatus = 'modified'
+    let binary = false
+    let i = 1
+    for (; i < lines.length && !lines[i].startsWith('@@'); i++) {
+      const l = lines[i]
+      if (l.startsWith('new file')) status = 'added'
+      else if (l.startsWith('deleted file')) status = 'deleted'
+      else if (l.startsWith('rename from ')) oldPath = l.slice(12)
+      else if (l.startsWith('rename to ')) {
+        path = l.slice(10)
+        status = 'renamed'
+      } else if (l.startsWith('Binary files')) binary = true
+      else if (l.startsWith('+++ b/')) path = l.slice(6)
+    }
+    const { hunks, additions, deletions, truncated } = parseHunks(lines.slice(i))
+    files.push({
+      path,
+      oldPath,
+      status,
+      additions,
+      deletions,
+      hunks,
+      binary,
+      truncated,
+      key: fingerprint(chunk),
+      reviewed: false,
+    })
+  }
+  return files
+}
+
+function parseHunks(lines: string[]) {
+  const hunks: Hunk[] = []
+  let additions = 0
+  let deletions = 0
+  let count = 0
+  let truncated = false
+  let cur: Hunk | null = null
+  let oldNo = 0
+  let newNo = 0
+  for (const raw of lines) {
+    if (raw.startsWith('@@')) {
+      const m = /@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(raw)
+      oldNo = Number(m?.[1] ?? 0)
+      newNo = Number(m?.[2] ?? 0)
+      cur = { header: raw, lines: [] }
+      hunks.push(cur)
+      continue
+    }
+    if (!cur || raw.startsWith('\\')) continue
+    const sign = raw[0]
+    if (sign !== '+' && sign !== '-' && sign !== ' ') continue
+    if (sign === '+') additions++
+    if (sign === '-') deletions++
+    if (count >= MAX_LINES_PER_FILE) {
+      truncated = true
+      continue
+    }
+    count++
+    const text = raw.slice(1)
+    let line: DiffLine
+    if (sign === '+') line = { type: 'add', newNo: newNo++, text }
+    else if (sign === '-') line = { type: 'del', oldNo: oldNo++, text }
+    else line = { type: 'ctx', oldNo: oldNo++, newNo: newNo++, text }
+    cur.lines.push(line)
+  }
+  return { hunks, additions, deletions, truncated }
+}
+
+export function fingerprint(text: string): string {
+  return createHash('sha1').update(text).digest('hex').slice(0, 16)
+}
+
+const FIELD = '\x1f'
+const RECORD = '\x1e'
+export const LOG_FORMAT = `--format=%H${FIELD}%s${FIELD}%an${FIELD}%cI${FIELD}%D${RECORD}`
+
+/** Output of `git log` with LOG_FORMAT. */
+export function parseLog(out: string): Commit[] {
+  return out
+    .split(RECORD)
+    .map((r) => r.trim())
+    .filter(Boolean)
+    .map((r) => {
+      const [hash, message, author, date, refs] = r.split(FIELD)
+      return {
+        hash,
+        message,
+        author,
+        date,
+        refs: (refs ?? '')
+          .split(', ')
+          .map((x) => x.replace(/^HEAD -> /, 'HEAD, ').replace(/^tag: /, ''))
+          .flatMap((x) => x.split(', '))
+          .filter((x) => x && x !== 'origin/HEAD'),
+      }
+    })
+}

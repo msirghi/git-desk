@@ -1,0 +1,107 @@
+# Git Desk
+
+A light, local Git client for many repositories. See every repo at a glance, fetch / pull / push
+one or all of them, find any commit by hash and branch from it, and review what an agent changed —
+file by file, with "Viewed" marks that stay until the diff changes.
+
+It runs only on your machine: a small Node server on `127.0.0.1` that calls your own `git`
+(so your SSH keys, credential helper and company config just work) and serves the UI to your browser.
+Nothing is deployed and nothing leaves the laptop.
+
+## Install
+
+Needs Node.js 22+, git and curl. One command, no clone, no `pnpm install`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | sh
+```
+
+It puts the app in `~/.git-desk/app` and a `git-desk` command in `~/.local/bin`
+(it tells you if that folder is not on your `PATH` yet).
+
+No access to GitHub from that machine? Copy `git-desk.tgz` from a release over and run
+`sh install.sh ./git-desk.tgz`.
+
+## Update
+
+```bash
+git-desk update
+```
+
+Or press **Update** in the app: it checks GitHub once a day and shows a line on the home page when
+a newer version is out. Updating replaces only `~/.git-desk/app` and restarts the server; your
+folders, "Viewed" marks and sign-in stay. `git-desk update --from ./git-desk.tgz` installs an
+archive from disk.
+
+## Use
+
+```bash
+git-desk --root ~/work   # first time: the folder that holds your repos (saved)
+git-desk                 # every other time
+```
+
+It prints a link and opens it. The link carries a private token and signs this browser in
+(a cookie kept for a year). After that `http://localhost:4321` is enough — bookmark it.
+Running `git-desk` again while it is already running just opens the page.
+
+Folders can also be added or removed in the app (bottom of the home page). Repos are found in each
+folder and up to two levels below it.
+
+| Flag             | Meaning                                  |
+| ---------------- | ---------------------------------------- |
+| `--root <dir>`   | Also scan this folder (saved)            |
+| `--port <port>`  | Another port (default 4321)              |
+| `--no-open`      | Do not open the browser                  |
+
+Other commands: `git-desk version`, `git-desk stop`, `git-desk update`.
+
+To keep it running in the background, start it with `--no-open` from a login item or
+`launchd` job.
+
+## What each button does
+
+| Action                | Git                                                        |
+| --------------------- | ---------------------------------------------------------- |
+| Fetch                 | `git fetch --all --prune`                                  |
+| Pull                  | `git pull --ff-only` — never creates a merge commit        |
+| Push                  | `git push`, or `git push -u origin HEAD` for a new branch  |
+| Branch from a commit  | `git switch -c <name> <hash>` (fetches first if the commit is not local) |
+| Changes               | `git diff HEAD` plus untracked files                       |
+
+Anything git refuses (diverged branches, conflicts with uncommitted work, no network) shows as a
+short message; sort those out in the terminal.
+
+## Safety
+
+- Listens on `127.0.0.1` only and accepts only `localhost` / `127.0.0.1` as the Host
+  (blocks DNS-rebinding pages).
+- Every API call needs the token cookie (`HttpOnly`, `SameSite=Strict`); writes also need an
+  `X-Git-Desk` header and a JSON body, which no other site can send without a CORS preflight.
+- Git runs without a shell and never waits for a password prompt.
+- Data lives in `~/.git-desk` (`config.json`, `reviewed.json`, `token`, all `0600`).
+  Delete `token` to sign every browser out.
+
+## Develop and release
+
+```bash
+pnpm install
+pnpm dev                # API on :4321 (restarts on change) + Vite UI on :5180
+pnpm release            # patch; or: pnpm release minor | major
+```
+
+`pnpm release` (from a clean `main`) bumps the version, builds `release/git-desk.tgz` — the server
+bundled into one `git-desk.mjs` plus the built UI, no dependencies — commits, tags `vX.Y.Z`, pushes
+and publishes a GitHub release with the archive. Installed copies see it within a day.
+`pnpm bundle` builds the archive without releasing.
+
+Use the link the API prints, with port 5180. `GIT_DESK_HOME=/some/dir` keeps a separate config
+for testing.
+
+- `server/` — HTTP server (`http.ts`), git calls and parsers (`git.ts`), repo operations
+  (`repos.ts`), local storage (`store.ts`)
+- `shared/types.ts` — what the API returns
+- `src/` — React UI (`pages/`, `ui.tsx`, `useDesk.ts`)
+- `scripts/` — `bundle.mjs` (release archive), `release.mjs` (publish); `install.sh` at the root
+
+The clickable design prototype the UI was chosen from (variants A–D) lives on the
+`prototype/ui-variants` branch.

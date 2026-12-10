@@ -1,0 +1,169 @@
+// App state: the repo list, what is running, toasts. Detail views load their own data
+// and reload whenever `version` changes (after any action, and when the window regains focus).
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RepoSummary, SyncOp } from '../shared/types.ts'
+import { ApiError, api } from './lib/api'
+
+export interface Toast {
+  id: number
+  text: string
+  tone: 'ok' | 'error'
+}
+
+const VERB: Record<SyncOp, string> = { fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }
+const POLL_MS = 60_000
+
+export interface Desk {
+  repos: RepoSummary[] | null
+  roots: string[]
+  locked: boolean
+  busy: Record<string, SyncOp | undefined>
+  toasts: Toast[]
+  version: number
+  bump: () => void
+  sync: (id: string, op: SyncOp) => Promise<void>
+  syncAll: (op: SyncOp) => Promise<void>
+  createBranch: (id: string, name: string, hash: string) => Promise<boolean>
+  addRoot: (path: string) => Promise<void>
+  removeRoot: (path: string) => Promise<void>
+  toast: (text: string, tone?: Toast['tone']) => void
+}
+
+export function useDesk(): Desk {
+  const [repos, setRepos] = useState<RepoSummary[] | null>(null)
+  const [roots, setRoots] = useState<string[]>([])
+  const [locked, setLocked] = useState(false)
+  const [busy, setBusy] = useState<Record<string, SyncOp | undefined>>({})
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const [version, setVersion] = useState(0)
+  const nextToast = useRef(1)
+
+  const toast = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
+    const id = nextToast.current++
+    setToasts((t) => [...t, { id, text, tone }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'error' ? 7000 : 3000)
+  }, [])
+
+  const fail = useCallback(
+    (e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) setLocked(true)
+      else toast(e instanceof Error ? e.message : String(e), 'error')
+    },
+    [toast],
+  )
+
+  const load = useCallback(async () => {
+    try {
+      const [list, config] = await Promise.all([api.repos(), api.config()])
+      setRepos(list)
+      setRoots(config.roots)
+      setLocked(false)
+    } catch (e) {
+      fail(e)
+    }
+  }, [fail])
+
+  const bump = useCallback(() => {
+    setVersion((v) => v + 1)
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    void load()
+    const timer = setInterval(load, POLL_MS)
+    const onFocus = () => bump()
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [load, bump])
+
+  const put = (summary: RepoSummary) =>
+    setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
+
+  const sync = useCallback(
+    async (id: string, op: SyncOp) => {
+      setBusy((b) => ({ ...b, [id]: op }))
+      try {
+        const summary = await api.sync(id, op)
+        put(summary)
+        toast(`${VERB[op]} ${summary.name}`)
+        setVersion((v) => v + 1)
+      } catch (e) {
+        fail(e)
+      } finally {
+        setBusy((b) => ({ ...b, [id]: undefined }))
+      }
+    },
+    [toast, fail],
+  )
+
+  const syncAll = useCallback(
+    async (op: SyncOp) => {
+      const list = repos ?? []
+      setBusy(Object.fromEntries(list.map((r) => [r.id, op])))
+      const failed: string[] = []
+      // A few at a time: enough to be quick, not so many that the remote rate-limits.
+      const queue = [...list]
+      const worker = async () => {
+        for (let r = queue.shift(); r; r = queue.shift()) {
+          const repo = r
+          try {
+            put(await api.sync(repo.id, op))
+          } catch (e) {
+            failed.push(`${repo.name}: ${e instanceof Error ? e.message : String(e)}`)
+          } finally {
+            setBusy((b) => ({ ...b, [repo.id]: undefined }))
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: 4 }, worker))
+      if (failed.length) failed.forEach((f) => toast(f, 'error'))
+      else toast(`${VERB[op]} all ${list.length} repositories`)
+      setVersion((v) => v + 1)
+    },
+    [repos, toast],
+  )
+
+  const createBranch = useCallback(
+    async (id: string, name: string, hash: string) => {
+      try {
+        put(await api.branch(id, name, hash))
+        toast(`Switched to new branch ${name} at ${hash.slice(0, 7)}`)
+        setVersion((v) => v + 1)
+        return true
+      } catch (e) {
+        fail(e)
+        return false
+      }
+    },
+    [toast, fail],
+  )
+
+  const addRoot = useCallback(
+    async (path: string) => {
+      try {
+        await api.addRoot(path)
+        await load()
+      } catch (e) {
+        fail(e)
+      }
+    },
+    [load, fail],
+  )
+
+  const removeRoot = useCallback(
+    async (path: string) => {
+      try {
+        await api.removeRoot(path)
+        await load()
+      } catch (e) {
+        fail(e)
+      }
+    },
+    [load, fail],
+  )
+
+  return { repos, roots, locked, busy, toasts, version, bump, sync, syncAll, createBranch, addRoot, removeRoot, toast }
+}

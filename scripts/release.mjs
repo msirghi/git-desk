@@ -1,0 +1,46 @@
+// pnpm release [patch|minor|major]
+// Bumps the version, builds the archive, commits, tags vX.Y.Z, pushes, and publishes a
+// GitHub release with git-desk.tgz. Notes list the commits since the previous release.
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', ...opts }).trim()
+const bump = process.argv[2] ?? 'patch'
+if (!['patch', 'minor', 'major'].includes(bump)) throw new Error('Usage: pnpm release [patch|minor|major]')
+
+if (sh('git', ['branch', '--show-current']) !== 'main') throw new Error('Release from main')
+if (sh('git', ['status', '--porcelain'])) throw new Error('Commit or stash your changes first')
+sh('git', ['fetch', '--tags', '--quiet'])
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+const [ma, mi, pa] = pkg.version.split('.').map(Number)
+const version = bump === 'major' ? `${ma + 1}.0.0` : bump === 'minor' ? `${ma}.${mi + 1}.0` : `${ma}.${mi}.${pa + 1}`
+const tag = `v${version}`
+
+let previous = ''
+try {
+  previous = sh('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'])
+} catch {
+  /* first release */
+}
+const log = sh('git', ['log', '--format=%s', previous ? `${previous}..HEAD` : 'HEAD'])
+  .split('\n')
+  .filter((s) => s && !s.startsWith('chore: release'))
+const notes = [
+  log.length ? log.map((s) => `- ${s}`).join('\n') : '- Maintenance',
+  '',
+  'Update: `git-desk update`, or the Update button in the app.',
+  'First install: `curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | sh`',
+].join('\n')
+
+pkg.version = version
+writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+execFileSync('node', ['scripts/bundle.mjs'], { stdio: 'inherit' })
+
+sh('git', ['commit', '-am', `chore: release ${tag}`])
+sh('git', ['tag', tag])
+execFileSync('git', ['push', '--follow-tags'], { stdio: 'inherit' })
+execFileSync('gh', ['release', 'create', tag, 'release/git-desk.tgz', '--title', tag, '--notes', notes], {
+  stdio: 'inherit',
+})
+console.log(`\nReleased ${tag}`)

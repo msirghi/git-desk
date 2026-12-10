@@ -28,6 +28,8 @@ import { PACKAGED, VERSION, install, latestVersion, newer } from './update.ts'
 // Cookies on localhost are shared by every port: name it per port so two copies
 // (say, a test one and the real one) never sign each other out.
 const cookieName = (port: number) => `git_desk_${port}`
+/** Name used up to 0.3.x; still accepted (with the same token) so an update keeps you signed in. */
+const LEGACY_COOKIE = 'git_desk'
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -188,7 +190,8 @@ export function startServer(opts: { port: number; token: string; staticDir: stri
         return res.end()
       }
 
-      const authed = same(cookie(req, cookieName(opts.port)), opts.token)
+      const authed =
+        same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, LEGACY_COOKIE), opts.token)
       if (url.pathname.startsWith('/api/')) {
         if (!authed) throw new HttpError(401, 'Not signed in: open the link from the terminal')
         return await api(req, res, url, opts.onRestart)

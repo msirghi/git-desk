@@ -3,9 +3,19 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { Commit, CommitDetail, CommitHit, FileChange, RepoSummary, SyncOp } from '../shared/types.ts'
+import type {
+  Commit,
+  CommitDetail,
+  CommitHit,
+  FileChange,
+  RepoSummary,
+  Stash,
+  SyncOp,
+  Worktree,
+} from '../shared/types.ts'
 import { GitError, LOG_FORMAT, fingerprint, git, gitMaybe, parseDiff, parseLog, parseStatus } from './git.ts'
-import { isReviewed, pruneReviewed, readConfig, setReviewed } from './store.ts'
+import { isReviewed, pruneReviewed, readConfig, setReviewed, wasReviewed } from './store.ts'
+import { execFileSync } from 'node:child_process'
 
 export interface RepoRef {
   id: string
@@ -19,7 +29,7 @@ const SKIP = new Set(['node_modules', 'vendor', 'dist', 'build', 'target', 'Libr
 function scan(root: string, found: Map<string, RepoRef>) {
   const visit = (dir: string, depth: number) => {
     if (existsSync(join(dir, '.git'))) {
-      const id = createHash('sha1').update(dir).digest('hex').slice(0, 10)
+      const id = repoId(dir)
       found.set(dir, { id, name: basename(dir), path: dir })
       return
     }
@@ -53,6 +63,36 @@ export function countRepos(root: string): number {
   const found = new Map<string, RepoRef>()
   scan(root, found)
   return found.size
+}
+
+export const repoId = (path: string) => createHash('sha1').update(path).digest('hex').slice(0, 10)
+
+/** origin's address as host + "owner/name" (lower case), e.g. git@github.com:acme/api.git. */
+export function parseRemote(url: string): { host: string; slug: string } | null {
+  const m =
+    /^[\w.-]+@([^:/]+):(?:\d+\/)?([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url) ??
+    /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url)
+  return m ? { host: m[1].toLowerCase(), slug: m[2].toLowerCase() } : null
+}
+
+const remotes = new Map<string, { at: number; value: { host: string; slug: string } | null }>()
+
+export function remoteOf(repo: RepoRef): { host: string; slug: string } | null {
+  const hit = remotes.get(repo.path)
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.value
+  let value: { host: string; slug: string } | null = null
+  try {
+    const url = execFileSync('git', ['config', '--get', 'remote.origin.url'], {
+      cwd: repo.path,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    value = parseRemote(url.trim())
+  } catch {
+    /* no origin */
+  }
+  remotes.set(repo.path, { at: Date.now(), value })
+  return value
 }
 
 export function findRepo(id: string): RepoRef {
@@ -96,6 +136,9 @@ export async function summarize(repo: RepoRef): Promise<RepoSummary> {
       behind: status.behind,
       changed: status.changed,
       toReview: changes.filter((f) => !f.reviewed).length,
+      added: changes.reduce((n, f) => n + f.additions, 0),
+      removed: changes.reduce((n, f) => n + f.deletions, 0),
+      remote: remoteOf(repo)?.slug ?? null,
     }
   } catch (e) {
     return {
@@ -108,6 +151,9 @@ export async function summarize(repo: RepoRef): Promise<RepoSummary> {
       behind: 0,
       changed: 0,
       toReview: 0,
+      added: 0,
+      removed: 0,
+      remote: null,
       error: e instanceof Error ? e.message : String(e),
     }
   }
@@ -177,7 +223,10 @@ export async function changesOf(repo: RepoRef): Promise<FileChange[]> {
       reviewed: false,
     }))
   files.push(...(await Promise.all(extra.map(safe))))
-  for (const f of files) f.reviewed = isReviewed(repo.path, f.path, f.key)
+  for (const f of files) {
+    f.reviewed = isReviewed(repo.path, f.path, f.key)
+    f.changedSinceReview = !f.reviewed && wasReviewed(repo.path, f.path)
+  }
   pruneReviewed(repo.path, files)
   return files.sort((a, b) => a.path.localeCompare(b.path))
 }
@@ -276,4 +325,92 @@ export async function createBranch(repo: RepoRef, name: string, hash: string): P
   }
   if (!full) throw new GitError(`Commit ${hash.slice(0, 7)} not found, even after fetching`)
   await git(repo.path, ['switch', '-c', name, full.trim()])
+}
+
+// ---- discard, compare, stash, worktrees ---------------------------------------------
+
+const inHead = (repo: RepoRef, p: string) =>
+  gitMaybe(repo.path, ['cat-file', '-e', `HEAD:${p}`]).then((r) => r !== null)
+
+/** Puts one changed file back as it is in HEAD; a new file is deleted. */
+export async function discardFile(repo: RepoRef, path: string): Promise<void> {
+  const file = (await changesOf(repo)).find((f) => f.path === path)
+  if (!file) throw new GitError('That file has no changes')
+  if (file.directory) throw new GitError('This is a whole folder (or a nested repository): delete it yourself')
+  for (const p of [file.path, file.oldPath].filter((x): x is string => !!x)) {
+    if (await inHead(repo, p)) {
+      await git(repo.path, ['restore', '--source=HEAD', '--staged', '--worktree', '--', p])
+    } else {
+      await git(repo.path, ['rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', p])
+      await git(repo.path, ['clean', '-f', '-q', '--', p])
+    }
+  }
+}
+
+async function verifyRef(repo: RepoRef, ref: string): Promise<string> {
+  const r = ref.trim()
+  if (!r || r.startsWith('-') || /\s/.test(r)) throw new GitError(`“${ref}” is not a branch, tag or commit`)
+  const full = await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `${r}^{commit}`])
+  if (!full) throw new GitError(`“${r}” is not a branch, tag or commit here`)
+  return full.trim()
+}
+
+/** Differences between two points; without `to`, up to the files as they are now. */
+export async function compare(repo: RepoRef, from: string, to: string): Promise<FileChange[]> {
+  const a = await verifyRef(repo, from)
+  const range = to.trim() ? [a, await verifyRef(repo, to)] : [a]
+  const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', ...range, '--'])
+  return parseDiff(out)
+}
+
+export async function stashes(repo: RepoRef): Promise<Stash[]> {
+  const out = await git(repo.path, ['stash', 'list', '--format=%gd%x1f%s%x1f%cI'])
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((line, index) => {
+      const [, message, date] = line.split('\x1f')
+      return { index, message, date }
+    })
+}
+
+const stashRef = (index: number) => {
+  if (!Number.isInteger(index) || index < 0) throw new GitError('Bad stash')
+  return `stash@{${index}}`
+}
+
+export async function stashDiff(repo: RepoRef, index: number): Promise<FileChange[]> {
+  const ref = stashRef(index)
+  const args = ['stash', 'show', '-p', '--no-color', '--no-ext-diff', '-M']
+  const out =
+    (await gitMaybe(repo.path, [...args, '--include-untracked', ref])) ?? (await git(repo.path, [...args, ref]))
+  return parseDiff(out)
+}
+
+export async function stashAction(repo: RepoRef, index: number, action: 'apply' | 'pop' | 'drop'): Promise<void> {
+  await git(repo.path, ['stash', action, stashRef(index)])
+}
+
+export async function worktrees(repo: RepoRef): Promise<Worktree[]> {
+  const out = await git(repo.path, ['worktree', 'list', '--porcelain'])
+  const known = new Set(listRepos().map((r) => r.id))
+  return out
+    .split('\n\n')
+    .filter(Boolean)
+    .map((block) => {
+      const field = (k: string) =>
+        block
+          .split('\n')
+          .find((l) => l.startsWith(`${k} `))
+          ?.slice(k.length + 1)
+      const path = field('worktree') ?? ''
+      const id = repoId(path)
+      return {
+        path,
+        branch: field('branch')?.replace(/^refs\/heads\//, '') ?? null,
+        head: (field('HEAD') ?? '').slice(0, 7),
+        current: path === repo.path,
+        repoId: known.has(id) ? id : undefined,
+      }
+    })
 }

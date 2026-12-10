@@ -1,7 +1,7 @@
 // App state: the repo list, what is running, toasts. Detail views load their own data
 // and reload whenever `version` changes (after any action, and when the window regains focus).
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { RepoSummary, SyncOp } from '../shared/types.ts'
+import type { PullLists, RepoSummary, SyncOp } from '../shared/types.ts'
 import { ApiError, api } from './lib/api'
 
 export interface Toast {
@@ -27,6 +27,10 @@ export interface Desk {
   addRoot: (path: string) => Promise<void>
   removeRoot: (path: string) => Promise<void>
   toast: (text: string, tone?: Toast['tone']) => void
+  /** Pull requests that involve you (null until loaded); pullsError when gh is missing or fails. */
+  pulls: PullLists | null
+  pullsError: string | null
+  loadPulls: (refresh?: boolean) => Promise<void>
 }
 
 export function useDesk(): Desk {
@@ -37,6 +41,8 @@ export function useDesk(): Desk {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [version, setVersion] = useState(0)
   const nextToast = useRef(1)
+  const [pulls, setPulls] = useState<PullLists | null>(null)
+  const [pullsError, setPullsError] = useState<string | null>(null)
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
     const id = nextToast.current++
@@ -63,6 +69,15 @@ export function useDesk(): Desk {
     }
   }, [fail])
 
+  const loadPulls = useCallback(async (refresh = false) => {
+    try {
+      setPulls(await api.pulls(refresh))
+      setPullsError(null)
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) setPullsError(e instanceof Error ? e.message : String(e))
+    }
+  }, [])
+
   const bump = useCallback(() => {
     setVersion((v) => v + 1)
     void load()
@@ -70,14 +85,21 @@ export function useDesk(): Desk {
 
   useEffect(() => {
     void load()
-    const timer = setInterval(load, POLL_MS)
-    const onFocus = () => bump()
+    void loadPulls()
+    const timer = setInterval(() => {
+      void load()
+      void loadPulls()
+    }, POLL_MS)
+    const onFocus = () => {
+      bump()
+      void loadPulls()
+    }
     window.addEventListener('focus', onFocus)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', onFocus)
     }
-  }, [load, bump])
+  }, [load, bump, loadPulls])
 
   const put = (summary: RepoSummary) => setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
 
@@ -168,5 +190,22 @@ export function useDesk(): Desk {
     [load, fail],
   )
 
-  return { repos, roots, locked, busy, toasts, version, bump, sync, syncAll, createBranch, addRoot, removeRoot, toast }
+  return {
+    repos,
+    roots,
+    locked,
+    busy,
+    toasts,
+    version,
+    bump,
+    sync,
+    syncAll,
+    createBranch,
+    addRoot,
+    removeRoot,
+    toast,
+    pulls,
+    pullsError,
+    loadPulls,
+  }
 }

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronRight, Loader2, RefreshCw, Settings } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, GitPullRequest, Loader2, RefreshCw, Settings } from 'lucide-react'
 import type { CommitHit } from '../../shared/types.ts'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
@@ -11,16 +11,25 @@ export function Home({
   desk,
   onOpen,
   onSettings,
+  onPulls,
   onPick,
 }: {
   desk: Desk
   onOpen: (id: string) => void
   onSettings: () => void
+  onPulls: () => void
   onPick: (hit: CommitHit) => void
 }) {
   const repos = desk.repos ?? []
   const anyBusy = Object.values(desk.busy).some(Boolean)
   const toReview = repos.reduce((n, r) => n + r.toReview, 0)
+  const waiting = desk.pulls?.reviewRequested.length ?? 0
+  const prsOf = (id: string) =>
+    new Set(
+      [...(desk.pulls?.reviewRequested ?? []), ...(desk.pulls?.reviewed ?? []), ...(desk.pulls?.mine ?? [])]
+        .filter((p) => p.localRepoId === id)
+        .map((p) => p.number),
+    ).size
 
   if (desk.repos && !desk.roots.length) return <FirstRun desk={desk} />
 
@@ -29,9 +38,19 @@ export function Home({
       <UpdateBanner onError={(m) => desk.toast(m, 'error')} />
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Your repositories</h1>
-        <Button kind="ghost" className="px-2" title="Settings" onClick={onSettings}>
-          <Settings size={17} />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button kind="ghost" onClick={onPulls} title="Pull requests that involve you">
+            <GitPullRequest size={16} /> Pull requests
+            {waiting > 0 && (
+              <span className="rounded-full bg-acc px-1.5 text-[11px] font-semibold text-white tabular-nums">
+                {waiting}
+              </span>
+            )}
+          </Button>
+          <Button kind="ghost" className="px-2" title="Settings" onClick={onSettings}>
+            <Settings size={17} />
+          </Button>
+        </div>
       </div>
       <p className="mt-1 text-ink2">
         {desk.repos ? `${repos.length} repositories` : 'Reading repositories…'}
@@ -43,7 +62,7 @@ export function Home({
         )}
       </p>
 
-      <GlobalSearch repos={repos} onOpenRepo={onOpen} onPick={onPick} />
+      <GlobalSearch repos={repos} pulls={desk.pulls} onOpenRepo={onOpen} onPick={onPick} />
 
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
         <Button kind="ghost" disabled={anyBusy || !repos.length} onClick={() => void desk.syncAll('fetch')}>
@@ -77,6 +96,11 @@ export function Home({
               </div>
               <div className="mt-1 flex min-w-0 items-center gap-3 text-ink3">
                 <BranchName name={r.branch} className="min-w-[5rem]" />
+                {r.changed > 0 && (r.added > 0 || r.removed > 0) && (
+                  <span className="shrink-0 font-mono text-[12px] tabular-nums" title="Uncommitted lines">
+                    <span className="text-add">+{r.added}</span> <span className="text-del">−{r.removed}</span>
+                  </span>
+                )}
                 {r.lastFetched && (
                   <span className="hidden min-w-0 truncate text-[12px] whitespace-nowrap sm:inline" title="Last fetch">
                     fetched {ago(r.lastFetched)}
@@ -84,6 +108,16 @@ export function Home({
                 )}
               </div>
             </div>
+            {prsOf(r.id) > 0 && (
+              <a
+                href={`#/pulls?repo=${encodeURIComponent(r.remote ?? '')}`}
+                onClick={(e) => e.stopPropagation()}
+                title="Open pull requests that involve you"
+                className="hidden shrink-0 items-center gap-1 rounded-full border border-line2 px-2 py-0.5 text-[12px] text-ink2 hover:text-acc sm:inline-flex"
+              >
+                <GitPullRequest size={12} /> {prsOf(r.id)}
+              </a>
+            )}
             {r.toReview > 0 && (
               <span className="shrink-0 rounded-full bg-acc-soft px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-acc">
                 Review {r.toReview}

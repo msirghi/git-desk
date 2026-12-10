@@ -54,8 +54,24 @@ below it.
 path, and commits in every repository by hash or message. Enter opens a repository, or starts a
 new branch from a commit.
 
-**Changes** shows a file tree with a filter next to the diffs, like a GitHub pull request; mark
-files as Viewed as you go. **Commits** opens any commit to its full message and diff.
+**Changes** shows a file tree with a filter next to the diffs, like a GitHub pull request
+(drag the tree's edge to resize it, or hide it); mark files as Viewed as you go — a file
+that changes again after you viewed it is flagged. **Discard** puts one file back as it is
+in the last commit. **Commits** opens any commit to its full message and diff.
+**Compare** shows everything between two commits or branches, or from a commit to now —
+say, all an agent changed since it started. **Stash & worktrees** lists stashes (look
+inside, apply, delete) and the repository's worktrees.
+
+**Pull requests** (needs the [GitHub CLI](https://cli.github.com), signed in with
+`gh auth login`; works with GitHub Enterprise too): the ones waiting for your review,
+the ones you reviewed that are still open, and yours, with checks, approvals and
+conflicts. Open one to review it on the same screen as local changes, comment on lines,
+then **Review** posts the summary, the verdict (comment, approve, request changes) and
+every line comment to GitHub at once. **Check out** switches your local copy to the pull
+request's branch. Git Desk never stores a GitHub token: it asks `gh`.
+
+**Install as an app**: in Chrome or Edge, the install icon in the address bar, or the
+button in Settings. It opens in its own window; `git-desk` still has to be running.
 
 | Flag             | Meaning                                  |
 | ---------------- | ---------------------------------------- |

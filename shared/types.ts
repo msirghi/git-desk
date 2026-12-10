@@ -20,6 +20,11 @@ export interface RepoSummary {
   toReview: number
   /** ISO time of the last fetch, from .git/FETCH_HEAD. */
   lastFetched: string | null
+  /** Lines added / removed across all uncommitted changes. */
+  added: number
+  removed: number
+  /** origin as "owner/name" (lower case), when it has one. */
+  remote: string | null
   error?: string
 }
 
@@ -50,6 +55,8 @@ export interface FileChange {
   /** Fingerprint of this exact diff: "viewed" resets when the diff changes. */
   key: string
   reviewed: boolean
+  /** Was marked viewed, but the diff has changed since. */
+  changedSinceReview?: boolean
 }
 
 export interface Commit {
@@ -74,6 +81,94 @@ export interface CommitHit {
   repoId: string
   repoName: string
   commit: Commit
+}
+
+export interface Stash {
+  index: number
+  message: string
+  date: string
+}
+
+export interface Worktree {
+  path: string
+  branch: string | null
+  head: string
+  current: boolean
+  /** Set when the worktree is one of the repositories Git Desk shows. */
+  repoId?: string
+}
+
+export interface PullRequest {
+  host: string
+  /** "owner/name" as GitHub spells it. */
+  repo: string
+  number: number
+  title: string
+  url: string
+  author: string
+  draft: boolean
+  createdAt: string
+  updatedAt: string
+  additions: number
+  deletions: number
+  changedFiles: number
+  headRef: string
+  baseRef: string
+  headSha: string
+  checks: 'success' | 'failure' | 'pending' | null
+  review: 'approved' | 'changes' | 'required' | null
+  conflict: boolean
+  comments: number
+  localRepoId?: string
+}
+
+export interface PullLists {
+  login: string
+  /** Waiting for your review. */
+  reviewRequested: PullRequest[]
+  /** You reviewed them; still open. */
+  reviewed: PullRequest[]
+  mine: PullRequest[]
+  fetchedAt: string
+}
+
+export interface PullComment {
+  id: number
+  path: string
+  line: number
+  side: 'LEFT' | 'RIGHT'
+  body: string
+  author: string
+  createdAt: string
+  replyTo?: number
+}
+
+export interface PullDetail {
+  title: string
+  body: string
+  url: string
+  author: string
+  headSha: string
+  headRef: string
+  baseRef: string
+  state: 'open' | 'closed' | 'merged'
+  files: FileChange[]
+  comments: PullComment[]
+  localRepoId?: string
+}
+
+export interface DraftComment {
+  path: string
+  line: number
+  side: 'LEFT' | 'RIGHT'
+  body: string
+}
+
+export interface ReviewDraft {
+  event: 'APPROVE' | 'REQUEST_CHANGES' | 'COMMENT'
+  body: string
+  commitId: string
+  comments: DraftComment[]
 }
 
 export interface ApiError {

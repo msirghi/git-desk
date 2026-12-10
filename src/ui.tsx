@@ -1,5 +1,5 @@
 // Small shared pieces of the Git Desk UI.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -14,7 +14,7 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react'
-import type { Commit, FileChange, RepoSummary, SyncOp } from '../shared/types.ts'
+import type { Commit, DiffLine, FileChange, RepoSummary, SyncOp } from '../shared/types.ts'
 import type { Toast } from './useDesk'
 import { ago } from './lib/time'
 import { cx, isBranchName, short } from './lib/format'
@@ -42,6 +42,47 @@ export function Button({
     >
       {children}
     </button>
+  )
+}
+
+/** A destructive button that asks inline first: "Discard changes? Discard · Cancel". */
+export function Confirm({
+  question,
+  confirm,
+  onConfirm,
+  children,
+}: {
+  question: string
+  confirm: string
+  onConfirm: () => void
+  children: ReactNode
+}) {
+  const [asking, setAsking] = useState(false)
+  if (!asking)
+    return (
+      <button
+        onClick={() => setAsking(true)}
+        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink3 hover:bg-sunken hover:text-del"
+      >
+        {children}
+      </button>
+    )
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] whitespace-nowrap">
+      <span className="text-ink2">{question}</span>
+      <button
+        onClick={() => {
+          setAsking(false)
+          onConfirm()
+        }}
+        className="h-7 rounded-md bg-del-soft px-2 font-medium text-del hover:opacity-80"
+      >
+        {confirm}
+      </button>
+      <button onClick={() => setAsking(false)} className="h-7 rounded-md px-2 text-ink2 hover:bg-sunken">
+        Cancel
+      </button>
+    </span>
   )
 }
 
@@ -223,21 +264,42 @@ export function ReviewCheck({ checked, onToggle }: { checked: boolean; onToggle:
   )
 }
 
-export function DiffView({ file, split = false }: { file: FileChange; split?: boolean }) {
+/** Extras a diff can carry: comment threads under lines, and starting a comment. */
+export interface Annotations {
+  below?: (path: string, line: DiffLine) => ReactNode
+  onComment?: (path: string, line: DiffLine) => void
+}
+
+export function DiffView({
+  file,
+  split = false,
+  annotations,
+}: {
+  file: FileChange
+  split?: boolean
+  annotations?: Annotations
+}) {
   if (file.directory)
     return <div className="px-4 py-3 text-[13px] text-ink2">Untracked folder (or a nested repository) — no diff.</div>
   if (file.binary) return <div className="px-4 py-3 text-[13px] text-ink2">Binary file — no text diff.</div>
   if (!file.hunks.length)
-    return <div className="px-4 py-3 text-[13px] text-ink2">No content changes (mode or rename only).</div>
+    return (
+      <div className="px-4 py-3 text-[13px] text-ink2">
+        {file.truncated ? 'Too large to show here.' : 'No content changes (mode or rename only).'}
+      </div>
+    )
   return (
-    <div className="overflow-x-auto font-mono text-[12px] leading-[20px]">
+    <div className="quiet-scroll overflow-x-auto font-mono text-[12px] leading-[20px]">
       {file.oldPath && <div className="px-3 py-1 text-ink3">Renamed from {file.oldPath}</div>}
-      {file.hunks.map((hunk, i) => (
-        <div key={i}>
-          <div className="bg-sunken px-3 text-ink3">{hunk.header}</div>
-          <Hunk path={file.path} lines={hunk.lines} split={split} />
-        </div>
-      ))}
+      {/* As wide as the longest line, so row colours run to the end when scrolled sideways. */}
+      <div className={split ? '' : 'w-max min-w-full'}>
+        {file.hunks.map((hunk, i) => (
+          <div key={i}>
+            <div className="bg-sunken px-3 text-ink3">{hunk.header}</div>
+            <Hunk path={file.path} lines={hunk.lines} split={split} annotations={annotations} />
+          </div>
+        ))}
+      </div>
       {file.truncated && (
         <div className="bg-warn-soft px-3 py-2 font-sans text-[12px] text-warn">
           Large diff — only the first part is shown.
@@ -254,14 +316,33 @@ const rowTone = {
 }
 
 type Lines = FileChange['hunks'][number]['lines']
+type Line = Lines[number]
+type CodeOf = (l: Line | undefined) => { __html: string } | undefined
+interface HunkProps {
+  path: string
+  lines: Lines
+  code: CodeOf
+  annotations?: Annotations
+}
 
-function Hunk({ path, lines, split }: { path: string; lines: Lines; split: boolean }) {
+function Hunk({
+  path,
+  lines,
+  split,
+  annotations,
+}: {
+  path: string
+  lines: Lines
+  split: boolean
+  annotations?: Annotations
+}) {
   const colored = useMemo(() => {
     const html = highlightHunk(path, lines)
     return html && new Map(lines.map((l, i) => [l, { __html: html[i] ?? '' }]))
   }, [path, lines])
-  const code = (l: Lines[number] | undefined) => (l && colored ? colored.get(l) : undefined)
-  return split ? <SplitHunk lines={lines} code={code} /> : <UnifiedHunk lines={lines} code={code} />
+  const code = (l: Line | undefined) => (l && colored ? colored.get(l) : undefined)
+  const props = { path, lines, code, annotations }
+  return split ? <SplitHunk {...props} /> : <UnifiedHunk {...props} />
 }
 
 /** Code cell: highlighted HTML when the language is known, else plain text. */
@@ -269,30 +350,84 @@ function Code({ html, text, className }: { html?: { __html: string }; text?: str
   return html ? <td className={className} dangerouslySetInnerHTML={html} /> : <td className={className}>{text}</td>
 }
 
-type CodeOf = (l: Lines[number] | undefined) => { __html: string } | undefined
+/** Line number; with comments on, clicking it starts a comment on that line. */
+function Gutter({ n, onClick, className }: { n?: number; onClick?: () => void; className?: string }) {
+  return (
+    <td
+      onClick={n !== undefined ? onClick : undefined}
+      title={onClick && n !== undefined ? 'Comment on this line' : undefined}
+      className={cx(
+        'w-10 pr-2 text-right text-ink3 select-none',
+        onClick && n !== undefined && 'cursor-pointer hover:bg-acc-soft hover:text-acc',
+        className,
+      )}
+    >
+      {n ?? ''}
+    </td>
+  )
+}
 
-function UnifiedHunk({ lines, code }: { lines: Lines; code: CodeOf }) {
+/** Rows under a line (comment threads, a draft), kept in view when the diff scrolls sideways. */
+function Below({ node, span }: { node: ReactNode; span: number }) {
+  if (!node) return null
+  return (
+    <tr>
+      <td colSpan={span} className="border-y border-line bg-bg p-0 font-sans text-[13px] leading-normal">
+        <div className="sticky left-0 w-[min(46rem,88vw)] px-3 py-2">{node}</div>
+      </td>
+    </tr>
+  )
+}
+
+function UnifiedHunk({ path, lines, code, annotations }: HunkProps) {
+  const start = annotations?.onComment && ((l: Line) => () => annotations.onComment!(path, l))
   return (
     <table className="w-full border-collapse">
       <tbody>
         {lines.map((l, i) => (
-          <tr key={i} className={rowTone[l.type]}>
-            <td className="w-10 pr-2 text-right text-ink3 select-none">{l.oldNo ?? ''}</td>
-            <td className="w-10 pr-2 text-right text-ink3 select-none">{l.newNo ?? ''}</td>
-            <td className={cx('w-4 select-none', l.type === 'add' && 'text-add', l.type === 'del' && 'text-del')}>
-              {l.type === 'add' ? '+' : l.type === 'del' ? '−' : ''}
-            </td>
-            <Code className="pr-4 whitespace-pre" html={code(l)} text={l.text} />
-          </tr>
+          <Fragment key={i}>
+            <tr className={cx('group', rowTone[l.type])}>
+              <Gutter n={l.oldNo} onClick={start ? start(l) : undefined} />
+              <Gutter n={l.newNo} onClick={start ? start(l) : undefined} />
+              <td className={cx('w-4 select-none', l.type === 'add' && 'text-add', l.type === 'del' && 'text-del')}>
+                {start ? (
+                  <button
+                    onClick={start(l)}
+                    title="Comment on this line"
+                    className="w-full text-left group-hover:hidden"
+                  >
+                    {l.type === 'add' ? '+' : l.type === 'del' ? '−' : ''}
+                  </button>
+                ) : l.type === 'add' ? (
+                  '+'
+                ) : l.type === 'del' ? (
+                  '−'
+                ) : (
+                  ''
+                )}
+                {start && (
+                  <button
+                    onClick={start(l)}
+                    title="Comment on this line"
+                    className="hidden h-4 w-4 items-center justify-center rounded bg-acc text-[11px] leading-none text-white group-hover:flex"
+                  >
+                    +
+                  </button>
+                )}
+              </td>
+              <Code className="pr-4 whitespace-pre" html={code(l)} text={l.text} />
+            </tr>
+            <Below node={annotations?.below?.(path, l)} span={4} />
+          </Fragment>
         ))}
       </tbody>
     </table>
   )
 }
 
-function SplitHunk({ lines, code }: { lines: Lines; code: CodeOf }) {
+function SplitHunk({ path, lines, code, annotations }: HunkProps) {
   // pair deletions with the additions that follow them
-  const rows: { left?: (typeof lines)[number]; right?: (typeof lines)[number] }[] = []
+  const rows: { left?: Line; right?: Line }[] = []
   let i = 0
   while (i < lines.length) {
     if (lines[i].type === 'ctx') {
@@ -300,33 +435,43 @@ function SplitHunk({ lines, code }: { lines: Lines; code: CodeOf }) {
       i++
       continue
     }
-    const dels: typeof lines = []
-    const adds: typeof lines = []
+    const dels: Line[] = []
+    const adds: Line[] = []
     while (i < lines.length && lines[i].type === 'del') dels.push(lines[i++])
     while (i < lines.length && lines[i].type === 'add') adds.push(lines[i++])
     for (let k = 0; k < Math.max(dels.length, adds.length); k++) rows.push({ left: dels[k], right: adds[k] })
   }
-  const cell = (l: (typeof lines)[number] | undefined, side: 'left' | 'right') => (
-    <>
-      <td className={cx('w-10 pr-2 text-right text-ink3 select-none', l && rowTone[l.type])}>
-        {side === 'left' ? l?.oldNo : l?.newNo}
-      </td>
-      <Code
-        className={cx('w-1/2 pr-4 whitespace-pre', l ? rowTone[l.type] : 'bg-sunken/60')}
-        html={code(l)}
-        text={l?.text}
-      />
-    </>
-  )
+  const start = (l: Line | undefined) =>
+    l && annotations?.onComment ? () => annotations.onComment!(path, l) : undefined
+  const cell = (l: Line | undefined, side: 'left' | 'right') => {
+    const html = code(l)
+    return (
+      <>
+        <Gutter n={side === 'left' ? l?.oldNo : l?.newNo} onClick={start(l)} className={l && rowTone[l.type]} />
+        <td className={cx('w-1/2 pr-4', l ? rowTone[l.type] : 'bg-sunken/60')}>
+          {/* each half scrolls on its own, so long lines never spill into the other side */}
+          {html ? (
+            <div className="quiet-scroll overflow-x-auto whitespace-pre" dangerouslySetInnerHTML={html} />
+          ) : (
+            <div className="quiet-scroll overflow-x-auto whitespace-pre">{l?.text}</div>
+          )}
+        </td>
+      </>
+    )
+  }
   return (
     <table className="w-full table-fixed border-collapse">
       <tbody>
         {rows.map((r, k) => (
-          <tr key={k}>
-            {cell(r.left, 'left')}
-            <td className="w-px bg-line" />
-            {cell(r.right, 'right')}
-          </tr>
+          <Fragment key={k}>
+            <tr>
+              {cell(r.left, 'left')}
+              <td className="w-px bg-line" />
+              {cell(r.right, 'right')}
+            </tr>
+            {r.left && <Below node={annotations?.below?.(path, r.left)} span={5} />}
+            {r.right && r.right !== r.left && <Below node={annotations?.below?.(path, r.right)} span={5} />}
+          </Fragment>
         ))}
       </tbody>
     </table>

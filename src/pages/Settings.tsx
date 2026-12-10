@@ -1,6 +1,7 @@
 // Settings: which folders are scanned (change them any time), and the app's version.
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Folder, Loader2, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react'
+import { useInstall } from '../lib/install'
 import { FolderPicker } from '../components/FolderPicker'
 import { api, type ReleaseInfo } from '../lib/api'
 import type { Desk } from '../useDesk'
@@ -68,8 +69,39 @@ export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
         </div>
       </section>
 
+      <InstallApp />
+
       <About />
     </>
+  )
+}
+
+function InstallApp() {
+  const [state, install] = useInstall()
+  return (
+    <section className="mt-12 border-t border-line pt-6">
+      <h2 className="text-[15px] font-semibold">App</h2>
+      {state === 'installed' ? (
+        <p className="mt-1 text-[13px] text-ink2">Running as an installed app.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-[13px] text-ink2">
+            Install Git Desk as an app: its own window and Dock / taskbar icon, no browser tabs. It still needs{' '}
+            <code className="font-mono">git-desk</code> running.
+          </p>
+          {state === 'available' ? (
+            <Button kind="primary" className="mt-3" onClick={() => void install()}>
+              <Download size={14} /> Install Git Desk
+            </Button>
+          ) : (
+            <p className="mt-2 text-[13px] text-ink3">
+              In Chrome or Edge: the install icon at the right of the address bar, or menu → Cast, save and share →
+              Install page as app. In Safari: File → Add to Dock.
+            </p>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 

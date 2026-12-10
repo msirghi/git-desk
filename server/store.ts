@@ -97,29 +97,35 @@ function load(): Reviewed {
 }
 
 const entry = (path: string, key: string) => `${key}:${path}`
+const pathOf = (e: string) => e.slice(e.indexOf(':') + 1)
 
-export function isReviewed(repoPath: string, path: string, key: string): boolean {
-  return load()[repoPath]?.includes(entry(path, key)) ?? false
+/** Marks are kept per scope: a repository's folder, or "pr:host/owner/name#n". One mark per file. */
+export function isReviewed(scope: string, path: string, key: string): boolean {
+  return load()[scope]?.includes(entry(path, key)) ?? false
 }
 
-export function setReviewed(repoPath: string, path: string, key: string, value: boolean) {
+/** The file was marked viewed once, but its diff has changed since. */
+export function wasReviewed(scope: string, path: string): boolean {
+  return load()[scope]?.some((e) => pathOf(e) === path) ?? false
+}
+
+export function setReviewed(scope: string, path: string, key: string, value: boolean) {
   const all = load()
-  const set = new Set(all[repoPath] ?? [])
-  if (value) set.add(entry(path, key))
-  else set.delete(entry(path, key))
-  all[repoPath] = [...set]
+  const kept = (all[scope] ?? []).filter((e) => pathOf(e) !== path)
+  if (value) kept.push(entry(path, key))
+  all[scope] = kept
   writeJson(REVIEWED, all)
 }
 
-/** Forget marks for diffs that no longer exist, so the file does not grow forever. */
-export function pruneReviewed(repoPath: string, liveEntries: { path: string; key: string }[]) {
+/** Forget marks for files that are no longer changed, so the file does not grow forever. */
+export function pruneReviewed(scope: string, live: { path: string }[]) {
   const all = load()
-  const current = all[repoPath]
+  const current = all[scope]
   if (!current?.length) return
-  const live = new Set(liveEntries.map((e) => entry(e.path, e.key)))
-  const kept = current.filter((e) => live.has(e))
+  const paths = new Set(live.map((f) => f.path))
+  const kept = current.filter((e) => paths.has(pathOf(e)))
   if (kept.length !== current.length) {
-    all[repoPath] = kept
+    all[scope] = kept
     writeJson(REVIEWED, all)
   }
 }

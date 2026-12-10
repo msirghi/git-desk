@@ -4,10 +4,17 @@ import type { CommitHit } from '../shared/types.ts'
 import { Home } from './pages/Home'
 import { RepoPage } from './pages/RepoPage'
 import { Settings } from './pages/Settings'
+import { PullPage } from './pages/PullPage'
+import { Pulls } from './pages/Pulls'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
 
-type Route = { page: 'home' } | { page: 'repo'; id: string } | { page: 'settings' }
+type Route =
+  | { page: 'home' }
+  | { page: 'repo'; id: string }
+  | { page: 'settings' }
+  | { page: 'pulls'; repo?: string }
+  | { page: 'pull'; host: string; repo: string; number: number }
 
 /** The page lives in the URL hash (#/repo/<id>, #/settings), so reload and Back work. */
 function useRoute(): [Route, (to: Route) => void] {
@@ -15,6 +22,10 @@ function useRoute(): [Route, (to: Route) => void] {
     const repo = /^#\/repo\/(\w+)/.exec(location.hash)?.[1]
     if (repo) return { page: 'repo', id: repo }
     if (location.hash === '#/settings') return { page: 'settings' }
+    const pull = /^#\/pull\/([\w.-]+)\/([\w.-]+\/[\w.-]+)\/(\d+)$/.exec(location.hash)
+    if (pull) return { page: 'pull', host: pull[1], repo: pull[2], number: Number(pull[3]) }
+    if (location.hash.startsWith('#/pulls'))
+      return { page: 'pulls', repo: new URLSearchParams(location.hash.split('?')[1] ?? '').get('repo') ?? undefined }
     return { page: 'home' }
   }
   const [route, setRoute] = useState(read)
@@ -24,7 +35,16 @@ function useRoute(): [Route, (to: Route) => void] {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   const go = (to: Route) => {
-    location.hash = to.page === 'repo' ? `/repo/${to.id}` : to.page === 'settings' ? '/settings' : ''
+    location.hash =
+      to.page === 'repo'
+        ? `/repo/${to.id}`
+        : to.page === 'settings'
+          ? '/settings'
+          : to.page === 'pulls'
+            ? '/pulls'
+            : to.page === 'pull'
+              ? `/pull/${to.host}/${to.repo}/${to.number}`
+              : ''
     window.scrollTo(0, 0)
   }
   return [route, go]
@@ -48,9 +68,20 @@ export function App() {
 
   return (
     <div className="min-h-full">
-      <div className={`mx-auto ${open ? 'max-w-[120rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}>
+      <div
+        className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
+      >
         {open ? (
           <RepoPage key={open.id} repo={open} desk={desk} onBack={home} />
+        ) : route.page === 'pull' ? (
+          <PullPage
+            key={`${route.host}/${route.repo}#${route.number}`}
+            pr={route}
+            desk={desk}
+            onBack={() => go({ page: 'pulls' })}
+          />
+        ) : route.page === 'pulls' ? (
+          <Pulls desk={desk} repoFilter={route.repo} onBack={home} />
         ) : route.page === 'settings' ? (
           <Settings desk={desk} onBack={home} />
         ) : (
@@ -58,6 +89,7 @@ export function App() {
             desk={desk}
             onOpen={(id) => go({ page: 'repo', id })}
             onSettings={() => go({ page: 'settings' })}
+            onPulls={() => go({ page: 'pulls' })}
             onPick={setTarget}
           />
         )}

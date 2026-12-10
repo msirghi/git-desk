@@ -1,12 +1,12 @@
 // One search for everything: repositories first (by name, branch or path; instant),
-// then commits from every repository's history (by hash or message).
+// then pull requests (by number or title), then commits from every repository's history (by hash or message).
 // ⌘K or / focuses it; ↑ ↓ moves; Enter opens a repository or branches from a commit.
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Command, FolderGit2, GitBranch, Loader2, Search } from 'lucide-react'
-import type { CommitHit, RepoSummary } from '../../shared/types.ts'
+import { ChevronRight, Command, FolderGit2, GitBranch, GitPullRequest, Loader2, Search } from 'lucide-react'
+import type { CommitHit, PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
-import { cx, short } from '../lib/format'
+import { cx, pullHash, short } from '../lib/format'
 import { BranchName, RepoStatus } from '../ui'
 
 const MAX_REPOS = 6
@@ -30,14 +30,32 @@ function matchRepos(repos: RepoSummary[], q: string): RepoSummary[] {
     .map((x) => x.r)
 }
 
-type Item = { kind: 'repo'; repo: RepoSummary } | { kind: 'commit'; hit: CommitHit }
+function matchPulls(pulls: PullLists | null, q: string): PullRequest[] {
+  if (!pulls) return []
+  const seen = new Map<string, PullRequest>()
+  for (const p of [...pulls.reviewRequested, ...pulls.reviewed, ...pulls.mine]) seen.set(`${p.repo}#${p.number}`, p)
+  const s = q.toLowerCase().replace(/^#/, '')
+  const num = /^\d+$/.test(s) ? Number(s) : null
+  return [...seen.values()]
+    .filter((p) =>
+      num !== null
+        ? p.number === num
+        : p.title.toLowerCase().includes(s) || p.repo.toLowerCase().includes(s) || p.headRef.toLowerCase().includes(s),
+    )
+    .slice(0, 5)
+}
+
+type Item =
+  { kind: 'repo'; repo: RepoSummary } | { kind: 'pull'; pull: PullRequest } | { kind: 'commit'; hit: CommitHit }
 
 export function GlobalSearch({
   repos,
+  pulls,
   onOpenRepo,
   onPick,
 }: {
   repos: RepoSummary[]
+  pulls: PullLists | null
   onOpenRepo: (id: string) => void
   onPick: (hit: CommitHit) => void
 }) {
@@ -79,11 +97,13 @@ export function GlobalSearch({
   const q = query.trim()
   const repoItems: Item[] = q ? matchRepos(repos, q).map((repo) => ({ kind: 'repo', repo })) : []
   const commitItems: Item[] = hits.map((hit) => ({ kind: 'commit', hit }))
-  const items = [...repoItems, ...commitItems]
+  const pullItems: Item[] = q ? matchPulls(pulls, q).map((pull) => ({ kind: 'pull', pull })) : []
+  const items = [...repoItems, ...pullItems, ...commitItems]
   const current = Math.min(active, Math.max(items.length - 1, 0))
 
   const choose = (item: Item) => {
     if (item.kind === 'repo') onOpenRepo(item.repo.id)
+    else if (item.kind === 'pull') location.hash = pullHash(item.pull).slice(1)
     else onPick(item.hit)
     setQuery('')
     setHits([])
@@ -117,7 +137,7 @@ export function GlobalSearch({
             input.current?.blur()
           }
         }}
-        placeholder="Search repositories and commits, or paste a hash"
+        placeholder="Search repositories, pull requests and commits, or paste a hash"
         className="h-[52px] w-full rounded-xl border border-line2 bg-surface pr-20 pl-12 text-[15px] outline-none focus:border-acc focus:ring-4 focus:ring-acc/15"
       />
       <span className="absolute top-[26px] right-4 flex -translate-y-1/2 items-center gap-0.5 rounded-md border border-line2 px-1.5 py-0.5 text-[11px] text-ink3">
@@ -142,6 +162,30 @@ export function GlobalSearch({
             ) : null,
           )}
 
+          {pullItems.length > 0 && <Heading>Pull requests</Heading>}
+          {pullItems.map((item, k) => {
+            if (item.kind !== 'pull') return null
+            const i = repoItems.length + k
+            const p = item.pull
+            return (
+              <Row
+                key={`${p.repo}#${p.number}`}
+                active={i === current}
+                onHover={() => setActive(i)}
+                onClick={() => choose(item)}
+              >
+                <GitPullRequest size={15} className="shrink-0 text-add" />
+                <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                <span className="shrink-0 font-mono text-[12px] text-ink3">
+                  {p.repo.split('/')[1]}#{p.number}
+                </span>
+                <Hint show={i === current}>
+                  Open <ChevronRight size={13} />
+                </Hint>
+              </Row>
+            )
+          })}
+
           <Heading>
             Commits
             {loading && <Loader2 size={12} className="animate-spin" />}
@@ -151,7 +195,7 @@ export function GlobalSearch({
           )}
           {commitItems.map((item, k) => {
             if (item.kind !== 'commit') return null
-            const i = repoItems.length + k
+            const i = repoItems.length + pullItems.length + k
             const h = item.hit
             return (
               <Row

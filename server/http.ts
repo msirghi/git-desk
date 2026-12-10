@@ -6,11 +6,18 @@ import { timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
-import type { SyncOp } from '../shared/types.ts'
+import type { DraftComment, ReviewDraft, SyncOp } from '../shared/types.ts'
+import { GhError, checkoutPull, markPullReviewed, pullDetail, pullLists, pullRef, submitReview } from './github.ts'
 import { GitError } from './git.ts'
 import {
   changesOf,
   commitDetail,
+  compare,
+  discardFile,
+  stashAction,
+  stashDiff,
+  stashes,
+  worktrees,
   commitsOf,
   countRepos,
   createBranch,
@@ -39,6 +46,7 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
 }
 
@@ -88,6 +96,25 @@ const str = (v: unknown, field: string): string => {
 
 const OPS: SyncOp[] = ['fetch', 'pull', 'push']
 
+function reviewDraft(b: Record<string, unknown>): ReviewDraft {
+  const event = str(b.event, 'event') as ReviewDraft['event']
+  const commitId = str(b.commitId, 'commitId')
+  if (!/^[0-9a-f]{40}$/.test(commitId)) throw new HttpError(400, 'Bad commit')
+  const comments = Array.isArray(b.comments) ? b.comments : []
+  return {
+    event,
+    commitId,
+    body: typeof b.body === 'string' ? b.body : '',
+    comments: comments.map((c: unknown): DraftComment => {
+      const x = (c ?? {}) as Record<string, unknown>
+      const line = Number(x.line)
+      if (!Number.isInteger(line) || line < 1) throw new HttpError(400, 'Bad line')
+      if (x.side !== 'LEFT' && x.side !== 'RIGHT') throw new HttpError(400, 'Bad side')
+      return { path: str(x.path, 'path'), line, side: x.side, body: str(x.body, 'comment') }
+    }),
+  }
+}
+
 async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestart: () => void) {
   const { pathname } = url
   const method = req.method ?? 'GET'
@@ -129,16 +156,45 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(res, 200, { path: await pickFolder() })
   }
 
+  if (method === 'GET' && pathname === '/api/pulls')
+    return send(res, 200, await pullLists(url.searchParams.has('refresh')))
+  if (method === 'GET' && pathname === '/api/pull') {
+    const q = url.searchParams
+    return send(res, 200, await pullDetail(pullRef(q.get('host'), q.get('repo'), q.get('n'))))
+  }
+  const pr = /^\/api\/pull\/(reviewed|checkout|review)$/.exec(pathname)
+  if (pr && method === 'POST') {
+    const b = await body(req)
+    const ref = pullRef(b.host, b.repo, b.n)
+    if (pr[1] === 'reviewed') {
+      markPullReviewed(ref, str(b.path, 'path'), str(b.key, 'key'), b.value === true)
+      return send(res, 200, { ok: true })
+    }
+    if (pr[1] === 'checkout') return send(res, 200, { repoId: await checkoutPull(ref) })
+    await submitReview(ref, reviewDraft(b))
+    return send(res, 200, { ok: true })
+  }
+
   const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
   if (c && method === 'GET') return send(res, 200, await commitDetail(findRepo(c[1]), c[2]))
 
-  const m = /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary)$/.exec(pathname)
+  const st = /^\/api\/repos\/([0-9a-f]{10})\/stashes\/(\d+)$/.exec(pathname)
+  if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
+
+  const m =
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard)$/.exec(
+      pathname,
+    )
   if (!m) throw new HttpError(404, 'Not found')
   const repo = findRepo(m[1])
   const action = m[2]
 
   if (method === 'GET' && action === 'summary') return send(res, 200, await summarize(repo))
   if (method === 'GET' && action === 'changes') return send(res, 200, await changesOf(repo))
+  if (method === 'GET' && action === 'compare')
+    return send(res, 200, await compare(repo, url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? ''))
+  if (method === 'GET' && action === 'stashes') return send(res, 200, await stashes(repo))
+  if (method === 'GET' && action === 'worktrees') return send(res, 200, await worktrees(repo))
   if (method === 'GET' && action === 'commits')
     return send(res, 200, await commitsOf(repo, url.searchParams.get('q') ?? ''))
   if (method !== 'POST') throw new HttpError(405, 'Method not allowed')
@@ -150,6 +206,12 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     await sync(repo, op)
   } else if (action === 'branch') {
     await createBranch(repo, str(b.name, 'name').trim(), str(b.hash, 'hash'))
+  } else if (action === 'discard') {
+    await discardFile(repo, str(b.path, 'path'))
+  } else if (action === 'stash') {
+    const op = str(b.action, 'action')
+    if (op !== 'apply' && op !== 'pop' && op !== 'drop') throw new HttpError(400, 'Unknown stash action')
+    await stashAction(repo, Number(b.index), op)
   } else if (action === 'reviewed') {
     markReviewed(repo, str(b.path, 'path'), str(b.key, 'key'), b.value === true)
     return send(res, 200, { ok: true })
@@ -204,7 +266,8 @@ export function startServer(opts: { port: number; token: string; staticDir: stri
       return serveStatic(res, opts.staticDir, url.pathname)
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })
-      if (e instanceof GitError || e instanceof RootError) return send(res, 422, { error: e.message })
+      if (e instanceof GitError || e instanceof RootError || e instanceof GhError)
+        return send(res, 422, { error: e.message })
       if (e instanceof Error && req.url?.startsWith('/api/update')) return send(res, 502, { error: e.message })
       console.error(e)
       return send(res, 500, { error: 'Something went wrong' })

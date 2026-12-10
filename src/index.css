@@ -189,3 +189,12 @@ button {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line2) transparent;
 }
+
+/* Sideways scrollbar in diffs: hidden until you hover the diff */
+.quiet-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.quiet-scroll:hover {
+  scrollbar-color: var(--color-line2) transparent;
+}

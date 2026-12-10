@@ -1,4 +1,17 @@
-import type { Commit, CommitDetail, CommitHit, FileChange, RepoSummary, SyncOp } from '../../shared/types.ts'
+import type {
+  Commit,
+  CommitDetail,
+  CommitHit,
+  FileChange,
+  PullDetail,
+  PullLists,
+  PullRequest,
+  RepoSummary,
+  ReviewDraft,
+  Stash,
+  SyncOp,
+  Worktree,
+} from '../../shared/types.ts'
 
 export class ApiError extends Error {
   status: number
@@ -51,4 +64,24 @@ export const api = {
   branch: (id: string, name: string, hash: string) => call<RepoSummary>(`${repo(id)}/branch`, { body: { name, hash } }),
   reviewed: (id: string, path: string, key: string, value: boolean) =>
     call<{ ok: true }>(`${repo(id)}/reviewed`, { body: { path, key, value } }),
+  discard: (id: string, path: string) => call<RepoSummary>(`${repo(id)}/discard`, { body: { path } }),
+  compare: (id: string, from: string, to: string) =>
+    call<FileChange[]>(`${repo(id)}/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  stashes: (id: string) => call<Stash[]>(`${repo(id)}/stashes`),
+  stashDiff: (id: string, index: number) => call<FileChange[]>(`${repo(id)}/stashes/${index}`),
+  stash: (id: string, index: number, action: 'apply' | 'pop' | 'drop') =>
+    call<RepoSummary>(`${repo(id)}/stash`, { body: { index, action } }),
+  worktrees: (id: string) => call<Worktree[]>(`${repo(id)}/worktrees`),
+
+  pulls: (refresh = false) => call<PullLists>(`/api/pulls${refresh ? '?refresh' : ''}`),
+  pull: (p: PullKey) =>
+    call<PullDetail>(`/api/pull?host=${encodeURIComponent(p.host)}&repo=${encodeURIComponent(p.repo)}&n=${p.number}`),
+  pullViewed: (p: PullKey, path: string, key: string, value: boolean) =>
+    call<{ ok: true }>('/api/pull/reviewed', { body: { ...pk(p), path, key, value } }),
+  checkout: (p: PullKey) => call<{ repoId: string }>('/api/pull/checkout', { body: pk(p) }),
+  submitReview: (p: PullKey, draft: ReviewDraft) =>
+    call<{ ok: true }>('/api/pull/review', { body: { ...pk(p), ...draft } }),
 }
+
+export type PullKey = Pick<PullRequest, 'host' | 'repo' | 'number'>
+const pk = (p: PullKey) => ({ host: p.host, repo: p.repo, n: p.number })

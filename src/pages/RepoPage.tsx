@@ -1,16 +1,35 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Columns2, FolderTree, Loader2, Rows2 } from 'lucide-react'
-import { FileFilter, FileTree } from '../components/FileTree'
-import { matchesFilter, treeOrder } from '../lib/paths'
+import { ArrowLeft, Check, GitPullRequest, Loader2, Undo2 } from 'lucide-react'
 import type { FileChange, RepoSummary } from '../../shared/types.ts'
+import { Review } from '../components/Review'
 import { api } from '../lib/api'
-import type { Desk } from '../useDesk'
-import { BranchName, DiffView, Empty, FileIcon, LineStats, ReviewCheck, SyncButtons } from '../ui'
 import { cx } from '../lib/format'
+import type { Desk } from '../useDesk'
+import { BranchName, Confirm, Empty, SyncButtons } from '../ui'
 import { Commits } from './Commits'
+import { Compare } from './Compare'
+import { Stashes } from './Stashes'
+
+type Tab = 'changes' | 'commits' | 'compare' | 'stash'
+const TABS: Tab[] = ['changes', 'commits', 'compare', 'stash']
+const LABEL: Record<Tab, string> = {
+  changes: 'Changes',
+  commits: 'Commits',
+  compare: 'Compare',
+  stash: 'Stash & worktrees',
+}
+
+/** Open pull requests in this repository that involve you. */
+function openPullsOf(desk: Desk, repoId: string): number {
+  const p = desk.pulls
+  if (!p) return 0
+  const all = [...p.reviewRequested, ...p.reviewed, ...p.mine].filter((x) => x.localRepoId === repoId)
+  return new Set(all.map((x) => `${x.repo}#${x.number}`)).size
+}
 
 export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
-  const [tab, setTab] = useState<'changes' | 'commits'>(repo.changed ? 'changes' : 'commits')
+  const [tab, setTab] = useState<Tab>(repo.changed ? 'changes' : 'commits')
+  const pulls = openPullsOf(desk, repo.id)
 
   return (
     <>
@@ -40,10 +59,19 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         <SyncButtons repo={repo} busy={desk.busy[repo.id]} onSync={(op) => void desk.sync(repo.id, op)} />
       </div>
 
+      {pulls > 0 && (
+        <a
+          href={`#/pulls?repo=${encodeURIComponent(repo.remote ?? '')}`}
+          className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-acc hover:underline"
+        >
+          <GitPullRequest size={14} /> {pulls} open pull {pulls === 1 ? 'request' : 'requests'} for you
+        </a>
+      )}
+
       {repo.error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{repo.error}</div>}
 
-      <div className="mt-6 flex gap-6 border-b border-line">
-        {(['changes', 'commits'] as const).map((t) => (
+      <div className="quiet-scroll mt-6 flex gap-6 overflow-x-auto border-b border-line whitespace-nowrap">
+        {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -52,13 +80,16 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
               tab === t ? 'border-ink text-ink' : 'border-transparent text-ink3 hover:text-ink2',
             )}
           >
-            {t === 'changes' ? `Changes · ${repo.changed}` : 'Commits'}
+            {t === 'changes' ? `Changes · ${repo.changed}` : LABEL[t]}
           </button>
         ))}
       </div>
 
       <div className="mt-6">
-        {tab === 'changes' ? <Changes repo={repo} desk={desk} /> : <Commits repo={repo} desk={desk} />}
+        {tab === 'changes' && <Changes repo={repo} desk={desk} />}
+        {tab === 'commits' && <Commits repo={repo} desk={desk} />}
+        {tab === 'compare' && <Compare repo={repo} desk={desk} />}
+        {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
       </div>
     </>
   )
@@ -67,10 +98,6 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
 function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const { toast, version, bump } = desk
-  const [open, setOpen] = useState<Record<string, boolean>>({})
-  const [split, setSplit] = useState(() => localStorage.getItem('git-desk:split') === '1')
-  const [filter, setFilter] = useState('')
-  const [treeOpen, setTreeOpen] = useState(false)
 
   useEffect(() => {
     let stale = false
@@ -95,174 +122,46 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       <Empty icon={<Check size={18} />} title="Nothing to review" text="No uncommitted changes in this repository." />
     )
 
-  const done = files.filter((f) => f.reviewed).length
-  const all = done === files.length
-  const added = files.reduce((n, f) => n + f.additions, 0)
-  const removed = files.reduce((n, f) => n + f.deletions, 0)
-  const isOpen = (f: FileChange) => open[f.path] ?? !f.reviewed
-  const shown = (filter ? files.filter((f) => matchesFilter(f.path, filter)) : files).toSorted((a, b) =>
-    treeOrder(a.path, b.path),
-  )
-
-  const jumpTo = (path: string) => {
-    setOpen((o) => ({ ...o, [path]: true }))
-    setTreeOpen(false)
-    requestAnimationFrame(() => document.getElementById(`file:${path}`)?.scrollIntoView({ block: 'start' }))
-  }
-
-  const toggle = (f: FileChange) => {
-    const value = !f.reviewed
-    setFiles((list) => list?.map((x) => (x.path === f.path ? { ...x, reviewed: value } : x)) ?? list)
-    setOpen((o) => ({ ...o, [f.path]: !value }))
+  const viewed = (f: FileChange, value: boolean) => {
+    setFiles(
+      (list) =>
+        list?.map((x) => (x.path === f.path ? { ...x, reviewed: value, changedSinceReview: false } : x)) ?? list,
+    )
     api
       .reviewed(repo.id, f.path, f.key, value)
       .then(() => bump())
       .catch((e: Error) => toast(e.message, 'error'))
   }
 
-  const setMode = (v: boolean) => {
-    setSplit(v)
-    localStorage.setItem('git-desk:split', v ? '1' : '0')
+  const discard = (f: FileChange) => {
+    setFiles((list) => list?.filter((x) => x.path !== f.path) ?? list)
+    api
+      .discard(repo.id, f.path)
+      .then(() => {
+        toast(`Discarded changes in ${f.path.split('/').pop()}`)
+        bump()
+      })
+      .catch((e: Error) => {
+        toast(e.message, 'error')
+        bump()
+      })
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-6">
-      {/* Wide windows: the tree sits on the left and stays in view while you scroll. */}
-      <aside className="hidden lg:block">
-        <div className="thin-scroll sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-1">
-          <Totals files={files.length} added={added} removed={removed} />
-          <FileFilter value={filter} onChange={setFilter} />
-          <div className="mt-2">
-            <FileTree files={shown} onSelect={jumpTo} />
-          </div>
-        </div>
-      </aside>
-
-      <div className="min-w-0">
-        <div className="flex items-center gap-4">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
-            <div
-              className="h-full rounded-full bg-add transition-all"
-              style={{ width: `${(done / files.length) * 100}%` }}
-            />
-          </div>
-          <span className={cx('text-[13px] tabular-nums', all ? 'text-add' : 'text-ink2')}>
-            {all ? 'All files reviewed' : `${done} of ${files.length} reviewed`}
-          </span>
-          <div className="flex rounded-md border border-line2 p-0.5">
-            <ModeButton active={!split} onClick={() => setMode(false)} title="Unified">
-              <Rows2 size={14} />
-            </ModeButton>
-            <ModeButton active={split} onClick={() => setMode(true)} title="Side by side">
-              <Columns2 size={14} />
-            </ModeButton>
-          </div>
-        </div>
-
-        {/* Narrow windows: filter and an on-demand tree above the diffs. */}
-        <div className="mt-4 lg:hidden">
-          <Totals files={files.length} added={added} removed={removed} />
-        </div>
-        <div className="mt-2 flex items-center gap-2 lg:hidden">
-          <div className="min-w-0 flex-1">
-            <FileFilter value={filter} onChange={setFilter} />
-          </div>
-          <button
-            onClick={() => setTreeOpen(!treeOpen)}
-            className={cx(
-              'flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[13px]',
-              treeOpen ? 'border-acc text-acc' : 'border-line2 text-ink2',
-            )}
+    <Review
+      files={files}
+      onViewed={viewed}
+      fileActions={(f) =>
+        !f.directory && (
+          <Confirm
+            question={f.status === 'added' ? 'Delete this new file?' : 'Discard changes?'}
+            confirm={f.status === 'added' ? 'Delete' : 'Discard'}
+            onConfirm={() => discard(f)}
           >
-            <FolderTree size={14} /> Files
-          </button>
-        </div>
-        {treeOpen && (
-          <div className="mt-2 rounded-lg border border-line bg-surface p-1 lg:hidden">
-            <FileTree files={shown} onSelect={jumpTo} />
-          </div>
-        )}
-        {filter && (
-          <p className="mt-3 text-[12px] text-ink3">
-            Showing {shown.length} of {files.length} files
-          </p>
-        )}
-
-        <div className="mt-5 space-y-3">
-          {shown.map((f) => {
-            const expanded = isOpen(f)
-            const dir = f.path.split('/').slice(0, -1).join('/')
-            return (
-              <section
-                key={f.path}
-                id={`file:${f.path}`}
-                className={cx(
-                  'scroll-mt-4 overflow-hidden rounded-xl border bg-surface',
-                  f.reviewed ? 'border-line' : 'border-line2',
-                )}
-              >
-                <header
-                  className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3"
-                  onClick={() => setOpen((o) => ({ ...o, [f.path]: !expanded }))}
-                >
-                  <span className={cx('flex min-w-0 items-center gap-2', f.reviewed && 'opacity-60')}>
-                    {expanded ? (
-                      <ChevronDown size={15} className="shrink-0 text-ink3" />
-                    ) : (
-                      <ChevronRight size={15} className="shrink-0 text-ink3" />
-                    )}
-                    <FileIcon status={f.status} />
-                    <span className="truncate text-[13px] font-medium">{f.path.split('/').pop()}</span>
-                    {dir && <span className="hidden truncate text-[12px] text-ink3 sm:inline">{dir}</span>}
-                    {f.hunks.length > 0 && <LineStats file={f} />}
-                  </span>
-                  <ReviewCheck checked={f.reviewed} onToggle={() => toggle(f)} />
-                </header>
-                {expanded && (
-                  <div className="border-t border-line">
-                    <DiffView file={f} split={split} />
-                  </div>
-                )}
-              </section>
-            )
-          })}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ModeButton({
-  active,
-  onClick,
-  title,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  title: string
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      title={title}
-      onClick={onClick}
-      className={cx('grid h-6 w-7 place-items-center rounded', active ? 'bg-sunken text-ink' : 'text-ink3')}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Totals({ files, added, removed }: { files: number; added: number; removed: number }) {
-  return (
-    <div className="mb-2 flex items-baseline gap-2 text-[13px] text-ink2">
-      <span>
-        {files} changed {files === 1 ? 'file' : 'files'}
-      </span>
-      <span className="font-mono text-[12px] tabular-nums">
-        <span className="text-add">+{added}</span> <span className="text-del">−{removed}</span>
-      </span>
-    </div>
+            <Undo2 size={13} /> <span className="hidden sm:inline">Discard</span>
+          </Confirm>
+        )
+      }
+    />
   )
 }

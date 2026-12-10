@@ -332,6 +332,7 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
         files={cp.active ? (cp.files ?? []) : files}
         onViewed={cp.active ? undefined : viewed}
         source={{ kind: 'local', repoId: repo.id, baseRev: cp.active ? cp.hash : 'HEAD' }}
+        live
         annotations={notes.annotations}
         back={{ label: 'All repositories', onClick: onBack }}
         barActions={

@@ -17,6 +17,8 @@ export interface NavActions {
   toggleAll: () => void
   toggleHelp: () => void
   openFind: () => void
+  /** Uncommitted changes only: newest first on / off. */
+  toggleLatest?: () => void
 }
 
 export function useReviewNav(files: FileChange[], actions: NavActions, keys: boolean) {
@@ -106,6 +108,7 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
         e: a.toggleAll,
         '?': a.toggleHelp,
         f: a.openFind,
+
         '/': () => {
           const input = [...document.querySelectorAll<HTMLInputElement>('[data-review-filter]')].find(
             (x) => x.offsetParent !== null,
@@ -113,6 +116,7 @@ export function useReviewNav(files: FileChange[], actions: NavActions, keys: boo
           input?.focus()
         },
       }
+      if (a.toggleLatest) run.l = a.toggleLatest
       const fn = run[e.key]
       if (!fn) return
       e.preventDefault()
@@ -133,6 +137,7 @@ export const SHORTCUTS: [string, string][] = [
   ['w', 'Hide or show whitespace changes'],
   ['s', 'Unified or side by side'],
   ['f', 'Find in the diffs (↵ next, ⇧↵ previous)'],
+  ['l', 'Latest changes first (uncommitted changes)'],
   ['/', 'Filter files'],
   ['?', 'Show these shortcuts'],
 ]

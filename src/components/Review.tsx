@@ -18,6 +18,8 @@ import {
   PanelLeftOpen,
   RefreshCw,
   Rows2,
+  Clock,
+  LocateFixed,
 } from 'lucide-react'
 import type { FileChange } from '../../shared/types.ts'
 import { cx } from '../lib/format'
@@ -35,6 +37,7 @@ import { Button, DiffView, FileIcon, LineStats, ReviewCheck, type Annotations } 
 import { hideWhitespace } from '../lib/whitespace'
 import { SHORTCUTS, fileId, useReviewNav } from './review/useReviewNav'
 import { FileFilter, FileTree } from './FileTree'
+import { sinceText, useLatest } from './review/useLatest'
 
 const WIDTH_KEY = 'git-desk:tree-width'
 const HIDDEN_KEY = 'git-desk:tree-hidden'
@@ -85,6 +88,8 @@ export interface ReviewProps {
   keys?: boolean
   /** Where the files come from: lines around changes, whole file, blame, open in editor. */
   source?: FileSource
+  /** Files change on disk while you look (uncommitted changes): offers Latest first and Follow. */
+  live?: boolean
 }
 
 export function Review({
@@ -97,6 +102,7 @@ export function Review({
   barActions,
   keys = true,
   source,
+  live = false,
 }: ReviewProps) {
   const [whole, setWhole] = useState<Record<string, boolean>>({})
   const [preview, setPreview] = useState<Record<string, boolean>>({})
@@ -125,12 +131,14 @@ export function Review({
   const added = files.reduce((n, f) => n + f.additions, 0)
   const removed = files.reduce((n, f) => n + f.deletions, 0)
   const isOpen = (f: FileChange) => open[f.path] ?? (!(onViewed && f.reviewed) && !isGenerated(f.path))
-  const shown = useMemo(() => {
+  const latest = useLatest(files, live, (path) => setOpen((o) => ({ ...o, [path]: true })))
+  const byPath = useMemo(() => {
     const list = (filter ? files.filter((f) => matchesFilter(f.path, filter)) : files).toSorted((a, b) =>
       treeOrder(a.path, b.path),
     )
     return ws ? list.map(hideWhitespace) : list
   }, [files, filter, ws])
+  const shown = latest.latest ? latest.order(byPath) : byPath
   const allOpen = shown.length > 0 && shown.every(isOpen)
 
   const jumpTo = (path: string) => {
@@ -166,6 +174,7 @@ export function Review({
       toggleAll,
       toggleHelp: () => setHelp((h) => !h),
       openFind: find.open,
+      toggleLatest: live ? () => latest.setLatest(!latest.latest) : undefined,
     },
     keys,
   )
@@ -267,6 +276,24 @@ export function Review({
               <div className="flex-1">{tree.hidden && totals}</div>
             )}
             <div className="flex shrink-0 items-center gap-0.5">
+              {live && (
+                <>
+                  <IconToggle
+                    active={latest.latest}
+                    onClick={() => latest.setLatest(!latest.latest)}
+                    title="Latest changes first (l)"
+                  >
+                    <Clock size={15} />
+                  </IconToggle>
+                  <IconToggle
+                    active={latest.follow}
+                    onClick={() => latest.setFollow(!latest.follow)}
+                    title="Follow: open and scroll to each file as it changes"
+                  >
+                    <LocateFixed size={15} />
+                  </IconToggle>
+                </>
+              )}
               <IconToggle
                 active={false}
                 onClick={toggleAll}
@@ -352,8 +379,12 @@ export function Review({
                   key={f.path}
                   id={fileId(f.path)}
                   className={cx(
-                    'scroll-mt-[calc(var(--bar-h,3rem)+0.5rem)] rounded-xl border bg-surface',
-                    onViewed && f.reviewed ? 'border-line' : 'border-line2',
+                    'scroll-mt-[calc(var(--bar-h,3rem)+0.5rem)] rounded-xl border bg-surface transition-colors duration-700',
+                    latest.latest && latest.fresh(f.path)
+                      ? 'border-acc'
+                      : onViewed && f.reviewed
+                        ? 'border-line'
+                        : 'border-line2',
                   )}
                 >
                   <header
@@ -381,6 +412,17 @@ export function Review({
                       )}
                       {dir && <span className="hidden truncate text-[12px] text-ink3 sm:inline">{dir}</span>}
                       {(f.hunks.length > 0 || f.truncated) && <LineStats file={f} />}
+                      {latest.latest && latest.at(f.path) && (
+                        <span
+                          className={cx(
+                            'shrink-0 text-[12px] whitespace-nowrap',
+                            latest.fresh(f.path) ? 'font-medium text-acc' : 'text-ink3',
+                          )}
+                          title={new Date(latest.at(f.path)!).toLocaleString()}
+                        >
+                          {sinceText(latest.now - latest.at(f.path)!)}
+                        </span>
+                      )}
                       {f.changedSinceReview && (
                         <span className="shrink-0 rounded bg-warn-soft px-1.5 py-0.5 text-[11px] text-warn">
                           Changed since viewed

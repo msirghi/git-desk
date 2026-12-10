@@ -1,7 +1,7 @@
 // What the UI asks for, answered from the real repositories.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { open, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type {
   Commit,
@@ -227,6 +227,15 @@ export async function changesOf(repo: RepoRef): Promise<FileChange[]> {
     f.reviewed = isReviewed(repo.path, f.path, f.key)
     f.changedSinceReview = !f.reviewed && wasReviewed(repo.path, f.path)
   }
+  // When each file last changed: "Latest first" shows what an agent touched just now.
+  await Promise.all(
+    files.map((f) =>
+      stat(join(repo.path, f.path)).then(
+        (s) => (f.modifiedAt = s.mtime.toISOString()),
+        () => {},
+      ),
+    ),
+  )
   pruneReviewed(repo.path, files)
   return files.sort((a, b) => a.path.localeCompare(b.path))
 }

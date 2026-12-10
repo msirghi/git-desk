@@ -1,12 +1,14 @@
 // ⌘K on every page but the start page (where ⌘K is the search box): run an action or
 // jump to a repository. ↑ ↓ to move, ↵ to run, Esc to close.
 import { useEffect, useRef, useState } from 'react'
-import { Command as CommandIcon, FolderGit2, Zap } from 'lucide-react'
+import { Command as CommandIcon, FolderGit2, Ticket, Zap } from 'lucide-react'
 import type { RepoSummary } from '../../shared/types.ts'
 import { commandsFor, matchCommands, type Command } from '../lib/commands'
 import { cx } from '../lib/format'
 import type { Desk } from '../useDesk'
 import { Dialog } from './Dialog'
+import { IssueLine } from './jira/IssueChip'
+import { issueKeysFor, knownIssues, openIssue, useJiraSettings } from '../lib/jira'
 
 export function CommandPalette({ desk, repo, enabled }: { desk: Desk; repo: RepoSummary | null; enabled: boolean }) {
   const [open, setOpen] = useState(false)
@@ -40,7 +42,18 @@ function Palette({ desk, repo, onClose }: { desk: Desk; repo: RepoSummary | null
         location.hash = `/repo/${r.id}`
       },
     }))
-  const items = [...matchCommands(commandsFor(desk, repo), q), ...repoItems]
+  const jira = useJiraSettings()
+  const keys = issueKeysFor(q, jira)
+  const w = q.trim().toLowerCase()
+  if (w.length >= 3 && !/^#?\d+$/.test(w))
+    for (const i of knownIssues())
+      if (!keys.includes(i.key) && i.summary.toLowerCase().includes(w) && keys.length < 5) keys.push(i.key)
+  const issueItems: Command[] = keys.map((key) => ({
+    id: `issue:${key}`,
+    label: key,
+    run: () => openIssue(key),
+  }))
+  const items = [...issueItems, ...matchCommands(commandsFor(desk, repo), q), ...repoItems]
   const current = Math.min(active, Math.max(0, items.length - 1))
   const run = (c: Command) => {
     onClose()
@@ -85,7 +98,9 @@ function Palette({ desk, repo, onClose }: { desk: Desk; repo: RepoSummary | null
           aria-activedescendant={items[current] ? `palette-${current}` : undefined}
           aria-autocomplete="list"
           placeholder={
-            repo ? `Do something in ${repo.name}, or open a repository` : 'Do something, or open a repository'
+            repo
+              ? `Do something in ${repo.name}, open a repository or a ticket`
+              : 'Do something, open a repository or a ticket'
           }
           className="h-12 flex-1 bg-transparent text-[15px] outline-none"
         />
@@ -112,13 +127,25 @@ function Palette({ desk, repo, onClose }: { desk: Desk; repo: RepoSummary | null
                 i === current && 'bg-acc-soft',
               )}
             >
-              {c.id.startsWith('repo:') ? (
-                <FolderGit2 size={15} className="shrink-0 text-ink3" />
+              {c.id.startsWith('issue:') ? (
+                <>
+                  <Ticket size={15} className="shrink-0 text-ink3" />
+                  <span className="shrink-0 font-mono text-[12px] text-ink2" data-no-translate>
+                    {c.label}
+                  </span>
+                  <IssueLine issueKey={c.label} />
+                </>
               ) : (
-                <Zap size={15} className="shrink-0 text-ink3" />
+                <>
+                  {c.id.startsWith('repo:') ? (
+                    <FolderGit2 size={15} className="shrink-0 text-ink3" />
+                  ) : (
+                    <Zap size={15} className="shrink-0 text-ink3" />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                  {c.hint && <span className="shrink-0 truncate text-[12px] text-ink3">{c.hint}</span>}
+                </>
               )}
-              <span className="min-w-0 flex-1 truncate">{c.label}</span>
-              {c.hint && <span className="shrink-0 truncate text-[12px] text-ink3">{c.hint}</span>}
             </button>
           </li>
         ))}

@@ -404,6 +404,7 @@ export const RU: Record<string, string> = {
   'The summary, link and description as Markdown. TASK.md is kept out of git.':
     'Название, ссылка и описание в Markdown. TASK.md git не видит.',
   'Which issues': 'Какие задачи',
+  'Do something, open a repository or a ticket': 'Действие, репозиторий или тикет',
   Order: 'Порядок',
   'Board order': 'Как на доске',
   'By status': 'По статусу',
@@ -517,6 +518,7 @@ export const RU_TOASTS: Pattern[] = [
 
 /** Only in labels and tooltips. */
 export const RU_ATTRS: Pattern[] = [
+  [/^Do something in (.+), open a repository or a ticket$/, (r) => `Действие в ${r}, репозиторий или тикет`],
   [/^Delete (.+)\?$/, (x) => `Удалить ${x}?`],
   [/^Delete (.+)$/, (x) => `Удалить ${x}`],
 ]

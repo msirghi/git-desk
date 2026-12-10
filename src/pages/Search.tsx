@@ -14,8 +14,8 @@ import {
   Zap,
 } from 'lucide-react'
 import type { JiraIssue, JiraSettings } from '../../shared/types.ts'
-import { jiraOn, keyIn, knownIssues, openIssue, useJiraSettings } from '../lib/jira'
-import { StatusPill } from '../components/jira/IssueChip'
+import { issueKeysFor, jiraOn, knownIssues, openIssue, useJiraSettings } from '../lib/jira'
+import { IssueLine } from '../components/jira/IssueChip'
 import { matchCommands, type Command } from '../lib/commands'
 import type { CommitHit, PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
@@ -28,15 +28,13 @@ const MAX_REPOS = 6
 /** Jira issues: the key typed (PROJ-123), or words from the summary of issues seen so far. */
 function matchIssues(q: string, s: JiraSettings | null): Item[] {
   if (!jiraOn(s)) return []
-  const exact =
-    keyIn(q.trim(), s!.projects) ?? (/^[A-Za-z][A-Za-z0-9_]+-\d+$/.test(q.trim()) ? q.trim().toUpperCase() : null)
+  const exact = issueKeysFor(q, s)
   const known = knownIssues()
-  const out: Item[] = []
-  if (exact) out.push({ kind: 'issue', key: exact, issue: known.find((i) => i.key === exact) ?? null })
-  if (q.trim().length >= 3) {
+  const out: Item[] = exact.map((key) => ({ kind: 'issue', key, issue: known.find((i) => i.key === key) ?? null }))
+  if (q.trim().length >= 3 && !/^#?\d+$/.test(q.trim())) {
     const w = q.trim().toLowerCase()
     for (const i of known)
-      if (i.key !== exact && (i.summary.toLowerCase().includes(w) || i.key.toLowerCase().startsWith(w)))
+      if (!exact.includes(i.key) && (i.summary.toLowerCase().includes(w) || i.key.toLowerCase().startsWith(w)))
         out.push({ kind: 'issue', key: i.key, issue: i })
   }
   return out.slice(0, 5)
@@ -295,10 +293,7 @@ export function GlobalSearch({
                 <span className="shrink-0 font-mono text-[12px] text-ink2" data-no-translate>
                   {item.key}
                 </span>
-                <span className="min-w-0 flex-1 truncate" data-no-translate>
-                  {item.issue?.summary ?? ''}
-                </span>
-                {item.issue && <StatusPill status={item.issue.status} />}
+                <IssueLine issueKey={item.key} />
                 <Hint show={i === current}>
                   Open <ChevronRight size={13} />
                 </Hint>

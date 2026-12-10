@@ -60,3 +60,16 @@ function ChipFor({
     </button>
   )
 }
+
+/** A search result's text for an issue: its summary and status, read from Jira if need be. */
+export function IssueLine({ issueKey }: { issueKey: string }) {
+  const issue = useIssue(issueKey)
+  return (
+    <>
+      <span className="min-w-0 flex-1 truncate" data-no-translate>
+        {issue?.summary ?? ''}
+      </span>
+      {issue && <StatusPill status={issue.status} />}
+    </>
+  )
+}

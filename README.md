@@ -199,7 +199,8 @@ by priority or recently updated), your repositories on the right.
 - **Commits** start with `PROJ-123: ` on the issue's branch, and you are told when the key is missing.
 - **Pull requests** opened here get the key and summary as their title and a link to the issue; the issue
   gets a link back and moves to In Review. Merging here moves it to Done. The statuses are set in Settings.
-- **Search** for `PROJ-123` or words from a ticket on the start page.
+- **Open any ticket** from the start page search or ⌘K on any page: type `PROJ-123`, just `123`, or words
+  from its title.
 
 The token stays in `~/.git-desk/jira.json`, readable by you only, and is sent only to your
 `*.atlassian.net` site.

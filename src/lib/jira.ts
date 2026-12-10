@@ -165,3 +165,22 @@ export const OPEN_ISSUE = 'git-desk:open-issue'
 export function openIssue(key: string) {
   window.dispatchEvent(new CustomEvent(OPEN_ISSUE, { detail: key }))
 }
+
+/**
+ * Issue keys a search box means: "PROJ-123", or just "123" (or "#123") for each project
+ * you have issues in, the one you use most first.
+ */
+export function issueKeysFor(query: string, s: JiraSettings | null): string[] {
+  if (!jiraOn(s)) return []
+  const q = query.trim()
+  const key = keyIn(q, s!.projects) ?? (/^[A-Za-z][A-Za-z0-9_]+-\d+$/.test(q) ? q.toUpperCase() : null)
+  if (key) return [key]
+  const n = /^#?(\d{1,7})$/.exec(q)?.[1]
+  if (!n) return []
+  const uses = new Map<string, number>()
+  for (const i of knownIssues()) uses.set(i.key.split('-')[0], (uses.get(i.key.split('-')[0]) ?? 0) + 1)
+  return s!.projects
+    .toSorted((a, b) => (uses.get(b) ?? 0) - (uses.get(a) ?? 0) || a.localeCompare(b))
+    .slice(0, 3)
+    .map((p) => `${p}-${Number(n)}`)
+}

@@ -102,6 +102,8 @@ export const api = {
   snapshots: (id: string) => call<Snapshot[]>(`${repo(id)}/snapshots`),
   takeSnapshot: (id: string) => call<{ snapshot: Snapshot | null }>(`${repo(id)}/snapshot`, { body: {} }),
   snapshotDiff: (id: string, hash: string) => call<FileChange[]>(`${repo(id)}/snapshot-diff?${qs({ hash })}`),
+  snapshotStep: (id: string, hash: string) => call<FileChange[]>(`${repo(id)}/snapshot-step?${qs({ hash })}`),
+  undoStep: (id: string, hash: string) => call<RepoSummary>(`${repo(id)}/snapshot-undo`, { body: { hash } }),
   restoreFromSnapshot: (id: string, hash: string, path: string) =>
     call<RepoSummary>(`${repo(id)}/snapshot-restore`, { body: { hash, path } }),
   discardHunk: (id: string, path: string, header: string) =>

@@ -1,7 +1,8 @@
-// Snapshots of the changed files, taken every few minutes (Settings) or by hand. Pick one to
-// see what changed since, and put any file back the way it was then.
+// Snapshots of the changed files, taken every few minutes (Settings) or by hand: a timeline
+// of an agent's session. Pick one to see that step (what changed since the snapshot before)
+// and take the step back, or what changed since then, and put any file back.
 import { useCallback, useEffect, useState } from 'react'
-import { Camera, Clock, Loader2, RotateCcw } from 'lucide-react'
+import { Camera, Clock, Loader2, RotateCcw, Undo2 } from 'lucide-react'
 import type { FileChange, RepoSummary, Snapshot } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { cx } from '../../lib/format'
@@ -9,6 +10,7 @@ import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
 import { useListNav } from '../../lib/useListNav'
 import { Button, Confirm, DiffView, FileIcon, LineStats } from '../../ui'
+import { TextToggle } from './TextToggle'
 import { Dialog } from '../Dialog'
 
 export function SnapshotsButton({ repo }: { repo: RepoSummary }) {
@@ -32,20 +34,35 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
   const [picked, setPicked] = useState<string | null>(null)
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [shown, setShown] = useState<string | null>(null)
+  const [view, setView] = useState<'step' | 'since'>('step')
   const nav = useListNav()
 
   const load = useCallback(() => api.snapshots(repo.id).then(setList, (e) => notify(errorText(e), 'error')), [repo.id])
   useEffect(() => void load(), [load])
   useEffect(() => {
     if (!picked) return
-    api.snapshotDiff(repo.id, picked).then(setFiles, (e) => notify(errorText(e), 'error'))
-  }, [repo.id, picked])
+    ;(view === 'step' ? api.snapshotStep : api.snapshotDiff)(repo.id, picked).then(setFiles, (e) =>
+      notify(errorText(e), 'error'),
+    )
+  }, [repo.id, picked, view])
 
   const take = async () => {
     try {
       const { snapshot } = await api.takeSnapshot(repo.id)
       notify(snapshot ? 'Snapshot taken' : 'Nothing new since the last snapshot')
       await load()
+    } catch (e) {
+      notify(errorText(e), 'error')
+    }
+  }
+  const undo = async () => {
+    if (!picked) return
+    try {
+      await api.undoStep(repo.id, picked)
+      notify('Took that step back. The files as they were before are in the newest snapshot')
+      await load()
+      setPicked(null)
+      setFiles(null)
     } catch (e) {
       notify(errorText(e), 'error')
     }
@@ -111,12 +128,54 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
           ))}
         </ul>
         <div className="thin-scroll min-h-0 overflow-y-auto">
-          {!picked && <p className="p-3 text-[13px] text-ink2">Pick a snapshot to see what changed since.</p>}
+          {picked && (
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <TextToggle
+                value={view}
+                onChange={(v) => {
+                  setFiles(null)
+                  setView(v)
+                }}
+                options={[
+                  ['step', 'This step'],
+                  ['since', 'Since then'],
+                ]}
+              />
+              <span className="flex-1 text-[12px] text-ink3">
+                {view === 'step'
+                  ? 'What changed between the snapshot before and this one.'
+                  : 'What changed from this snapshot to the files now.'}
+              </span>
+              {view === 'step' && files && files.length > 0 && (
+                <Confirm
+                  question="Take this step back? Later changes stay."
+                  confirm="Undo the step"
+                  label="Undo this step"
+                  onConfirm={() => void undo()}
+                >
+                  <Undo2 size={13} /> Undo this step
+                </Confirm>
+              )}
+            </div>
+          )}
+          {!picked && (
+            <p className="p-3 text-[13px] text-ink2">
+              Pick a snapshot to see that step of the session, or what changed since.
+            </p>
+          )}
           {picked && !files && <Loader2 size={14} className="m-3 animate-spin text-ink3" />}
-          {files?.length === 0 && <p className="p-3 text-[13px] text-ink2">The files are the same as then.</p>}
+          {files?.length === 0 && (
+            <p className="p-3 text-[13px] text-ink2">
+              {view === 'step' ? 'Nothing changed in this step.' : 'The files are the same as then.'}
+            </p>
+          )}
           {files && files.length > 0 && (
             <>
-              <p className="mb-2 text-[12px] text-ink3">Changed since then (red is how it was, green is now):</p>
+              <p className="mb-2 text-[12px] text-ink3">
+                {view === 'step'
+                  ? 'Red is how it was before this step, green is after it:'
+                  : 'Changed since then (red is how it was, green is now):'}
+              </p>
               <ul className="divide-y divide-line rounded-lg border border-line">
                 {files.map((f) => (
                   <li key={f.path}>

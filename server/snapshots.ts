@@ -7,7 +7,8 @@ import { checkPath } from './files.ts'
 import type { RepoRef } from './repos.ts'
 import { listRepos } from './repos.ts'
 import { readConfig } from './store.ts'
-import { rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const REF = 'refs/git-desk/snapshots'
@@ -65,6 +66,44 @@ export async function snapshotDiff(repo: RepoRef, hash: string): Promise<FileCha
   const now = await snapshot(repo)
   const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', hash, now, '--'])
   return parseDiff(out).map((f) => ({ ...f, reviewed: false }))
+}
+
+/** What was there just before this snapshot: the one before it, or the last commit. */
+async function stepBase(repo: RepoRef, hash: string): Promise<string> {
+  const parent = (await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `${hash}^`]))?.trim()
+  return parent || 'HEAD'
+}
+
+const stepPatch = async (repo: RepoRef, hash: string) =>
+  git(repo.path, ['diff', '--no-color', '--no-ext-diff', '--binary', '-U3', await stepBase(repo, hash), hash, '--'])
+
+/** One step of the timeline: what changed between the snapshot before and this one. */
+export async function snapshotStep(repo: RepoRef, hash: string): Promise<FileChange[]> {
+  await known(repo, hash)
+  return parseDiff(await stepPatch(repo, hash)).map((f) => ({ ...f, reviewed: false }))
+}
+
+/** Takes back one step: its changes come out of the files now, the later ones stay. */
+export async function undoStep(repo: RepoRef, hash: string): Promise<void> {
+  await known(repo, hash)
+  const patch = await stepPatch(repo, hash)
+  if (!patch.trim()) throw new GitError('This step changed nothing')
+  // keep what is there now, so the undo itself can be undone from the next snapshot
+  await takeSnapshot(repo).catch(() => null)
+  const dir = await mkdtemp(join(tmpdir(), 'git-desk-step-'))
+  const file = join(dir, 'step.patch')
+  try {
+    await writeFile(file, patch)
+    try {
+      await git(repo.path, ['apply', '-R', '--whitespace=nowarn', file])
+    } catch {
+      throw new GitError(
+        'The same lines changed again after this step, so it can’t be taken back as a whole. Restore the files one by one instead.',
+      )
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 }
 
 /** Puts one file back as it was in the snapshot (deletes it when it didn't exist then). */

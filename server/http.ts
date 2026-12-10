@@ -24,7 +24,15 @@ import {
 } from './jira.ts'
 import { addTodo, clearDone, codeTodos, moveTodo, removeTodo, todos, updateTodo } from './todos.ts'
 import { reflogOf, restoreTo } from './undo.ts'
-import { restoreFromSnapshot, scheduleSnapshots, snapshotDiff, snapshotsOf, takeSnapshot } from './snapshots.ts'
+import {
+  restoreFromSnapshot,
+  scheduleSnapshots,
+  snapshotDiff,
+  snapshotStep,
+  snapshotsOf,
+  takeSnapshot,
+  undoStep,
+} from './snapshots.ts'
 import { discardHunk, saveFile } from './hunks.ts'
 import {
   addTask,
@@ -441,7 +449,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -468,6 +476,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'snapshots') return send(res, 200, await snapshotsOf(repo))
   if (method === 'GET' && action === 'snapshot-diff')
     return send(res, 200, await snapshotDiff(repo, q.get('hash') ?? ''))
+  if (method === 'GET' && action === 'snapshot-step')
+    return send(res, 200, await snapshotStep(repo, q.get('hash') ?? ''))
   if (method === 'GET' && action === 'tags') return send(res, 200, await tagsOf(repo))
   if (method === 'GET' && action === 'bisect') return send(res, 200, await bisectState(repo))
   if (method === 'GET' && action === 'commit-style') return send(res, 200, await commitStyle(repo))
@@ -559,6 +569,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     await restoreTo(repo, str(b.hash, 'hash'))
   } else if (action === 'snapshot') {
     return send(res, 200, { snapshot: await takeSnapshot(repo) })
+  } else if (action === 'snapshot-undo') {
+    await undoStep(repo, str(b.hash, 'hash'))
   } else if (action === 'snapshot-restore') {
     await restoreFromSnapshot(repo, str(b.hash, 'hash'), str(b.path, 'path'))
   } else if (action === 'discard-hunk') {

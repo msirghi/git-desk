@@ -392,6 +392,9 @@ export const RU: Record<string, string> = {
   'The summary, link and description as Markdown. TASK.md is kept out of git.':
     'Название, ссылка и описание в Markdown. TASK.md git не видит.',
   'Which issues': 'Какие задачи',
+  'Back to the start page': 'Назад на главную',
+  'Start page': 'Главная',
+  'Your to-dos: write a new one': 'Ваши дела: записать новое',
   // Tooltips
   'Latest first: the files that changed last go to the top (l)':
     'Сначала последние: файлы, изменённые позже всех, наверху (l)',

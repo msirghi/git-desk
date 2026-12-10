@@ -140,4 +140,10 @@ export const SHORTCUTS: [string, string][] = [
   ['l', 'Latest changes first (uncommitted changes)'],
   ['/', 'Filter files'],
   ['?', 'Show these shortcuts'],
+  ['⇧⌫', 'Back to the start page'],
+  ['g h', 'Start page'],
+  ['g t', 'Your to-dos: write a new one'],
+  ['g p', 'Pull requests'],
+  ['g i', 'Issues'],
+  ['g s', 'Settings'],
 ]

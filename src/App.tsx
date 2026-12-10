@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAgentQuiet } from './lib/agentQuiet'
 import { useTooltips } from './lib/tooltips'
+import { useGlobalKeys } from './lib/globalKeys'
 import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
@@ -67,6 +68,13 @@ export function App() {
   const [target, setTarget] = useState<CommitHit | null>(null)
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
   const home = () => go({ page: 'home' })
+  useGlobalKeys((place) => {
+    if (place === 'todo') {
+      go({ page: 'home' })
+      // the start page may still be drawing
+      setTimeout(() => document.getElementById('todo-input')?.focus(), 50)
+    } else go({ page: place })
+  })
 
   if (desk.locked)
     return (

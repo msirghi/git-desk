@@ -212,16 +212,17 @@ repository changed for a while and then stopped for 2 minutes: the agent has fin
 
 Everything works without the mouse. The focus ring shows only when you use the keyboard.
 
-| Where                                                                              | Keys                                                                                        |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Any list (repositories, pull requests, commits, branches, stashes, scripts, files) | ↑ ↓ or j k to move, Home / End, Enter to open. ↓ starts on the list when nothing is focused |
-| Repository on the start page                                                       | f fetch · p pull · ⇧P push                                                                  |
-| Branches                                                                           | Enter switches to the branch, Delete asks to delete it                                      |
-| File tree and commit dialog                                                        | ← → fold and unfold folders and hunks, Space ticks a file                                   |
-| Repository page                                                                    | ← → or 1–6 switch tabs, u back to all repositories                                          |
-| Pull request, pull requests, settings                                              | u goes back                                                                                 |
-| Dialogs                                                                            | Tab stays inside, Esc closes, the focus returns to what opened it                           |
-| Everywhere but the start page                                                      | ⌘K actions                                                                                  |
+| Where                                                                              | Keys                                                                                                           |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Any list (repositories, pull requests, commits, branches, stashes, scripts, files) | ↑ ↓ or j k to move, Home / End, Enter to open. ↓ starts on the list when nothing is focused                    |
+| Repository on the start page                                                       | f fetch · p pull · ⇧P push                                                                                     |
+| Branches                                                                           | Enter switches to the branch, Delete asks to delete it                                                         |
+| File tree and commit dialog                                                        | ← → fold and unfold folders and hunks, Space ticks a file                                                      |
+| Repository page                                                                    | ← → or 1–6 switch tabs, u back to all repositories                                                             |
+| Pull request, pull requests, settings                                              | u goes back                                                                                                    |
+| Dialogs                                                                            | Tab stays inside, Esc closes, the focus returns to what opened it                                              |
+| Everywhere but the start page                                                      | ⌘K actions                                                                                                     |
+| Everywhere                                                                         | ⇧⌫ back to the start page · g h start page · g t write a to-do · g p pull requests · g i issues · g s settings |
 
 ## What each button does
 

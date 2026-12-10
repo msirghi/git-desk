@@ -90,6 +90,10 @@ all as one message (file, line, code and your note) to paste back to the agent, 
 as `REVIEW_NOTES.md` at the top of the repository (git ignores it, through
 `.git/info/exclude`) and copies a short prompt that points the agent to it.
 
+**Watch an agent work.** Changes updates by itself as files are saved. The clock button (or `l`)
+puts the files changed last at the top, with how long ago; files changed in the last few seconds
+are outlined. **Follow** opens and scrolls to each file the moment it changes.
+
 **Only what is new.** **Checkpoint** remembers the files as they are; **Since …** then shows
 only what changed after it — the agent's next round, not everything again. On a pull request,
 pick **Since your last review** or one commit at a time.

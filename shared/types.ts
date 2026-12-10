@@ -59,6 +59,8 @@ export interface FileChange {
   /** Fingerprint of this exact diff: "viewed" resets when the diff changes. */
   key: string
   reviewed: boolean
+  /** When the file on disk last changed (ISO), for uncommitted changes; none for a deleted file. */
+  modifiedAt?: string
   /** Was marked viewed, but the diff has changed since. */
   changedSinceReview?: boolean
   /** With "hide whitespace" on: nothing left but spacing changes. */

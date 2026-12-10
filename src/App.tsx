@@ -48,7 +48,7 @@ export function App() {
 
   return (
     <div className="min-h-full">
-      <div className={`mx-auto ${open ? 'max-w-6xl' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}>
+      <div className={`mx-auto ${open ? 'max-w-[120rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}>
         {open ? (
           <RepoPage key={open.id} repo={open} desk={desk} onBack={home} />
         ) : route.page === 'settings' ? (

@@ -61,3 +61,131 @@ body {
 button {
   cursor: pointer;
 }
+
+/* Syntax colours (GitHub-like), light then dark */
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-type,
+.hljs-doctag {
+  color: #cf222e;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_ {
+  color: #8250df;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: #0550ae;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-meta .hljs-string {
+  color: #0a3069;
+}
+.hljs-built_in,
+.hljs-symbol {
+  color: #953800;
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  color: #6e7781;
+  font-style: italic;
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  color: #116329;
+}
+.hljs-subst {
+  color: inherit;
+}
+.hljs-section {
+  color: #0550ae;
+  font-weight: 600;
+}
+.hljs-bullet {
+  color: #953800;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}
+.hljs-addition {
+  color: #116329;
+}
+.hljs-deletion {
+  color: #82071e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hljs-keyword,
+  .hljs-meta .hljs-keyword,
+  .hljs-template-tag,
+  .hljs-type,
+  .hljs-doctag {
+    color: #ff7b72;
+  }
+  .hljs-title,
+  .hljs-title.class_,
+  .hljs-title.function_ {
+    color: #d2a8ff;
+  }
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-literal,
+  .hljs-meta,
+  .hljs-number,
+  .hljs-operator,
+  .hljs-variable,
+  .hljs-selector-attr,
+  .hljs-selector-class,
+  .hljs-selector-id,
+  .hljs-section {
+    color: #79c0ff;
+  }
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-meta .hljs-string {
+    color: #a5d6ff;
+  }
+  .hljs-built_in,
+  .hljs-symbol,
+  .hljs-bullet {
+    color: #ffa657;
+  }
+  .hljs-comment,
+  .hljs-code,
+  .hljs-formula {
+    color: #8b949e;
+  }
+  .hljs-name,
+  .hljs-quote,
+  .hljs-selector-tag,
+  .hljs-selector-pseudo,
+  .hljs-addition {
+    color: #7ee787;
+  }
+  .hljs-deletion {
+    color: #ffa198;
+  }
+}
+
+/* Thin scrollbar for side panels */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line2) transparent;
+}

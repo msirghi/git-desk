@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from 'lucide-react'
 import type { FileChange } from '../../shared/types.ts'
 import { cx } from '../lib/format'
-import { FileIcon } from '../ui'
+import { FileIcon, LineStats } from '../ui'
 
 interface Node {
   name: string
@@ -106,7 +106,8 @@ export function FileTree({ files, onSelect }: { files: FileChange[]; onSelect: (
           style={{ paddingLeft: depth * 14 + 4 + 17 }}
         >
           {f.reviewed ? <Check size={14} className="shrink-0 text-add" /> : <FileIcon status={f.status} />}
-          <span className={cx('truncate', f.reviewed && 'text-ink3')}>{f.path.split('/').pop()}</span>
+          <span className={cx('min-w-0 flex-1 truncate', f.reviewed && 'text-ink3')}>{f.path.split('/').pop()}</span>
+          {f.hunks.length > 0 && <LineStats file={f} />}
         </button>
       ))}
     </>

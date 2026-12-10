@@ -97,6 +97,8 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
 
   const done = files.filter((f) => f.reviewed).length
   const all = done === files.length
+  const added = files.reduce((n, f) => n + f.additions, 0)
+  const removed = files.reduce((n, f) => n + f.deletions, 0)
   const isOpen = (f: FileChange) => open[f.path] ?? !f.reviewed
   const shown = (filter ? files.filter((f) => matchesFilter(f.path, filter)) : files).toSorted((a, b) =>
     treeOrder(a.path, b.path),
@@ -105,9 +107,7 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   const jumpTo = (path: string) => {
     setOpen((o) => ({ ...o, [path]: true }))
     setTreeOpen(false)
-    requestAnimationFrame(() =>
-      document.getElementById(`file:${path}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    )
+    requestAnimationFrame(() => document.getElementById(`file:${path}`)?.scrollIntoView({ block: 'start' }))
   }
 
   const toggle = (f: FileChange) => {
@@ -126,10 +126,11 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6">
+    <div className="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-6">
       {/* Wide windows: the tree sits on the left and stays in view while you scroll. */}
       <aside className="hidden lg:block">
-        <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+        <div className="thin-scroll sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-1">
+          <Totals files={files.length} added={added} removed={removed} />
           <FileFilter value={filter} onChange={setFilter} />
           <div className="mt-2">
             <FileTree files={shown} onSelect={jumpTo} />
@@ -159,7 +160,10 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
         </div>
 
         {/* Narrow windows: filter and an on-demand tree above the diffs. */}
-        <div className="mt-4 flex items-center gap-2 lg:hidden">
+        <div className="mt-4 lg:hidden">
+          <Totals files={files.length} added={added} removed={removed} />
+        </div>
+        <div className="mt-2 flex items-center gap-2 lg:hidden">
           <div className="min-w-0 flex-1">
             <FileFilter value={filter} onChange={setFilter} />
           </div>
@@ -247,5 +251,18 @@ function ModeButton({
     >
       {children}
     </button>
+  )
+}
+
+function Totals({ files, added, removed }: { files: number; added: number; removed: number }) {
+  return (
+    <div className="mb-2 flex items-baseline gap-2 text-[13px] text-ink2">
+      <span>
+        {files} changed {files === 1 ? 'file' : 'files'}
+      </span>
+      <span className="font-mono text-[12px] tabular-nums">
+        <span className="text-add">+{added}</span> <span className="text-del">−{removed}</span>
+      </span>
+    </div>
   )
 }

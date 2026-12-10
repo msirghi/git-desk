@@ -1,5 +1,5 @@
 // Small shared pieces of the Git Desk UI.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -18,6 +18,7 @@ import type { Commit, FileChange, RepoSummary, SyncOp } from '../shared/types.ts
 import type { Toast } from './useDesk'
 import { ago } from './lib/time'
 import { cx, isBranchName, short } from './lib/format'
+import { highlightHunk } from './lib/highlight'
 
 type Repo = RepoSummary
 
@@ -234,7 +235,7 @@ export function DiffView({ file, split = false }: { file: FileChange; split?: bo
       {file.hunks.map((hunk, i) => (
         <div key={i}>
           <div className="bg-sunken px-3 text-ink3">{hunk.header}</div>
-          {split ? <SplitHunk lines={hunk.lines} /> : <UnifiedHunk lines={hunk.lines} />}
+          <Hunk path={file.path} lines={hunk.lines} split={split} />
         </div>
       ))}
       {file.truncated && (
@@ -252,7 +253,25 @@ const rowTone = {
   ctx: '',
 }
 
-function UnifiedHunk({ lines }: { lines: FileChange['hunks'][number]['lines'] }) {
+type Lines = FileChange['hunks'][number]['lines']
+
+function Hunk({ path, lines, split }: { path: string; lines: Lines; split: boolean }) {
+  const colored = useMemo(() => {
+    const html = highlightHunk(path, lines)
+    return html && new Map(lines.map((l, i) => [l, { __html: html[i] ?? '' }]))
+  }, [path, lines])
+  const code = (l: Lines[number] | undefined) => (l && colored ? colored.get(l) : undefined)
+  return split ? <SplitHunk lines={lines} code={code} /> : <UnifiedHunk lines={lines} code={code} />
+}
+
+/** Code cell: highlighted HTML when the language is known, else plain text. */
+function Code({ html, text, className }: { html?: { __html: string }; text?: string; className: string }) {
+  return html ? <td className={className} dangerouslySetInnerHTML={html} /> : <td className={className}>{text}</td>
+}
+
+type CodeOf = (l: Lines[number] | undefined) => { __html: string } | undefined
+
+function UnifiedHunk({ lines, code }: { lines: Lines; code: CodeOf }) {
   return (
     <table className="w-full border-collapse">
       <tbody>
@@ -263,7 +282,7 @@ function UnifiedHunk({ lines }: { lines: FileChange['hunks'][number]['lines'] })
             <td className={cx('w-4 select-none', l.type === 'add' && 'text-add', l.type === 'del' && 'text-del')}>
               {l.type === 'add' ? '+' : l.type === 'del' ? '−' : ''}
             </td>
-            <td className="pr-4 whitespace-pre">{l.text}</td>
+            <Code className="pr-4 whitespace-pre" html={code(l)} text={l.text} />
           </tr>
         ))}
       </tbody>
@@ -271,7 +290,7 @@ function UnifiedHunk({ lines }: { lines: FileChange['hunks'][number]['lines'] })
   )
 }
 
-function SplitHunk({ lines }: { lines: FileChange['hunks'][number]['lines'] }) {
+function SplitHunk({ lines, code }: { lines: Lines; code: CodeOf }) {
   // pair deletions with the additions that follow them
   const rows: { left?: (typeof lines)[number]; right?: (typeof lines)[number] }[] = []
   let i = 0
@@ -292,7 +311,11 @@ function SplitHunk({ lines }: { lines: FileChange['hunks'][number]['lines'] }) {
       <td className={cx('w-10 pr-2 text-right text-ink3 select-none', l && rowTone[l.type])}>
         {side === 'left' ? l?.oldNo : l?.newNo}
       </td>
-      <td className={cx('w-1/2 pr-4 whitespace-pre', l ? rowTone[l.type] : 'bg-sunken/60')}>{l?.text}</td>
+      <Code
+        className={cx('w-1/2 pr-4 whitespace-pre', l ? rowTone[l.type] : 'bg-sunken/60')}
+        html={code(l)}
+        text={l?.text}
+      />
     </>
   )
   return (

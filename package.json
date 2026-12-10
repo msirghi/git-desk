@@ -1,0 +1,37 @@
+{
+  "name": "git-desk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,ui -c blue,magenta \"node --watch server/index.ts --dev --no-open\" \"vite\"",
+    "build": "tsc -b && vite build",
+    "start": "node server/index.ts",
+    "type-check": "tsc -b",
+    "lint": "oxlint",
+    "bundle": "node scripts/bundle.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.1.0",
+    "esbuild": "^0.28.2",
+    "oxlint": "^1.94.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "description": "A light local Git client for many repositories",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

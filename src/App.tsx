@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAgentQuiet } from './lib/agentQuiet'
 import { useTooltips } from './lib/tooltips'
 import { useGlobalKeys } from './lib/globalKeys'
+import { useCloseKey } from './lib/closeKey'
 import { TabBar } from './components/TabBar'
 import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
@@ -73,16 +74,14 @@ export function App() {
   const [searching, setSearching] = useState(false)
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
   const home = () => go({ page: 'home' })
+  useCloseKey()
   useGlobalKeys((place) => {
     if (place === 'todo') {
       go({ page: 'home' })
       // the start page may still be drawing
       setTimeout(() => document.getElementById('todo-input')?.focus(), 50)
-    } else if (place === 'search') {
-      if (route.page === 'home' && !open)
-        document.querySelector<HTMLInputElement>('input[aria-label^="Search repositories"]')?.focus()
-      else setSearching(true)
-    } else go({ page: place })
+    } else if (place === 'search') setSearching(true)
+    else go({ page: place })
   })
 
   if (desk.locked)

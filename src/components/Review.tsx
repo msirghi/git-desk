@@ -122,7 +122,8 @@ export function Review({ files, onViewed, fileActions, annotations, aside }: Rev
       )}
 
       <div className={cx('min-w-0', !tree.hidden && 'lg:pl-5')}>
-        <div className="flex items-center gap-4">
+        {/* Stays at the top while you scroll; each file's header sticks just below it. */}
+        <div className="sticky top-0 z-20 flex h-12 items-center gap-4 bg-bg">
           <button
             onClick={tree.toggle}
             title={tree.hidden ? 'Show the file tree' : 'Hide the file tree'}
@@ -201,12 +202,15 @@ export function Review({ files, onViewed, fileActions, annotations, aside }: Rev
                 key={f.path}
                 id={`file:${f.path}`}
                 className={cx(
-                  'scroll-mt-4 overflow-hidden rounded-xl border bg-surface',
+                  'scroll-mt-14 rounded-xl border bg-surface',
                   onViewed && f.reviewed ? 'border-line' : 'border-line2',
                 )}
               >
                 <header
-                  className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3"
+                  className={cx(
+                    'sticky top-12 z-10 flex cursor-pointer items-center justify-between gap-3 bg-surface px-4 py-3',
+                    expanded ? 'rounded-t-xl border-b border-line' : 'rounded-xl',
+                  )}
                   onClick={() => setOpen((o) => ({ ...o, [f.path]: !expanded }))}
                 >
                   <span className={cx('flex min-w-0 items-center gap-2', onViewed && f.reviewed && 'opacity-60')}>
@@ -231,7 +235,7 @@ export function Review({ files, onViewed, fileActions, annotations, aside }: Rev
                   </span>
                 </header>
                 {expanded && (
-                  <div className="border-t border-line">
+                  <div className="overflow-hidden rounded-b-xl">
                     <DiffView file={f} split={split} annotations={annotations} />
                   </div>
                 )}

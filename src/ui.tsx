@@ -151,7 +151,9 @@ export function BranchName({ name, className }: { name: string; className?: stri
   return (
     <span className={cx('inline-flex min-w-0 items-center gap-1 font-mono text-[12px]', className)}>
       <GitBranch size={13} className="shrink-0" />
-      <span className="truncate">{name}</span>
+      <span className="truncate" title={name}>
+        {name}
+      </span>
     </span>
   )
 }

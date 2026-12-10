@@ -23,7 +23,9 @@ import {
 import { addRoot, readConfig, removeRoot } from './store.ts'
 import { PACKAGED, VERSION, install, latestVersion, newer } from './update.ts'
 
-const COOKIE = 'git_desk'
+// Cookies on localhost are shared by every port: name it per port so two copies
+// (say, a test one and the real one) never sign each other out.
+const cookieName = (port: number) => `git_desk_${port}`
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -174,13 +176,13 @@ export function startServer(opts: {
       if (url.pathname === '/auth') {
         if (!same(url.searchParams.get('token') ?? '', opts.token)) throw new HttpError(403, 'Wrong token')
         res.writeHead(302, {
-          'set-cookie': `${COOKIE}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
+          'set-cookie': `${cookieName(opts.port)}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
           location: '/',
         })
         return res.end()
       }
 
-      const authed = same(cookie(req, COOKIE), opts.token)
+      const authed = same(cookie(req, cookieName(opts.port)), opts.token)
       if (url.pathname.startsWith('/api/')) {
         if (!authed) throw new HttpError(401, 'Not signed in: open the link from the terminal')
         return await api(req, res, url, opts.onRestart)

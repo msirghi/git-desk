@@ -75,8 +75,8 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                   className="w-full px-4 py-3 text-left"
                   aria-expanded={picked === c.hash}
                 >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium">{c.message}</span>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="max-w-full truncate font-medium">{c.message}</span>
                     <Refs refs={c.refs} />
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-[12px] text-ink3">

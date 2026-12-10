@@ -72,7 +72,7 @@ export async function summarize(repo: RepoRef): Promise<RepoSummary> {
   const base = { id: repo.id, name: repo.name, path: repo.path, lastFetched: lastFetched(repo.path) }
   try {
     const [status, baseName, changes] = await Promise.all([
-      git(repo.path, ['status', '--porcelain=v2', '--branch', '-z']).then(parseStatus),
+      git(repo.path, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all']).then(parseStatus),
       baseBranch(repo.path),
       changesOf(repo),
     ])
@@ -221,7 +221,7 @@ export async function sync(repo: RepoRef, op: SyncOp): Promise<void> {
     await git(repo.path, ['fetch', '--all', '--prune'], 120_000)
     return
   }
-  const status = parseStatus(await git(repo.path, ['status', '--porcelain=v2', '--branch', '-z']))
+  const status = parseStatus(await git(repo.path, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all']))
   if (status.detached) throw new GitError('HEAD is detached: switch to a branch first')
   if (op === 'pull') {
     if (!status.upstream) throw new GitError(`${status.branch} has no upstream branch to pull from`)

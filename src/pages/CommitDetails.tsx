@@ -110,7 +110,7 @@ export function CommitDetails({ repo, commit, desk }: { repo: RepoSummary; commi
                     <span className="truncate text-[13px] font-medium">{f.path.split('/').pop()}</span>
                     {dir && <span className="hidden truncate text-[12px] text-ink3 sm:inline">{dir}</span>}
                     <span className="flex-1" />
-                    {!f.binary && <LineStats file={f} />}
+                    {f.hunks.length > 0 && <LineStats file={f} />}
                   </button>
                   {expanded && (
                     <div className="border-t border-line">

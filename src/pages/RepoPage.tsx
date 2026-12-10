@@ -16,20 +16,24 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         <ArrowLeft size={14} /> All repositories
       </button>
 
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{repo.name}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink2">
-            <BranchName name={repo.branch} className="text-ink" />
-            {repo.detached && <span className="text-warn">(detached)</span>}
+      {/* Narrow windows: the sync buttons wrap below the title instead of squeezing it. */}
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-[min(100%,18rem)] flex-1">
+          <h1 className="truncate text-2xl font-semibold tracking-tight" title={repo.name}>
+            {repo.name}
+          </h1>
+          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-ink2">
+            <BranchName name={repo.branch} className="min-w-[6rem] shrink text-ink" />
+            {repo.detached && <span className="shrink-0 text-warn">(detached)</span>}
             {!repo.detached && repo.branch !== repo.base && (
-              <>
-                <span>into</span>
-                <span className="font-mono text-[12px]">{repo.base}</span>
-              </>
+              <span className="shrink-0 whitespace-nowrap">
+                into <span className="font-mono text-[12px]">{repo.base}</span>
+              </span>
             )}
           </p>
-          <p className="mt-0.5 truncate font-mono text-[12px] text-ink3">{repo.path}</p>
+          <p className="mt-0.5 truncate font-mono text-[12px] text-ink3" title={repo.path}>
+            {repo.path.replace(/^\/(Users|home)\/[^/]+/, '~')}
+          </p>
         </div>
         <SyncButtons repo={repo} busy={desk.busy[repo.id]} onSync={(op) => void desk.sync(repo.id, op)} />
       </div>
@@ -145,7 +149,7 @@ function Changes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                   <FileIcon status={f.status} />
                   <span className="truncate text-[13px] font-medium">{f.path.split('/').pop()}</span>
                   {dir && <span className="hidden truncate text-[12px] text-ink3 sm:inline">{dir}</span>}
-                  {!f.binary && <LineStats file={f} />}
+                  {f.hunks.length > 0 && <LineStats file={f} />}
                 </span>
                 <ReviewCheck checked={f.reviewed} onToggle={() => toggle(f)} />
               </header>

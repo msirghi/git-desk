@@ -1,6 +1,7 @@
 // One pull request: its description, the same review screen as local changes (tree,
 // colours, Viewed marks that reset when the author changes a file), comments on lines,
 // and one "Post review" that sends the verdict and every comment to GitHub at once.
+import { IssueChip } from '../components/jira/IssueChip'
 import { Conversation, Description, StateButtons } from '../components/pull/Conversation'
 import { usePageKeys } from '../lib/usePageKeys'
 import { usePullView } from '../components/pull/usePullView'
@@ -269,6 +270,9 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
             <span>· by {detail.author}</span>
             <span className="inline-flex min-w-0 items-center gap-1 font-mono text-[12px]">
               <GitBranch size={13} className="text-ink3" /> {detail.baseRef} ← {detail.headRef}
+            </span>
+            <span className="inline-flex min-w-0">
+              <IssueChip text={`${detail.headRef} ${detail.title}`} withSummary />
             </span>
             {detail.draft && detail.state === 'open' && (
               <span className="rounded bg-sunken px-1.5 py-0.5 text-[11px] text-ink2">Draft</span>

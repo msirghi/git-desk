@@ -1,5 +1,6 @@
 // Open a pull request for the current branch: title and description start from its
 // commits; the branch is pushed first if it needs to be.
+import { notify } from '../lib/notify'
 import { Dialog } from './Dialog'
 import { useEffect, useState } from 'react'
 import { GitPullRequest, Loader2 } from 'lucide-react'
@@ -42,6 +43,7 @@ export function PullDialog({
     setBusy(true)
     try {
       const r = await api.createPull(repo.id, { title, body, base, draft })
+      if (r.jira) notify(r.jira)
       onDone(r.url, r.number)
     } catch (e) {
       onError(e instanceof Error ? e.message : String(e))

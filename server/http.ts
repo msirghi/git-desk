@@ -2,6 +2,23 @@
 //  - a Host of localhost / 127.0.0.1 (stops DNS-rebinding sites),
 //  - the token cookie, set once from the link printed in the terminal,
 //  - for writes, the X-Git-Desk header and a JSON body (forces a CORS preflight that we never allow).
+import {
+  JiraError,
+  afterPullMerged,
+  afterPullOpened,
+  branchFor,
+  jiraIssue,
+  jiraIssues,
+  jiraLinks,
+  jiraMe,
+  jiraSettings,
+  myJiraIssues,
+  pullTextFor,
+  saveJiraSettings,
+  startIssue,
+  transitionIssue,
+  writeTaskFile,
+} from './jira.ts'
 import { reflogOf, restoreTo } from './undo.ts'
 import { restoreFromSnapshot, scheduleSnapshots, snapshotDiff, snapshotsOf, takeSnapshot } from './snapshots.ts'
 import { discardHunk, saveFile } from './hunks.ts'
@@ -43,6 +60,7 @@ import {
   pullRef,
   submitReview,
   pullFileBytes,
+  gh,
 } from './github.ts'
 import { blame, fileText, history, imageBytes, imageType, openInEditor } from './files.ts'
 import { subscribe } from './watch.ts'
@@ -63,7 +81,7 @@ import { clearCheckpoint, getCheckpoint, setCheckpoint, sinceCheckpoint } from '
 import { commitChanges, lastCommit, undoLastCommit } from './commit.ts'
 import { conflictsOf, finishOp, markResolved, resolveConflict } from './conflicts.ts'
 import { createPull, deleteBranch, deleteMerged, listBranches, pullDefaults, switchBranch } from './branches.ts'
-import { GitError } from './git.ts'
+import { GitError, gitMaybe } from './git.ts'
 import {
   changesOf,
   commitDetail,
@@ -266,6 +284,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(res, 200, { path: await pickFolder() })
   }
 
+  if (pathname.startsWith('/api/jira/')) return jiraApi(req, res, url, method)
   if (method === 'GET' && pathname === '/api/pulls')
     return send(res, 200, await pullLists(url.searchParams.has('refresh')))
   if (method === 'GET' && pathname === '/api/pull') {
@@ -342,7 +361,20 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       const m = str(b.method, 'method')
       if (m !== 'merge' && m !== 'squash' && m !== 'rebase') throw new HttpError(400, 'Unknown merge method')
       await mergePull(ref, m, b.deleteBranch === true)
-      return send(res, 200, { ok: true })
+      // Move the Jira issue on: its key is in the branch name or the title.
+      const head = await gh([
+        'pr',
+        'view',
+        String(ref.number),
+        '--repo',
+        `${ref.host}/${ref.repo}`,
+        '--json',
+        'headRefName,title',
+      ])
+        .then((o) => JSON.parse(o) as { headRefName: string; title: string })
+        .catch(() => null)
+      const jira = head ? await afterPullMerged(head.headRefName, head.title).catch((e: Error) => e.message) : ''
+      return send(res, 200, { ok: true, jira })
     }
     if (pr[1] === 'reviewed') {
       markPullReviewed(ref, str(b.path, 'path'), str(b.key, 'key'), b.value === true)
@@ -363,6 +395,18 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     stopJob(jb[1])
     return send(res, 200, { ok: true })
   }
+  if (method === 'GET' && pathname === '/api/activity') {
+    // Server-sent events: a repository's id whenever its files change (for "the agent went quiet").
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
+    res.write(': watching\n\n')
+    const stops = listRepos().map((r) => subscribe(r, () => res.write(`data: ${r.id}\n\n`)))
+    const ping = setInterval(() => res.write(': ping\n\n'), 25_000)
+    req.on('close', () => {
+      clearInterval(ping)
+      stops.forEach((s) => s())
+    })
+    return
+  }
   const w = /^\/api\/repos\/([0-9a-f]{10})\/watch$/.exec(pathname)
   if (w && method === 'GET') {
     // Server-sent events: "change" whenever files in the repository change.
@@ -382,7 +426,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -418,7 +462,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'last-commit') return send(res, 200, await lastCommit(repo))
   if (method === 'GET' && action === 'conflicts') return send(res, 200, await conflictsOf(repo))
   if (method === 'GET' && action === 'branches') return send(res, 200, await listBranches(repo))
-  if (method === 'GET' && action === 'pull-defaults') return send(res, 200, await pullDefaults(repo))
+  if (method === 'GET' && action === 'pull-defaults') {
+    const d = await pullDefaults(repo)
+    return send(res, 200, { ...d, ...(await pullTextFor(d.branch, d.title, d.body).catch(() => ({}))) })
+  }
   if (method === 'GET' && action === 'history') return send(res, 200, await history(repo, q.get('path') ?? ''))
   if (method === 'GET' && action === 'worktrees') return send(res, 200, await worktrees(repo))
   if (method === 'GET' && action === 'commits')
@@ -554,6 +601,17 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   } else if (action === 'delete-merged') {
     const deleted = await deleteMerged(repo)
     return send(res, 200, { deleted, summary: await summarize(repo) })
+  } else if (action === 'jira-start') {
+    const started = await startIssue(repo, {
+      key: str(b.key, 'key'),
+      base: typeof b.base === 'string' && b.base ? b.base : (await summarize(repo)).base,
+      worktree: b.worktree === true,
+      taskFile: b.taskFile === true,
+      branch: typeof b.branch === 'string' ? b.branch : undefined,
+    })
+    return send(res, 200, started)
+  } else if (action === 'task-file') {
+    return send(res, 200, { file: await writeTaskFile(repo, str(b.key, 'key')) })
   } else if (action === 'create-pull') {
     const pr = await createPull(repo, {
       title: str(b.title, 'title'),
@@ -561,7 +619,9 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       base: str(b.base, 'base'),
       draft: b.draft === true,
     })
-    return send(res, 200, pr)
+    const branch = ((await gitMaybe(repo.path, ['symbolic-ref', '--short', 'HEAD'])) ?? '').trim()
+    const jira = await afterPullOpened(branch, str(b.title, 'title'), pr.url).catch((e: Error) => e.message)
+    return send(res, 200, { ...pr, jira })
   } else if (action === 'open') {
     await openInEditor(repo, str(b.path, 'path'), Number(b.line), str(b.editor, 'editor') as EditorId)
     return send(res, 200, { ok: true })
@@ -638,7 +698,7 @@ export function startServer(opts: { port: number; token: string; staticDir: stri
       return serveStatic(res, opts.staticDir, url.pathname)
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })
-      if (e instanceof GitError || e instanceof RootError || e instanceof GhError)
+      if (e instanceof GitError || e instanceof RootError || e instanceof GhError || e instanceof JiraError)
         return send(res, 422, { error: e.message })
       if (e instanceof Error && req.url?.startsWith('/api/update')) return send(res, 502, { error: e.message })
       console.error(e)
@@ -649,4 +709,48 @@ export function startServer(opts: { port: number; token: string; staticDir: stri
     server.once('error', reject)
     server.listen(opts.port, '127.0.0.1', () => resolve(server))
   })
+}
+
+/** Jira: settings, your issues, one issue, moving it, and where its work is. */
+async function jiraApi(req: IncomingMessage, res: ServerResponse, url: URL, method: string) {
+  const q = url.searchParams
+  const list = (v: string | null) =>
+    (v ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)
+  const p = url.pathname.slice('/api/jira/'.length)
+  if (method === 'GET') {
+    if (p === 'settings') return send(res, 200, jiraSettings())
+    if (p === 'mine') return send(res, 200, await myJiraIssues(q.get('view') === 'open' ? 'open' : 'sprint'))
+    if (p === 'issues') return send(res, 200, await jiraIssues(list(q.get('keys'))))
+    if (p === 'issue') return send(res, 200, await jiraIssue(q.get('key') ?? ''))
+    if (p === 'links') return send(res, 200, await jiraLinks(list(q.get('keys'))))
+    if (p === 'branch-name') return send(res, 200, { branch: branchFor(q.get('key') ?? '', q.get('summary') ?? '') })
+    throw new HttpError(404, 'Not found')
+  }
+  const b = await body(req)
+  if (p === 'settings') {
+    const moves = b.moves && typeof b.moves === 'object' ? (b.moves as Record<string, unknown>) : null
+    const s = (v: unknown) => (typeof v === 'string' ? v : undefined)
+    return send(
+      res,
+      200,
+      saveJiraSettings({
+        site: s(b.site),
+        email: s(b.email),
+        token: s(b.token),
+        branchFormat: s(b.branchFormat),
+        commitKey: typeof b.commitKey === 'boolean' ? b.commitKey : undefined,
+        moves: moves ? { start: s(moves.start), pull: s(moves.pull), merge: s(moves.merge) } : undefined,
+        clear: b.clear === true,
+      }),
+    )
+  }
+  if (p === 'test') return send(res, 200, await jiraMe())
+  if (p === 'transition') {
+    await transitionIssue(str(b.key, 'key'), str(b.id, 'id'))
+    return send(res, 200, await jiraIssue(str(b.key, 'key')))
+  }
+  throw new HttpError(404, 'Not found')
 }

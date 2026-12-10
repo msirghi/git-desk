@@ -191,7 +191,7 @@ export const api = {
     call<{ deleted: string[]; summary: RepoSummary }>(`${repo(id)}/delete-merged`, { body: {} }),
   pullDefaults: (id: string) => call<PullDefaults>(`${repo(id)}/pull-defaults`),
   createPull: (id: string, p: { title: string; body: string; base: string; draft: boolean }) =>
-    call<{ url: string; number: number }>(`${repo(id)}/create-pull`, { body: p }),
+    call<{ url: string; number: number; jira?: string }>(`${repo(id)}/create-pull`, { body: p }),
   history: (id: string, path: string) => call<Commit[]>(`${repo(id)}/history?${qs({ path })}`),
   open: (id: string, path: string, line: number, editor: EditorId) =>
     call<{ ok: true }>(`${repo(id)}/open`, { body: { path, line, editor } }),
@@ -218,7 +218,7 @@ export const api = {
   checkLog: (p: PullKey, job: number) =>
     call<{ log: string }>(`/api/pull/log?${qs({ host: p.host, repo: p.repo, n: String(p.number), job: String(job) })}`),
   merge: (p: PullKey, method: 'merge' | 'squash' | 'rebase', deleteBranch: boolean) =>
-    call<{ ok: true }>('/api/pull/merge', { body: { ...pk(p), method, deleteBranch } }),
+    call<{ ok: true; jira?: string }>('/api/pull/merge', { body: { ...pk(p), method, deleteBranch } }),
   submitReview: (p: PullKey, draft: ReviewDraft) =>
     call<{ ok: true }>('/api/pull/review', { body: { ...pk(p), ...draft } }),
 }

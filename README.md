@@ -183,6 +183,29 @@ To keep it running in the background, tick **Start Git Desk when I log in** in S
 LaunchAgent on macOS (`~/Library/LaunchAgents/dev.git-desk.plist`), an autostart entry on
 Linux. It runs with `--no-open`.
 
+### Jira
+
+Connect Jira Cloud in **Settings → Jira**: your site (`your-team.atlassian.net`), email and an
+[API token](https://id.atlassian.com/manage-profile/security/api-tokens). The start page becomes a
+dashboard: your tickets on the left (current sprint or all open), your repositories on the right.
+
+- **Keys link everything.** `PROJ-123` in a branch name, commit or pull request title links it to the
+  issue: a chip with its status shows on the repository, the branch and the pull request.
+- **Start an issue.** Open it, pick the repository and press Start: a branch `PROJ-123-short-title`
+  from the latest base branch, or its own folder (a worktree) for an agent, plus `TASK.md` with the
+  issue for the agent (git ignores it). The issue moves to In Progress.
+- **Hand it to an agent.** Copy the issue as Markdown, or save it as `TASK.md` in the repository.
+- **Commits** start with `PROJ-123: ` on the issue's branch, and you are told when the key is missing.
+- **Pull requests** opened here get the key and summary as their title and a link to the issue; the issue
+  gets a link back and moves to In Review. Merging here moves it to Done. The statuses are set in Settings.
+- **Search** for `PROJ-123` or words from a ticket on the start page.
+
+The token stays in `~/.git-desk/jira.json`, readable by you only, and is sent only to your
+`*.atlassian.net` site.
+
+**The agent went quiet.** With notifications on (Settings → Notifications), Git Desk tells you when files in a
+repository changed for a while and then stopped for 2 minutes: the agent has finished or is waiting for you.
+
 ### Keyboard
 
 Everything works without the mouse. The focus ring shows only when you use the keyboard.
@@ -240,7 +263,7 @@ short message; sort those out in the terminal.
   `X-Git-Desk` header and a JSON body, which no other site can send without a CORS preflight.
 - Git runs without a shell and never waits for a password prompt. File paths are checked
   to stay inside the repository before a file is read or opened.
-- Data lives in `~/.git-desk` (`config.json`, `reviewed.json`, `token`, all `0600`).
+- Data lives in `~/.git-desk` (`config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`). The Jira token is sent only to an `https://*.atlassian.net` address.
   Delete `token` to sign every browser out.
 
 ## Develop and release

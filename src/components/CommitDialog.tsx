@@ -57,6 +57,14 @@ export function CommitDialog({
           {f.problem}
         </p>
       )}
+      {f.keyMissing && (
+        <p className="mt-1.5 flex items-center gap-2 text-[12px] text-warn">
+          The message doesn't mention {f.issueKey}, the issue of this branch ·
+          <button className={link} onClick={f.addKey}>
+            Add it
+          </button>
+        </p>
+      )}
 
       <div className="mt-4 flex items-center justify-between text-[13px]">
         <span className="text-ink2">

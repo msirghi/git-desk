@@ -8,14 +8,19 @@ import type { RepoRef } from './repos.ts'
 export const NOTES_FILE = 'REVIEW_NOTES.md'
 
 export async function writeNotesFile(repo: RepoRef, text: string): Promise<string> {
-  const rel = (await git(repo.path, ['rev-parse', '--git-path', 'info/exclude'])).trim()
-  const exclude = isAbsolute(rel) ? rel : join(repo.path, rel)
-  const line = `/${NOTES_FILE}`
+  return writeLocalFile(repo.path, NOTES_FILE, text)
+}
+
+/** A file for you and the agent only: written at the top of the folder, ignored by git. */
+export async function writeLocalFile(folder: string, name: string, text: string): Promise<string> {
+  const rel = (await git(folder, ['rev-parse', '--git-path', 'info/exclude'])).trim()
+  const exclude = isAbsolute(rel) ? rel : join(folder, rel)
+  const line = `/${name}`
   const current = existsSync(exclude) ? readFileSync(exclude, 'utf8') : ''
   if (!current.split('\n').includes(line)) {
     mkdirSync(dirname(exclude), { recursive: true })
     writeFileSync(exclude, `${current}${current && !current.endsWith('\n') ? '\n' : ''}${line}\n`)
   }
-  writeFileSync(join(repo.path, NOTES_FILE), text)
-  return NOTES_FILE
+  writeFileSync(join(folder, name), text)
+  return name
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { IssueChip } from '../components/jira/IssueChip'
 import { UndoDialog } from '../components/UndoDialog'
 import { BisectBar } from '../components/bisect/Bisect'
 import { SnapshotsButton } from '../components/snapshots/Snapshots'
@@ -103,6 +104,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
           </h1>
           <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-ink2">
             <BranchName name={repo.branch} className="min-w-[6rem] shrink text-ink" />
+            <IssueChip text={repo.detached ? null : repo.branch} withSummary />
             {repo.detached && <span className="shrink-0 text-warn">(detached)</span>}
             {!repo.detached && repo.branch !== repo.base && (
               <span className="shrink-0 whitespace-nowrap">

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useAgentQuiet } from './lib/agentQuiet'
+import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
 import { Home } from './pages/Home'
@@ -58,6 +60,7 @@ function useRoute(): [Route, (to: Route) => void] {
 
 export function App() {
   const desk = useDesk()
+  useAgentQuiet(desk.repos)
   const [route, go] = useRoute()
   const [target, setTarget] = useState<CommitHit | null>(null)
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
@@ -75,7 +78,7 @@ export function App() {
   return (
     <div className="min-h-full">
       <main
-        className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
+        className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >
         {open ? (
           <RepoPage key={open.id} repo={open} desk={desk} onBack={home} />
@@ -110,6 +113,7 @@ export function App() {
           onCreate={(name) => desk.createBranch(target.repoId, name, target.commit.hash)}
         />
       )}
+      <IssueHost desk={desk} />
       <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />
       <Toasts toasts={desk.toasts} />
     </div>

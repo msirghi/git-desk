@@ -10,8 +10,12 @@ import {
   GitPullRequest,
   Loader2,
   Search,
+  Ticket,
   Zap,
 } from 'lucide-react'
+import type { JiraIssue, JiraSettings } from '../../shared/types.ts'
+import { jiraOn, keyIn, knownIssues, openIssue, useJiraSettings } from '../lib/jira'
+import { StatusPill } from '../components/jira/IssueChip'
 import { matchCommands, type Command } from '../lib/commands'
 import type { CommitHit, PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
@@ -20,6 +24,23 @@ import { cx, pullHash, short } from '../lib/format'
 import { BranchName, RepoStatus } from '../ui'
 
 const MAX_REPOS = 6
+
+/** Jira issues: the key typed (PROJ-123), or words from the summary of issues seen so far. */
+function matchIssues(q: string, s: JiraSettings | null): Item[] {
+  if (!jiraOn(s)) return []
+  const exact =
+    keyIn(q.trim(), s!.projects) ?? (/^[A-Za-z][A-Za-z0-9_]+-\d+$/.test(q.trim()) ? q.trim().toUpperCase() : null)
+  const known = knownIssues()
+  const out: Item[] = []
+  if (exact) out.push({ kind: 'issue', key: exact, issue: known.find((i) => i.key === exact) ?? null })
+  if (q.trim().length >= 3) {
+    const w = q.trim().toLowerCase()
+    for (const i of known)
+      if (i.key !== exact && (i.summary.toLowerCase().includes(w) || i.key.toLowerCase().startsWith(w)))
+        out.push({ kind: 'issue', key: i.key, issue: i })
+  }
+  return out.slice(0, 5)
+}
 
 function matchRepos(repos: RepoSummary[], q: string): RepoSummary[] {
   const s = q.toLowerCase()
@@ -60,6 +81,7 @@ type Item =
   | { kind: 'pull'; pull: PullRequest }
   | { kind: 'action'; command: Command }
   | { kind: 'commit'; hit: CommitHit }
+  | { kind: 'issue'; key: string; issue: JiraIssue | null }
 
 export function GlobalSearch({
   repos,
@@ -76,6 +98,7 @@ export function GlobalSearch({
   onPick: (hit: CommitHit) => void
 }) {
   const [query, setQuery] = useState('')
+  const jira = useJiraSettings()
   const [hits, setHits] = useState<CommitHit[]>([])
   const [loading, setLoading] = useState(false)
   const [active, setActive] = useState(0)
@@ -119,7 +142,8 @@ export function GlobalSearch({
         .slice(0, 5)
         .map((command) => ({ kind: 'action', command }))
     : []
-  const items = [...repoItems, ...pullItems, ...actionItems, ...commitItems]
+  const issueItems: Item[] = q ? matchIssues(q, jira) : []
+  const items = [...repoItems, ...pullItems, ...actionItems, ...issueItems, ...commitItems]
   const current = Math.min(active, Math.max(items.length - 1, 0))
 
   useEffect(() => {
@@ -130,6 +154,7 @@ export function GlobalSearch({
     if (item.kind === 'repo') onOpenRepo(item.repo.id)
     else if (item.kind === 'pull') location.hash = pullHash(item.pull).slice(1)
     else if (item.kind === 'action') item.command.run()
+    else if (item.kind === 'issue') openIssue(item.key)
     else onPick(item.hit)
     setQuery('')
     setHits([])
@@ -254,6 +279,33 @@ export function GlobalSearch({
             )
           })}
 
+          {issueItems.length > 0 && <Heading>Tickets</Heading>}
+          {issueItems.map((item, k) => {
+            if (item.kind !== 'issue') return null
+            const i = repoItems.length + pullItems.length + actionItems.length + k
+            return (
+              <Row
+                key={item.key}
+                active={i === current}
+                i={i}
+                onHover={() => setActive(i)}
+                onClick={() => choose(item)}
+              >
+                <Ticket size={15} className="shrink-0 text-acc" />
+                <span className="shrink-0 font-mono text-[12px] text-ink2" data-no-translate>
+                  {item.key}
+                </span>
+                <span className="min-w-0 flex-1 truncate" data-no-translate>
+                  {item.issue?.summary ?? ''}
+                </span>
+                {item.issue && <StatusPill status={item.issue.status} />}
+                <Hint show={i === current}>
+                  Open <ChevronRight size={13} />
+                </Hint>
+              </Row>
+            )
+          })}
+
           <Heading>
             Commits
             {loading && <Loader2 size={12} className="animate-spin" />}
@@ -263,7 +315,7 @@ export function GlobalSearch({
           )}
           {commitItems.map((item, k) => {
             if (item.kind !== 'commit') return null
-            const i = repoItems.length + pullItems.length + actionItems.length + k
+            const i = repoItems.length + pullItems.length + actionItems.length + issueItems.length + k
             const h = item.hit
             return (
               <Row

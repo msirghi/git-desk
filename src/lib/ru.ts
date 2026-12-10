@@ -378,6 +378,58 @@ export const RU: Record<string, string> = {
   'Snapshot taken': 'Снимок сделан',
   'Nothing new since the last snapshot': 'С прошлого снимка ничего не изменилось',
   'History rewritten': 'История переписана',
+  // Jira
+  'Your work': 'Ваша работа',
+  Tickets: 'Тикеты',
+  'Current sprint': 'Текущий спринт',
+  'All open': 'Все открытые',
+  'Reload from Jira': 'Обновить из Jira',
+  'Reading Jira…': 'Читаю Jira…',
+  'Not started': 'Не начата',
+  'Open in Jira': 'Открыть в Jira',
+  'Reading the issue…': 'Читаю задачу…',
+  'Move to…': 'Перевести в…',
+  'Move the issue to': 'Перевести задачу в',
+  Work: 'Работа',
+  'checked out': 'текущая',
+  'Start this issue': 'Начать задачу',
+  'In its own folder (a worktree)': 'В отдельной папке (worktree)',
+  'For an agent: your current branch and files stay as they are.':
+    'Для агента: ваша текущая ветка и файлы остаются как есть.',
+  'Write the issue to TASK.md for the agent': 'Записать задачу в TASK.md для агента',
+  'From the latest base branch; moves the issue as set in Settings.':
+    'От свежей базовой ветки; задача переходит в статус из настроек.',
+  'For the agent': 'Для агента',
+  'Copy the issue': 'Скопировать задачу',
+  'The summary, link and description as Markdown. TASK.md is kept out of git.':
+    'Название, ссылка и описание в Markdown. TASK.md git не видит.',
+  'Which issues': 'Какие задачи',
+  Jira: 'Jira',
+  'Your issues on the start page, next to your repositories. The token stays on this computer (in ~/.git-desk, readable by you only) and is sent only to your Jira site.':
+    'Ваши задачи на главной, рядом с репозиториями. Токен хранится только на этом компьютере (в ~/.git-desk, доступен только вам) и отправляется только на ваш сайт Jira.',
+  Site: 'Сайт',
+  Email: 'Email',
+  'API token': 'API-токен',
+  'Make a token at': 'Создать токен:',
+  'Saved — type to replace it': 'Сохранён — введите, чтобы заменить',
+  'Paste the token': 'Вставьте токен',
+  'Move the issue when you…': 'Переводить задачу, когда вы…',
+  'Start it': 'Начинаете её',
+  'Open its pull request': 'Открываете pull request',
+  'Merge it': 'Мёржите',
+  'Leave it where it is': 'Не трогать',
+  'Status names as your board spells them. Opening the pull request also links it in the issue.':
+    'Названия статусов как на вашей доске. При открытии pull request ссылка на него появится в задаче.',
+  'New branch names': 'Имена новых веток',
+  Connect: 'Подключить',
+  Disconnect: 'Отключить',
+  'Start commit messages with the issue key on its branch (PROJ-123: …)':
+    'Начинать сообщения коммитов с ключа задачи на её ветке (PROJ-123: …)',
+  'When an agent goes quiet: files in a repository changed for a while, then nothing for 2 minutes':
+    'Когда агент затих: файлы в репозитории менялись, а потом 2 минуты ничего',
+  "The message doesn't mention": 'В сообщении нет',
+  ', the issue of this branch ·': ', задачи этой ветки ·',
+  'Add it': 'Добавить',
 }
 
 const n = (k: number, one: string, few: string, many: string) => {
@@ -390,6 +442,17 @@ type Pattern = [RegExp, (...m: string[]) => string]
 
 /** Text with numbers in it, anywhere. */
 export const RU_PATTERNS: Pattern[] = [
+  [/^(\d+) assigned to you$/, (c) => `Назначено на вас: ${c}`],
+  [
+    /^(\d+) assigned to you · no sprints here, showing all open$/,
+    (c) => `Назначено на вас: ${c} · спринтов нет, показаны все открытые`,
+  ],
+  [
+    /^Nothing assigned to you( in this sprint)?\.$/,
+    (sp) => `На вас ничего не назначено${sp ? ' в этом спринте' : ''}.`,
+  ],
+  [/^Signed in as (.+)$/, (n) => `Вход как ${n}`],
+  [/^Save TASK\.md in (.+)$/, (r) => `Сохранить TASK.md в ${r}`],
   [/^Changes · (\d+)$/, (c) => `Изменения · ${c}`],
   [/^(\d+) repositories$/, (c) => `${c} ${n(+c, 'репозиторий', 'репозитория', 'репозиториев')}`],
   [
@@ -423,6 +486,14 @@ export const RU_PATTERNS: Pattern[] = [
 
 /** Only in toasts: these could match a commit message elsewhere. */
 export const RU_TOASTS: Pattern[] = [
+  [/^Connected to Jira as (.+)$/, (n) => `Подключено к Jira как ${n}`],
+  [/^Disconnected from Jira: the token is deleted$/, () => 'Jira отключена: токен удалён'],
+  [/^Copied the issue for the agent$/, () => 'Задача скопирована для агента'],
+  [/^Saved TASK\.md: the agent can read it, git ignores it$/, () => 'TASK.md сохранён: агент его прочтёт, git — нет'],
+  [/^Created (.+) in its own folder$/, (b) => `Создана ${b} в отдельной папке`],
+  [/^Moved (\S+) to (.+)$/, (k, st) => `${k} переведена в ${st}`],
+  [/^(\S+) is now (.+)$/, (k, st) => `${k} теперь ${st}`],
+  [/^Linked it in (\S+)$/, (k) => `Ссылка добавлена в ${k}`],
   [/^Committed (\w+)( and pushed)?$/, (h, p) => `Закоммичено ${h}${p ? ' и запушено' : ''}`],
   [/^Deleted (\d+) merged (branch|branches)$/, (c) => `Удалено смёрженных веток: ${c}`],
   [/^Discarded a part of (.+)$/, (f) => `Откатили кусок ${f}`],

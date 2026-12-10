@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react'
 import { useInstall } from '../lib/install'
 import { Look } from './settings/Look'
+import { JiraSection } from './settings/Jira'
+import { quietOn, setQuiet } from '../lib/agentQuiet'
 import { Autostart } from './settings/Autostart'
 import { AutoSnapshots, BackgroundFetch } from './settings/BackgroundFetch'
 import { CODE_SIZES, UI_SCALES, codeSize, setCodeSize, setUiScale, uiScale } from '../lib/appearance'
@@ -78,6 +80,8 @@ export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
         </div>
       </section>
 
+      <JiraSection />
+
       <Look />
 
       <TextSize />
@@ -122,6 +126,7 @@ function Editor() {
 function Notifications() {
   const [on, setOn] = useState(notifyOn)
   const [denied, setDenied] = useState(false)
+  const [quiet, setQuietState] = useState(quietOn)
   if (!notifySupported()) return null
   return (
     <section className="mt-12 border-t border-line pt-6">
@@ -140,6 +145,19 @@ function Notifications() {
         />
         Desktop notifications: a review is requested from you, checks fail on your pull request, it is approved or
         changes are requested
+      </label>
+      <label className="mt-2 flex cursor-pointer items-center gap-2 text-[13px]">
+        <input
+          type="checkbox"
+          checked={quiet}
+          disabled={!on}
+          className="accent-acc"
+          onChange={(e) => {
+            setQuiet(e.target.checked)
+            setQuietState(e.target.checked)
+          }}
+        />
+        When an agent goes quiet: files in a repository changed for a while, then nothing for 2 minutes
       </label>
       <p className="mt-1 text-[12px] text-ink3">They come while Git Desk is open in a tab or as the installed app.</p>
       {denied && (

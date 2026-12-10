@@ -25,8 +25,9 @@ export function MergeButton({ pr, blocked, onDone }: { pr: PullKey; blocked: str
     setBusy(true)
     localStorage.setItem(KEY, method)
     try {
-      await api.merge(pr, method, del)
+      const r = await api.merge(pr, method, del)
       notify(`Merged #${pr.number}`)
+      if (r.jira) notify(r.jira)
       setOpen(false)
       onDone()
     } catch (e) {

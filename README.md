@@ -98,7 +98,7 @@ that brought the line in.
 
 **Find things.** ⇧U also searches the code of every repository (`git grep`, new files included). ⌘E lists
 the files you worked with lately in every repository: Enter opens one in your editor, ⌥Enter its repository.
-Star a repository (or press `s` on it) to keep it at the top of the start page. Commits → **Branch graph**
+Star a repository (or press `s` on it) to keep it at the top of the start page; drag favorites (or ⌥↑ ⌥↓) into the order you like. To-dos reorder the same way. Commits → **Branch graph**
 draws every branch with its merges, remembered per repository.
 
 **Checks** (next to Commit) run the project's own scripts — lint, tests, type checks — all at once

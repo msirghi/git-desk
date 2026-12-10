@@ -62,5 +62,13 @@ function optimistic(l: Todo[], op: TodoOp): Todo[] {
   if (op.op === 'update') return l.map((t) => (t.id === op.id ? { ...t, ...op, id: t.id } : t))
   if (op.op === 'remove') return l.filter((t) => t.id !== op.id)
   if (op.op === 'clear-done') return l.filter((t) => !t.done)
+  if (op.op === 'move') {
+    const t = l.find((x) => x.id === op.id)
+    if (!t) return l
+    const rest = l.filter((x) => x !== t)
+    const at = op.before ? rest.findIndex((x) => x.id === op.before) : -1
+    rest.splice(at < 0 ? rest.length : at, 0, t)
+    return rest
+  }
   return l
 }

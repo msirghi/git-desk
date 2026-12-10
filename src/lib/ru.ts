@@ -610,6 +610,9 @@ export const RU: Record<string, string> = {
   'Delete this new file': 'Удалить этот новый файл',
   'Discard the changes in this file': 'Отменить изменения в этом файле',
   'Discard changes': 'Отменить изменения',
+  'Remove from favorites (s). Drag the row, or ⌥↑ ⌥↓, to reorder favorites':
+    'Убрать из избранного (s). Перетащите строку или нажмите ⌥↑ ⌥↓, чтобы поменять порядок',
+  'Drag to reorder, or ⌥↑ ⌥↓': 'Перетащите, чтобы поменять порядок, или ⌥↑ ⌥↓',
 }
 
 const n = (k: number, one: string, few: string, many: string) => {

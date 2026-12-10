@@ -10,6 +10,7 @@ import { cx } from '../../lib/format'
 import { jiraOn, useJiraSettings } from '../../lib/jira'
 import { errorText, notify } from '../../lib/notify'
 import { useListNav } from '../../lib/useListNav'
+import { useReorder } from '../../lib/useReorder'
 import { IssueChip } from '../jira/IssueChip'
 import { TicketDialog } from './TicketDialog'
 import { addTodo, sameSource, useTodos } from './useTodos'
@@ -33,6 +34,10 @@ export function Todos({ version }: { version: number }) {
   const [showDone, setShowDone] = useState(false)
   const [making, setMaking] = useState<Making | null>(null)
   const nav = useListNav<HTMLDivElement>()
+  const order = useReorder(
+    (t.list ?? []).filter((x) => !x.done).map((x) => x.id),
+    (id, before) => void t.run({ op: 'move', id, before }),
+  )
 
   const open = (t.list ?? []).filter((x) => !x.done)
   const done = (t.list ?? []).filter((x) => x.done)
@@ -86,6 +91,7 @@ export function Todos({ version }: { version: number }) {
                 key={x.id}
                 todo={x}
                 run={t.run}
+                order={order}
                 onTicket={jira && !x.issueKey ? () => ticketFor(x) : undefined}
               />
             ))}
@@ -162,16 +168,26 @@ export function Todos({ version }: { version: number }) {
 function TodoRow({
   todo,
   run,
+  order,
   onTicket,
 }: {
   todo: Todo
   run: ReturnType<typeof useTodos>['run']
+  /** Open to-dos can be dragged into a new order (or ⌥↑ / ⌥↓). */
+  order?: ReturnType<typeof useReorder>
   onTicket?: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(todo.text)
   return (
-    <li className="group flex items-start gap-3 py-2.5">
+    <li
+      {...(order && !editing ? order.props(todo.id) : {})}
+      onKeyDown={(e) => {
+        if (order && !editing) order.onKey(todo.id, e)
+      }}
+      title={order ? 'Drag to reorder, or ⌥↑ ⌥↓' : undefined}
+      className={cx('group flex items-start gap-3 py-2.5', order && 'cursor-grab', order?.line(todo.id))}
+    >
       <input
         type="checkbox"
         checked={todo.done}

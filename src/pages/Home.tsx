@@ -24,7 +24,8 @@ import { GlobalSearch } from './Search'
 import { commandsFor } from '../lib/commands'
 import { useListNav } from '../lib/useListNav'
 import { CleanupButton } from '../components/Cleanup'
-import { favoritesFirst, toggleFavorite, useFavorites } from '../lib/favorites'
+import { favoritesFirst, moveFavorite, toggleFavorite, useFavorites } from '../lib/favorites'
+import { useReorder } from '../lib/useReorder'
 import { cx } from '../lib/format'
 import type { RepoSummary } from '../../shared/types.ts'
 
@@ -49,6 +50,10 @@ export function Home({
 }) {
   const favs = useFavorites()
   const repos = favoritesFirst(desk.repos ?? [], favs)
+  // favorites keep the order you drag them into (or ⌥↑ / ⌥↓ on one)
+  const shownFavs = repos.filter((r) => favs.includes(r.id)).map((r) => r.id)
+  const order = useReorder(shownFavs, moveFavorite)
+  const movable = (id: string) => shownFavs.length > 1 && shownFavs.includes(id)
   const jira = jiraOn(useJiraSettings())
   const list = useListNav<HTMLUListElement>({ primary: true })
   const anyBusy = Object.values(desk.busy).some(Boolean)
@@ -155,12 +160,20 @@ export function Home({
             {repos.map((r) => (
               <li
                 key={r.id}
-                className="group relative -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 hover:bg-surface"
+                {...(movable(r.id) ? order.props(r.id) : {})}
+                className={cx(
+                  'group relative -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 hover:bg-surface',
+                  movable(r.id) && order.line(r.id),
+                )}
               >
                 <button
                   onClick={() => toggleFavorite(r.id)}
                   aria-pressed={favs.includes(r.id)}
-                  title={favs.includes(r.id) ? 'Remove from favorites' : 'Add to favorites: it stays at the top (s)'}
+                  title={
+                    favs.includes(r.id)
+                      ? 'Remove from favorites (s). Drag the row, or ⌥↑ ⌥↓, to reorder favorites'
+                      : 'Add to favorites: it stays at the top (s)'
+                  }
                   className={cx(
                     'relative z-10 -mr-2 shrink-0 rounded p-1 hover:bg-sunken',
                     favs.includes(r.id)
@@ -181,6 +194,12 @@ export function Home({
                         onOpen(r.id)
                       }}
                       onKeyDown={(e) => {
+                        const row = e.currentTarget
+                        if (movable(r.id) && order.onKey(r.id, e)) {
+                          // the row moved: keep the focus on it
+                          requestAnimationFrame(() => row.focus())
+                          return
+                        }
                         if (e.metaKey || e.ctrlKey || e.altKey) return
                         if (e.key === 's') {
                           e.preventDefault()
@@ -200,8 +219,8 @@ export function Home({
                     <RepoStatus repo={r} busy={desk.busy[r.id]} />
                   </div>
                   <div className="mt-1 flex min-w-0 items-center gap-3 text-ink3">
-                    <BranchName name={r.branch} className="min-w-[5rem]" />
-                    <IssueChip text={r.branch} />
+                    <BranchName name={r.branch} className="min-w-[7rem] shrink" />
+                    <IssueChip text={r.branch} statusOnly />
                     {r.changed > 0 && (r.added > 0 || r.removed > 0) && (
                       <span className="shrink-0 font-mono text-[12px] tabular-nums" title="Uncommitted lines">
                         <span className="text-add">+{r.added}</span> <span className="text-del">−{r.removed}</span>
@@ -217,7 +236,7 @@ export function Home({
                     )}
                     {r.lastFetched && (
                       <span
-                        className="hidden min-w-0 truncate text-[12px] whitespace-nowrap sm:inline"
+                        className="hidden min-w-0 shrink-[4] truncate text-[12px] whitespace-nowrap sm:inline"
                         title="Last fetch"
                       >
                         fetched {ago(r.lastFetched)}

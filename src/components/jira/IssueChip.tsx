@@ -25,10 +25,35 @@ export function StatusPill({ status, className }: { status: JiraStatus; classNam
 }
 
 /** "PROJ-123 · In Progress" for the key in this text, or nothing. */
-export function IssueChip({ text, withSummary = false }: { text: string | null | undefined; withSummary?: boolean }) {
+export function IssueChip({
+  text,
+  withSummary = false,
+  statusOnly = false,
+}: {
+  text: string | null | undefined
+  withSummary?: boolean
+  /** Only the status, where the key already shows (a branch named after it). */
+  statusOnly?: boolean
+}) {
   const key = useIssueKey(text)
   const issue = useIssue(key)
   if (!key) return null
+  if (statusOnly && issue)
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          openIssue(key)
+        }}
+        title={`${key}: ${issue.summary}`}
+        aria-label={`${key}: ${issue.status.name}`}
+        className="relative z-10 shrink-0 rounded hover:ring-1 hover:ring-acc"
+      >
+        <StatusPill status={issue.status} />
+      </button>
+    )
   return <ChipFor issueKey={key} issue={issue} withSummary={withSummary} />
 }
 
@@ -50,7 +75,10 @@ function ChipFor({
         openIssue(issueKey)
       }}
       title={issue ? `${issueKey}: ${issue.summary}` : `Open ${issueKey}`}
-      className="relative z-10 inline-flex max-w-full min-w-0 shrink items-center gap-1.5 rounded-md border border-line2 px-1.5 py-0.5 text-[12px] hover:border-acc"
+      className={cx(
+        'relative z-10 inline-flex max-w-full items-center gap-1.5 overflow-hidden rounded-md border border-line2 px-1.5 py-0.5 text-[12px] hover:border-acc',
+        withSummary && issue ? 'min-w-0 shrink' : 'shrink-0',
+      )}
     >
       <span className="shrink-0 font-mono text-[11px] text-ink2" data-no-translate>
         {issueKey}

@@ -17,7 +17,7 @@ export function SnapshotsButton({ repo }: { repo: RepoSummary }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        title="Snapshots: put a file back the way it was a few minutes ago"
+        title="Snapshots: earlier copies of your changed files. Put a file back the way it was a few minutes ago"
         className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
       >
         <Clock size={13} /> <span className="hidden md:inline">Snapshots</span>

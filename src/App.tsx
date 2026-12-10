@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAgentQuiet } from './lib/agentQuiet'
+import { useTooltips } from './lib/tooltips'
 import { IssueHost } from './components/jira/IssuePanel'
 import { Lock } from 'lucide-react'
 import type { CommitHit } from '../shared/types.ts'
@@ -61,6 +62,7 @@ function useRoute(): [Route, (to: Route) => void] {
 export function App() {
   const desk = useDesk()
   useAgentQuiet(desk.repos)
+  useTooltips()
   const [route, go] = useRoute()
   const [target, setTarget] = useState<CommitHit | null>(null)
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined

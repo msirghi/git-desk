@@ -130,7 +130,12 @@ export function SyncButtons({
     spin(op) ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />
   return (
     <div className="flex items-center gap-1.5">
-      <Button kind="ghost" disabled={!!busy} onClick={() => onSync('fetch')} title="git fetch">
+      <Button
+        kind="ghost"
+        disabled={!!busy}
+        onClick={() => onSync('fetch')}
+        title="Fetch: check the remote for new commits, without changing your files"
+      >
         {icon('fetch', RefreshCw)}
         {!compact && 'Fetch'}
       </Button>
@@ -138,7 +143,7 @@ export function SyncButtons({
         kind={repo.behind ? 'secondary' : 'ghost'}
         disabled={!!busy}
         onClick={() => onSync('pull')}
-        title="git pull"
+        title="Pull: bring the new commits from the remote into your branch"
       >
         {icon('pull', ArrowDown)}
         {!compact && 'Pull'}
@@ -148,7 +153,7 @@ export function SyncButtons({
         kind={repo.ahead ? 'secondary' : 'ghost'}
         disabled={!!busy}
         onClick={() => onSync('push')}
-        title="git push"
+        title="Push: send your commits to the remote"
       >
         {icon('push', ArrowUp)}
         {!compact && 'Push'}

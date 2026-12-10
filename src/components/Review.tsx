@@ -267,7 +267,12 @@ export function Review({
                   {all ? 'All reviewed' : `${done} of ${files.length} reviewed`}
                 </span>
                 {!all && (
-                  <Button kind="secondary" className="h-7 px-2.5 text-[12px]" onClick={nav.nextUnviewed}>
+                  <Button
+                    kind="secondary"
+                    className="h-7 px-2.5 text-[12px]"
+                    onClick={nav.nextUnviewed}
+                    title="Go to the next file you haven't marked as viewed (n)"
+                  >
                     Next <Kbd>n</Kbd>
                   </Button>
                 )}
@@ -281,14 +286,14 @@ export function Review({
                   <IconToggle
                     active={latest.latest}
                     onClick={() => latest.setLatest(!latest.latest)}
-                    title="Latest changes first (l)"
+                    title="Latest first: the files that changed last go to the top (l)"
                   >
                     <Clock size={15} />
                   </IconToggle>
                   <IconToggle
                     active={latest.follow}
                     onClick={() => latest.setFollow(!latest.follow)}
-                    title="Follow: open and scroll to each file as it changes"
+                    title="Follow: jump to each file as it changes, to watch an agent work"
                   >
                     <LocateFixed size={15} />
                   </IconToggle>
@@ -301,14 +306,26 @@ export function Review({
               >
                 {allOpen ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
               </IconToggle>
-              <IconToggle active={ws} onClick={() => setWhitespace(!ws)} title="Hide whitespace changes (w)">
+              <IconToggle
+                active={ws}
+                onClick={() => setWhitespace(!ws)}
+                title="Hide changes that are only spaces and line breaks (w)"
+              >
                 <Pilcrow size={15} />
               </IconToggle>
               <div className="ml-1 flex rounded-md border border-line2 p-0.5">
-                <ModeButton active={!split} onClick={() => setMode(false)} title="Unified (s)">
+                <ModeButton
+                  active={!split}
+                  onClick={() => setMode(false)}
+                  title="One column: removed and added lines one under the other (s)"
+                >
                   <Rows2 size={14} />
                 </ModeButton>
-                <ModeButton active={split} onClick={() => setMode(true)} title="Side by side (s)">
+                <ModeButton
+                  active={split}
+                  onClick={() => setMode(true)}
+                  title="Two columns: the old file on the left, the new on the right (s)"
+                >
                   <Columns2 size={14} />
                 </ModeButton>
               </div>

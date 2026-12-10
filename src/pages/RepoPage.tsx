@@ -363,7 +363,12 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
             {cp.controls}
             <SnapshotsButton repo={repo} />
             {notes.button}
-            <Button kind="primary" className="h-7 px-2.5 text-[12px]" onClick={() => setCommitting(true)}>
+            <Button
+              kind="primary"
+              className="h-7 px-2.5 text-[12px]"
+              onClick={() => setCommitting(true)}
+              title="Choose the files and write the message, then save them as a commit"
+            >
               <GitCommitHorizontal size={14} /> Commit…
             </Button>
           </>

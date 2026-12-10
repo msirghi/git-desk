@@ -54,23 +54,27 @@ export function useCheckpoint(repo: RepoSummary, tick: number) {
     cx('h-6 rounded px-2 text-[12px] whitespace-nowrap', on ? 'bg-acc text-white' : 'text-ink2 hover:text-ink')
   const controls = checkpoint ? (
     <div className="flex items-center gap-0.5 rounded-md border border-line2 p-0.5">
-      <button className={seg(!active)} onClick={() => setSince(false)}>
+      <button className={seg(!active)} onClick={() => setSince(false)} title="All: every change not yet committed">
         All
       </button>
-      <button className={seg(active)} onClick={() => setSince(true)} title={`Checkpoint set ${ago(checkpoint.at)}`}>
+      <button
+        className={seg(active)}
+        onClick={() => setSince(true)}
+        title={`Since: only what changed after the checkpoint, set ${ago(checkpoint.at)}`}
+      >
         Since {ago(checkpoint.at)}
       </button>
       <button
         className="rounded p-1 text-ink3 hover:text-ink"
         onClick={() => void set()}
-        title="Move the checkpoint to now"
+        title="Move the checkpoint to now: what you see so far counts as reviewed"
       >
         <Flag size={12} />
       </button>
       <button
         className="rounded p-1 text-ink3 hover:text-del"
         onClick={() => void clear()}
-        title="Remove the checkpoint"
+        title="Remove the checkpoint and show every change again"
       >
         <X size={12} />
       </button>
@@ -78,7 +82,7 @@ export function useCheckpoint(repo: RepoSummary, tick: number) {
   ) : (
     <button
       onClick={() => void set()}
-      title="Remember the files as they are now, to see later only what changed after"
+      title="Checkpoint: remember the files as they are now. Later, “Since” shows only what changed after it — handy between an agent’s steps"
       className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
     >
       <Flag size={13} /> Checkpoint

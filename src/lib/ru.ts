@@ -218,8 +218,6 @@ export const RU: Record<string, string> = {
     'Копии незакоммиченных файлов, вне всех веток. Автоматические включаются в Настройках.',
   'Changed since then (red is how it was, green is now):':
     'Изменилось с тех пор (красное — как было, зелёное — сейчас):',
-  'Snapshots: put a file back the way it was a few minutes ago':
-    'Снимки: вернуть файл к тому, каким он был несколько минут назад',
   'Keep a copy of your uncommitted files on a schedule, while an agent works. Any file can go back to how it was (Changes → Snapshots). Only taken when something changed.':
     'Сохранять копию незакоммиченных файлов по расписанию, пока работает агент. Любой файл можно вернуть (Изменения → Снимки). Снимок делается, только если что-то изменилось.',
   'Fetch every repository on a schedule while Git Desk runs. It only downloads: your branches and files don’t change.':
@@ -247,10 +245,7 @@ export const RU: Record<string, string> = {
   'Filter branches': 'Фильтр веток',
   'Find in the diffs': 'Найти в diff',
   'Find in the diffs (f)': 'Найти в diff (f)',
-  'Latest changes first (l)': 'Сначала последние изменения (l)',
   'Latest changes first (uncommitted changes)': 'Сначала последние изменения (незакоммиченные)',
-  'Follow: open and scroll to each file as it changes':
-    'Следить: открывать и показывать каждый файл, как только он меняется',
   'Notes for the agent': 'Заметки для агента',
   'Note for the agent': 'Заметка для агента',
   'What should the agent change here?': 'Что агенту здесь поменять?',
@@ -287,15 +282,8 @@ export const RU: Record<string, string> = {
   'Command or repository': 'Команда или репозиторий',
   'Whole interface': 'Весь интерфейс',
   'Code in diffs': 'Код в diff',
-  'Side by side (s)': 'Рядом (s)',
-  'Unified (s)': 'Одной колонкой (s)',
-  'Hide whitespace changes (w)': 'Скрыть изменения пробелов (w)',
   'Blame and history': 'Blame и история',
   Checkpoint: 'Чекпоинт',
-  'Move the checkpoint to now': 'Перенести чекпоинт на сейчас',
-  'Remove the checkpoint': 'Убрать чекпоинт',
-  'Remember the files as they are now, to see later only what changed after':
-    'Запомнить файлы сейчас, чтобы потом видеть только то, что изменилось после',
 
   // more
   'with changes older than a day': 'с изменениями старше суток',
@@ -404,6 +392,34 @@ export const RU: Record<string, string> = {
   'The summary, link and description as Markdown. TASK.md is kept out of git.':
     'Название, ссылка и описание в Markdown. TASK.md git не видит.',
   'Which issues': 'Какие задачи',
+  // Tooltips
+  'Latest first: the files that changed last go to the top (l)':
+    'Сначала последние: файлы, изменённые позже всех, наверху (l)',
+  'Follow: jump to each file as it changes, to watch an agent work':
+    'Следить: переходить к каждому файлу, как только он меняется, — чтобы смотреть, как работает агент',
+  'Hide changes that are only spaces and line breaks (w)':
+    'Скрыть изменения, где поменялись только пробелы и переносы строк (w)',
+  'One column: removed and added lines one under the other (s)':
+    'Одна колонка: удалённые и добавленные строки друг под другом (s)',
+  'Two columns: the old file on the left, the new on the right (s)': 'Две колонки: старый файл слева, новый справа (s)',
+  "Go to the next file you haven't marked as viewed (n)":
+    'Перейти к следующему файлу, который вы ещё не отметили просмотренным (n)',
+  'Notes for the agent: comment on lines as you review, then copy them all for the agent in one go':
+    'Заметки для агента: комментируйте строки по ходу ревью, потом скопируйте их агенту разом',
+  'Choose the files and write the message, then save them as a commit':
+    'Выбрать файлы и написать сообщение, затем сохранить их коммитом',
+  'Fetch: check the remote for new commits, without changing your files':
+    'Fetch: проверить, есть ли новые коммиты на сервере, не меняя ваши файлы',
+  'Pull: bring the new commits from the remote into your branch': 'Pull: забрать новые коммиты с сервера в вашу ветку',
+  'Push: send your commits to the remote': 'Push: отправить ваши коммиты на сервер',
+  'All: every change not yet committed': 'Все: все изменения, которые ещё не закоммичены',
+  'Move the checkpoint to now: what you see so far counts as reviewed':
+    'Перенести чекпоинт на сейчас: всё, что видно сейчас, считается просмотренным',
+  'Remove the checkpoint and show every change again': 'Убрать чекпоинт и снова показывать все изменения',
+  'Checkpoint: remember the files as they are now. Later, “Since” shows only what changed after it — handy between an agent’s steps':
+    'Чекпоинт: запомнить файлы как есть сейчас. Потом «С …» покажет только то, что изменилось после, — удобно между шагами агента',
+  'Snapshots: earlier copies of your changed files. Put a file back the way it was a few minutes ago':
+    'Снимки: прошлые копии изменённых файлов. Верните файл к тому, каким он был несколько минут назад',
   'Do something, open a repository or a ticket': 'Действие, репозиторий или тикет',
   Order: 'Порядок',
   'Board order': 'Как на доске',
@@ -518,6 +534,10 @@ export const RU_TOASTS: Pattern[] = [
 
 /** Only in labels and tooltips. */
 export const RU_ATTRS: Pattern[] = [
+  [
+    /^Since: only what changed after the checkpoint, set (.+)$/,
+    (t) => `С чекпоинта: только то, что изменилось после него (поставлен ${t})`,
+  ],
   [/^Do something in (.+), open a repository or a ticket$/, (r) => `Действие в ${r}, репозиторий или тикет`],
   [/^Delete (.+)\?$/, (x) => `Удалить ${x}?`],
   [/^Delete (.+)$/, (x) => `Удалить ${x}`],

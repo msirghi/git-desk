@@ -325,3 +325,21 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Instant tooltips (src/lib/tooltips.ts). */
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  max-width: 18rem;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+  white-space: pre-line;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}

@@ -381,6 +381,17 @@ export interface CleanupRepo {
   repoId: string
   name: string
   merged: string[]
+  /** Task folders (worktrees) whose work is finished. */
+  worktrees: FinishedWorktree[]
+}
+
+export interface FinishedWorktree {
+  path: string
+  branch: string
+  /** merged into the base, deleted on the remote, or its Jira issue is done */
+  why: 'merged' | 'gone' | 'done'
+  /** Uncommitted files in it: such a folder is kept. */
+  dirty: number
 }
 
 export interface RepoSettings {

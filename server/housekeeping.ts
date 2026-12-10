@@ -2,11 +2,13 @@
 // across every repository, and how long changes have been lying uncommitted.
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CleanupRepo, CommitStyle } from '../shared/types.ts'
+import type { Branch, CleanupRepo, CommitStyle, FinishedWorktree, Worktree } from '../shared/types.ts'
 import { listBranches } from './branches.ts'
-import { GitError, git } from './git.ts'
+import { GitError, git, gitMaybe } from './git.ts'
 import type { RepoRef } from './repos.ts'
-import { listRepos, sync } from './repos.ts'
+import { listRepos, sync, worktrees } from './repos.ts'
+import { jiraIssues, jiraReady, keyIn } from './jira.ts'
+import { removeTask } from './tasks.ts'
 import { runScript, scriptsOf, waitJob } from './scripts.ts'
 import { repoSettings } from './store.ts'
 
@@ -37,16 +39,65 @@ export async function commitStyle(repo: RepoRef): Promise<CommitStyle> {
   return { conventional, types: [...new Set([...TYPES.filter((t) => seen.has(t)), ...TYPES])].slice(0, 9) }
 }
 
-/** Every repository's merged local branches (the ones Delete merged would remove). */
+/** Every repository's merged local branches and finished task folders (worktrees). */
 export async function cleanupList(): Promise<CleanupRepo[]> {
   const out: CleanupRepo[] = []
   for (const r of listRepos()) {
-    const merged = await listBranches(r)
-      .then((l) => l.filter((b) => b.merged && !b.current && !b.base && !b.remote).map((b) => b.name))
-      .catch(() => [])
-    if (merged.length) out.push({ repoId: r.id, name: r.name, merged })
+    const trees = await worktrees(r).catch(() => [])
+    // a task folder is listed with its main repository, not on its own
+    if (trees.length && trees[0].path !== r.path) continue
+    const branches = await listBranches(r).catch(() => [])
+    const inTrees = new Set(trees.slice(1).map((t) => t.branch))
+    const merged = branches
+      .filter((b) => b.merged && !b.current && !b.base && !b.remote && !inTrees.has(b.name))
+      .map((b) => b.name)
+    const finished = await finishedWorktrees(trees.slice(1), branches)
+    if (merged.length || finished.length) out.push({ repoId: r.id, name: r.name, merged, worktrees: finished })
   }
   return out
+}
+
+async function finishedWorktrees(trees: Worktree[], branches: Branch[]): Promise<FinishedWorktree[]> {
+  const keys = new Map<string, string>()
+  if (jiraReady()) for (const t of trees) if (t.branch && keyIn(t.branch)) keys.set(t.branch, keyIn(t.branch)!)
+  const done = new Set<string>()
+  if (keys.size)
+    for (const i of await jiraIssues([...new Set(keys.values())]).catch(() => []))
+      if (i.status.category === 'done') done.add(i.key)
+  const out: FinishedWorktree[] = []
+  for (const t of trees) {
+    if (!t.branch) continue
+    const b = branches.find((x) => x.name === t.branch)
+    const why = b?.merged && !b.base ? 'merged' : b?.gone ? 'gone' : done.has(keys.get(t.branch) ?? '') ? 'done' : null
+    if (!why) continue
+    // a task just started has nothing on its branch yet: "merged" only means "empty"
+    if (why === 'merged' && !(await committedOn(t.path, t.branch))) continue
+    const status = await gitMaybe(t.path, ['status', '--porcelain'])
+    out.push({ path: t.path, branch: t.branch, why, dirty: (status ?? '').split('\n').filter(Boolean).length })
+  }
+  return out
+}
+
+/** Whether the branch ever got a commit of its own (it moved after it was created). */
+async function committedOn(path: string, branch: string): Promise<boolean> {
+  const log = await gitMaybe(path, ['reflog', 'show', '--format=%gs', `refs/heads/${branch}`, '--'])
+  return (log ?? '').split('\n').filter(Boolean).length > 1
+}
+
+/** Removes finished task folders (only clean ones), then their branches when git allows it. */
+export async function removeWorktrees(repo: RepoRef, paths: string[]): Promise<string[]> {
+  const finished = (await cleanupList()).find((c) => c.repoId === repo.id)?.worktrees ?? []
+  const removed: string[] = []
+  for (const p of paths) {
+    const t = finished.find((w) => w.path === p)
+    if (!t) throw new GitError('That folder is not a finished task folder any more')
+    if (t.dirty) throw new GitError(`${p.split('/').pop()} has uncommitted files: commit or discard them first`)
+    await removeTask(repo, t.path, false)
+    // merged: -d is enough; deleted on the remote or done in Jira: the commits may not be in the base
+    await git(repo.path, ['branch', t.why === 'merged' ? '-d' : '-D', t.branch]).catch(() => null)
+    removed.push(t.path)
+  }
+  return removed
 }
 
 /** When the oldest of these changed files was last written. */

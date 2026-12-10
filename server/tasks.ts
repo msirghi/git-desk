@@ -1,9 +1,12 @@
 // Work in parallel: a task gets its own branch in its own folder (a worktree), next to the
 // repository, so two agents never touch the same files. Plus tags and bisect.
 import { existsSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { BisectState, Commit, Tag } from '../shared/types.ts'
-import { GitError, LOG_FORMAT, git, gitMaybe, parseLog } from './git.ts'
+import type { BisectState, Commit, FileChange, Tag } from '../shared/types.ts'
+import { snapshot } from './checkpoint.ts'
+import { checkPath } from './files.ts'
+import { GitError, LOG_FORMAT, git, gitMaybe, parseDiff, parseLog } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { verifyRef } from './repos.ts'
 import { busy, gitPath } from './rewrite.ts'
@@ -27,6 +30,47 @@ export async function removeTask(repo: RepoRef, path: string, force: boolean): P
     .map((l) => l.slice(9))
   if (!paths.slice(1).includes(path)) throw new GitError('Not a worktree of this repository')
   await git(repo.path, ['worktree', 'remove', ...(force ? ['--force'] : []), path], 60_000)
+}
+
+/** The files of a folder as they are now (uncommitted and new files too), as a commit outside every branch. */
+async function folderCommit(repo: RepoRef, path: string): Promise<string> {
+  const tree = await snapshot({ ...repo, path })
+  return (
+    await git(repo.path, ['commit-tree', tree, '-m', 'Git Desk: compare folders'], 60_000, {
+      GIT_AUTHOR_NAME: 'Git Desk',
+      GIT_AUTHOR_EMAIL: 'git-desk@localhost',
+      GIT_COMMITTER_NAME: 'Git Desk',
+      GIT_COMMITTER_EMAIL: 'git-desk@localhost',
+    })
+  ).trim()
+}
+
+/**
+ * This folder's work next to another folder's (two agents on the same task, say): both as
+ * they are now, uncommitted changes included.
+ */
+export async function compareFolders(
+  repo: RepoRef,
+  other: string,
+): Promise<{ from: string; to: string; files: FileChange[] }> {
+  const list = await git(repo.path, ['worktree', 'list', '--porcelain'])
+  const paths = list
+    .split('\n')
+    .filter((l) => l.startsWith('worktree '))
+    .map((l) => l.slice(9))
+  if (!paths.includes(other) || other === repo.path) throw new GitError('Not another folder of this repository')
+  const [from, to] = await Promise.all([folderCommit(repo, repo.path), folderCommit(repo, other)])
+  const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', from, to, '--'])
+  return { from, to, files: parseDiff(out) }
+}
+
+/** Takes one file as it is in the other folder (from compareFolders), into this one. */
+export async function takeFile(repo: RepoRef, commit: string, path: string): Promise<void> {
+  const hash = await verifyRef(repo, commit)
+  checkPath(path)
+  if ((await gitMaybe(repo.path, ['cat-file', '-e', `${hash}:${path}`])) === null)
+    await rm(join(repo.path, path), { force: true })
+  else await git(repo.path, ['restore', `--source=${hash}`, '--worktree', '--', path])
 }
 
 // ---- tags --------------------------------------------------------------------------------

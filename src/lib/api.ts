@@ -93,7 +93,10 @@ export const api = {
   createIssue: (o: { host: string; repo: string; title: string; body: string }) =>
     call<{ url: string }>('/api/issues', { body: o }),
   cleanup: () => call<CleanupRepo[]>('/api/cleanup'),
-  runCleanup: (repoIds: string[]) => call<{ deleted: Record<string, string[]> }>('/api/cleanup', { body: { repoIds } }),
+  runCleanup: (repoIds: string[], worktrees: Record<string, string[]> = {}) =>
+    call<{ deleted: Record<string, string[]>; removed: Record<string, string[]> }>('/api/cleanup', {
+      body: { repoIds, worktrees },
+    }),
   reflog: (id: string) => call<ReflogEntry[]>(`${repo(id)}/reflog`),
   restore: (id: string, hash: string) => call<RepoSummary>(`${repo(id)}/restore`, { body: { hash } }),
   snapshots: (id: string) => call<Snapshot[]>(`${repo(id)}/snapshots`),
@@ -187,6 +190,10 @@ export const api = {
   stash: (id: string, index: number, action: 'apply' | 'pop' | 'drop') =>
     call<RepoSummary>(`${repo(id)}/stash`, { body: { index, action } }),
   worktrees: (id: string) => call<Worktree[]>(`${repo(id)}/worktrees`),
+  compareFolders: (id: string, path: string) =>
+    call<{ from: string; to: string; files: FileChange[] }>(`${repo(id)}/compare-folders`, { body: { path } }),
+  takeFile: (id: string, commit: string, path: string) =>
+    call<RepoSummary>(`${repo(id)}/take-file`, { body: { commit, path } }),
   fileText: (src: FileSource, path: string) =>
     call<{ text: string }>(
       src.kind === 'local'

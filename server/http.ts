@@ -33,13 +33,15 @@ import {
   bisectRun,
   bisectStart,
   bisectState,
+  compareFolders,
   createTag,
   deleteTag,
   pushTag,
   removeTask,
   tagsOf,
+  takeFile,
 } from './tasks.ts'
-import { checkedPush, cleanupList, commitStyle } from './housekeeping.ts'
+import { checkedPush, cleanupList, commitStyle, removeWorktrees } from './housekeeping.ts'
 import {
   addComment,
   conversation,
@@ -266,7 +268,15 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const ids = Array.isArray(b.repoIds) ? b.repoIds.filter((x): x is string => typeof x === 'string') : []
     const deleted: Record<string, string[]> = {}
     for (const id of ids) deleted[id] = await deleteMerged(findRepo(id))
-    return send(res, 200, { deleted })
+    const trees = b.worktrees && typeof b.worktrees === 'object' ? (b.worktrees as Record<string, unknown>) : {}
+    const removed: Record<string, string[]> = {}
+    for (const [id, paths] of Object.entries(trees))
+      if (Array.isArray(paths))
+        removed[id] = await removeWorktrees(
+          findRepo(id),
+          paths.filter((x): x is string => typeof x === 'string'),
+        )
+    return send(res, 200, { deleted, removed })
   }
   if (method === 'POST' && pathname === '/api/config/fetch') {
     const b = await body(req)
@@ -431,7 +441,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -557,6 +567,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(res, 200, {
       path: await addTask(repo, str(b.branch, 'branch').trim(), typeof b.from === 'string' ? b.from : ''),
     })
+  } else if (action === 'compare-folders') {
+    return send(res, 200, await compareFolders(repo, str(b.path, 'path')))
+  } else if (action === 'take-file') {
+    await takeFile(repo, str(b.commit, 'commit'), str(b.path, 'path'))
   } else if (action === 'task-remove') {
     await removeTask(repo, str(b.path, 'path'), b.force === true)
   } else if (action === 'tag-create') {

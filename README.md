@@ -188,6 +188,25 @@ Git Desk never stores a GitHub token: it asks `gh`.
 **Background fetch**: in Settings, fetch every repository every 5–60 minutes, so “behind”
 is current without pressing Fetch.
 
+**Copilot** (a tab in every repository) gives a task to [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/use-copilot-agents/use-copilot-cli)
+(`npm install -g @github/copilot`, then run `copilot` once in a terminal to sign in). Write the
+task (⌘↵ starts it), or take your review notes as the task; continue the last conversation;
+run it here or in a new task folder (a worktree) so your own files stay as they are. Choose what it
+may do without asking — it cannot ask while it runs here:
+
+| Mode               | Copilot CLI flags                                                               |
+| ------------------ | ------------------------------------------------------------------------------- |
+| Edits and commands | `--allow-all-tools --deny-tool=shell(git push) --deny-tool=shell(rm)` (default) |
+| Only edits         | `--allow-tool=write`                                                            |
+| Everything         | `--allow-all-tools`                                                             |
+
+The output shows as it comes; a snapshot is taken before and after, so a run is one step to review in
+Changes and undo in **Snapshots**. A notification tells you when it finishes in the background. The
+start page lists every task with its folder, branch and changed files. **Open in a terminal**
+starts Copilot in a Terminal window in that folder for working with it by hand. The tab also
+lists the rule files Copilot reads (`AGENTS.md`, `.github/copilot-instructions.md`,
+`.github/instructions/*.instructions.md`). `GIT_DESK_COPILOT` points to another `copilot` command.
+
 **Undo anything**: Commits → **Undo…** (or ⌘K) lists every move of the branch — commit, amend,
 rebase, reset, pull — newest first. **Go back** returns there and keeps your uncommitted changes.
 
@@ -276,7 +295,7 @@ Everything works without the mouse. The focus ring shows only when you use the k
 | Repository on the start page                                                       | f fetch · p pull · ⇧P push                                                                                                                                                                                                                                       |
 | Branches                                                                           | Enter switches to the branch, Delete asks to delete it                                                                                                                                                                                                           |
 | File tree and commit dialog                                                        | ← → fold and unfold folders and hunks, Space ticks a file                                                                                                                                                                                                        |
-| Repository page                                                                    | ← → or 1–6 switch tabs, u back to all repositories                                                                                                                                                                                                               |
+| Repository page                                                                    | ← → or 1–7 switch tabs, u back to all repositories                                                                                                                                                                                                               |
 | Pull request, pull requests, settings                                              | u goes back                                                                                                                                                                                                                                                      |
 | Dialogs                                                                            | Tab stays inside, Esc closes, the focus returns to what opened it                                                                                                                                                                                                |
 | Everywhere but the start page                                                      | ⌘K actions                                                                                                                                                                                                                                                       |

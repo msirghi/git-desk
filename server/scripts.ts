@@ -41,6 +41,9 @@ const view = (j: Running, from = 0): Job & { out: string } => ({
   id: j.id,
   repoId: j.repoId,
   script: j.script,
+  kind: j.kind,
+  prompt: j.prompt,
+  ended: j.ended,
   status: j.status,
   code: j.code,
   started: j.started,
@@ -51,20 +54,38 @@ const view = (j: Running, from = 0): Job & { out: string } => ({
 export function runScript(repo: RepoRef, name: string): Job {
   const { runner: r, scripts } = scriptsOf(repo)
   if (!r || !scripts.some((s) => s.name === name)) throw new GitError(`There is no script “${name}”`)
+  return startJob(repo, name, r, ['run', name], { shown: `${r} run ${name}` })
+}
+
+interface StartOptions {
+  /** The command line as shown at the top of the output. */
+  shown: string
+  /** Something to keep with the run, e.g. the task given to an agent. */
+  prompt?: string
+  kind?: Job['kind']
+  /** Runs when the process ends, before the job counts as finished. */
+  onDone?: () => Promise<void>
+}
+
+/** Starts a command in the repository and keeps its output as a job. */
+export function startJob(repo: RepoRef, name: string, cmd: string, args: string[], o: StartOptions): Job {
   for (const j of jobs.values())
     if (j.repoId === repo.id && j.script === name && j.status === 'running')
       throw new GitError(`${name} is already running`)
   const id = randomBytes(6).toString('hex')
-  const child = spawn(r, ['run', name], {
+  const child = spawn(cmd, args, {
     cwd: repo.path,
     env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: process.env.CI ?? '' },
     detached: process.platform !== 'win32',
     shell: process.platform === 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   const job: Running = {
     id,
     repoId: repo.id,
     script: name,
+    kind: o.kind ?? 'script',
+    prompt: o.prompt,
     status: 'running',
     code: null,
     started: new Date().toISOString(),
@@ -78,19 +99,29 @@ export function runScript(repo: RepoRef, name: string): Job {
     job.offset += text.length
     if (job.out.length > MAX_OUT) job.out = job.out.slice(-MAX_OUT)
   }
-  add(`$ ${r} run ${name}\n`)
+  add(`$ ${o.shown}\n`)
   child.stdout?.on('data', add)
   child.stderr?.on('data', add)
   child.on('error', (e) => {
-    add(`\n${e.message}\n`)
+    add(
+      `\n${(e as NodeJS.ErrnoException).code === 'ENOENT' ? `${cmd} is not installed or not on the PATH` : e.message}\n`,
+    )
     job.status = 'failed'
     job.child = null
   })
   child.on('close', (code, signal) => {
-    if (job.status === 'running') job.status = code === 0 ? 'ok' : signal ? 'stopped' : 'failed'
+    const status: Job['status'] =
+      job.status === 'running' ? (code === 0 ? 'ok' : signal ? 'stopped' : 'failed') : job.status
     job.code = code
     job.child = null
-    add(`\n${job.status === 'ok' ? 'Done' : job.status === 'stopped' ? 'Stopped' : `Exited with code ${code}`}\n`)
+    add(`\n${status === 'ok' ? 'Done' : status === 'stopped' ? 'Stopped' : `Exited with code ${code}`}\n`)
+    const done = o.onDone
+      ? o.onDone().catch((e: unknown) => add(`${e instanceof Error ? e.message : String(e)}\n`))
+      : null
+    void Promise.resolve(done).then(() => {
+      job.status = status
+      job.ended = new Date().toISOString()
+    })
   })
   jobs.set(id, job)
   // keep the last few jobs only
@@ -103,6 +134,14 @@ export function jobOutput(id: string, from: number) {
   const j = jobs.get(id)
   if (!j) throw new GitError('That run is gone')
   return view(j, from)
+}
+
+/** Every agent run, in every repository (newest first). */
+export function agentJobs(): Job[] {
+  return [...jobs.values()]
+    .filter((j) => j.kind === 'copilot')
+    .map((j) => ({ ...view(j), out: '' }))
+    .reverse()
 }
 
 export function jobsOf(repo: RepoRef): Job[] {

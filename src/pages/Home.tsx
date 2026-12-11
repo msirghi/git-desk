@@ -12,6 +12,7 @@ import {
 import { Tickets } from '../components/jira/Tickets'
 import { Todos } from '../components/todos/Todos'
 import { MyPulls } from '../components/home/MyPulls'
+import { CopilotRuns } from '../components/home/CopilotRuns'
 import { WaitingReviews } from '../components/home/WaitingReviews'
 import { Morning } from '../components/home/Morning'
 import { IssueChip } from '../components/jira/IssueChip'
@@ -129,6 +130,7 @@ export function Home({
       <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-2">
         <div className="order-2 flex min-w-0 flex-col gap-10 lg:order-1">
           <Morning desk={desk} jira={jira} />
+          <CopilotRuns desk={desk} />
           <Todos version={desk.version} />
           <WaitingReviews desk={desk} />
           <MyPulls desk={desk} />

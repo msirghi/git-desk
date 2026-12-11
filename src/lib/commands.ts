@@ -80,6 +80,7 @@ export function commandsFor(desk: Desk, repo: RepoSummary | null): Command[] {
       { id: 'tab-compare', label: 'Go to Compare', run: tab(repo, 'compare') },
       { id: 'tab-stash', label: 'Go to Stash and worktrees', run: tab(repo, 'stash') },
       { id: 'tab-scripts', label: 'Run a script…', run: tab(repo, 'scripts') },
+      { id: 'tab-copilot', label: 'Give Copilot a task…', run: tab(repo, 'copilot') },
     )
   }
   list.push(

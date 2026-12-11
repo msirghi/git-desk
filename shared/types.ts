@@ -299,9 +299,13 @@ export interface Job {
   id: string
   repoId: string
   script: string
+  /** A project script, or a task given to Copilot CLI. */
+  kind?: 'script' | 'copilot'
+  prompt?: string
   status: 'running' | 'ok' | 'failed' | 'stopped'
   code: number | null
   started: string
+  ended?: string
   /** Characters of output so far (ask for more from here). */
   offset: number
   out: string
@@ -562,3 +566,12 @@ export interface JiraStarted {
   /** What happened in Jira ("Moved to In Progress", or why not). */
   jira: string
 }
+
+export interface CopilotInfo {
+  /** The Copilot CLI's version, or null when it is not installed. */
+  version: string | null
+  /** Instruction files Copilot reads in this repository. */
+  rules: string[]
+}
+
+export type CopilotMode = 'safe' | 'edit' | 'all'

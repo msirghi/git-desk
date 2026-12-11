@@ -32,10 +32,11 @@ import { Branches } from './Branches'
 import { Scripts } from './Scripts'
 import { PullDialog } from '../components/PullDialog'
 import { ChecksButton } from '../components/Checks'
+import { Copilot } from './copilot/Copilot'
 import { MarkdownButton } from '../components/markdown/MarkdownViewer'
 
-type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts'
-const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts']
+type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot'
+const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot']
 const tabInHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
   return TABS.includes(t as Tab) ? (t as Tab) : null
@@ -47,6 +48,7 @@ const LABEL: Record<Tab, string> = {
   compare: 'Compare',
   stash: 'Stash',
   scripts: 'Scripts',
+  copilot: 'Copilot',
 }
 
 /** Open pull requests in this repository that involve you. */
@@ -68,7 +70,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  // 1–6 open a tab, u goes back to all repositories
+  // 1–7 open a tab, u goes back to all repositories
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
     u: onBack,
@@ -226,6 +228,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} />}
         {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
         {tab === 'scripts' && <Scripts repo={repo} />}
+        {tab === 'copilot' && <Copilot repo={repo} />}
       </div>
     </>
   )

@@ -78,7 +78,9 @@ import {
 } from './github.ts'
 import { blame, fileText, history, imageBytes, imageType, openInEditor } from './files.ts'
 import { subscribe } from './watch.ts'
-import { jobOutput, jobsOf, runScript, scriptsOf, stopJob } from './scripts.ts'
+import { agentJobs, jobOutput, jobsOf, runScript, scriptsOf, stopJob } from './scripts.ts'
+import { copilotInfo, openCopilotTerminal, runCopilot } from './copilot.ts'
+import type { CopilotMode } from '../shared/types.ts'
 import { writeLocalFile, writeNotesFile } from './notesFile.ts'
 import { markdownFiles } from './markdown.ts'
 import { mergePreview } from './mergePreview.ts'
@@ -417,6 +419,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
   if (c && method === 'GET') return send(res, 200, await commitDetail(findRepo(c[1]), c[2]))
 
+  if (pathname === '/api/agents' && method === 'GET') return send(res, 200, agentJobs())
+
   const jb = /^\/api\/jobs\/([0-9a-f]{12})(\/stop)?$/.exec(pathname)
   if (jb) {
     if (method === 'GET') return send(res, 200, jobOutput(jb[1], Number(url.searchParams.get('from') ?? 0)))
@@ -455,7 +459,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown|merge-preview|commit-pull)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown|merge-preview|commit-pull|copilot|copilot-run|copilot-terminal)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -476,6 +480,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(res, 200, await blame(repo, q.get('path') ?? '', q.get('rev') || null))
   if (method === 'GET' && action === 'scripts') return send(res, 200, scriptsOf(repo))
   if (method === 'GET' && action === 'jobs') return send(res, 200, jobsOf(repo))
+  if (method === 'GET' && action === 'copilot') return send(res, 200, await copilotInfo(repo))
   if (method === 'GET' && action === 'raw') {
     const path = q.get('path') ?? ''
     return sendImage(res, path, await imageBytes(repo, path, q.get('rev') || null))
@@ -567,6 +572,18 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     })
   } else if (action === 'run') {
     return send(res, 200, runScript(repo, str(b.script, 'script')))
+  } else if (action === 'copilot-run') {
+    const mode = (typeof b.mode === 'string' ? b.mode : 'safe') as CopilotMode
+    return send(
+      res,
+      200,
+      runCopilot(repo, str(b.prompt, 'prompt'), mode, {
+        resume: b.resume === true,
+        model: typeof b.model === 'string' ? b.model : '',
+      }),
+    )
+  } else if (action === 'copilot-terminal') {
+    openCopilotTerminal(repo)
   } else if (action === 'notes-file') {
     return send(res, 200, { file: await writeNotesFile(repo, str(b.text, 'text')) })
   } else if (action === 'review-file') {

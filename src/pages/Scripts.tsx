@@ -23,7 +23,7 @@ export function Scripts({ repo }: { repo: RepoSummary }) {
     api.scripts(repo.id).then(setInfo, (e) => (notify(errorText(e), 'error'), setInfo({ runner: null, scripts: [] })))
     api.jobs(repo.id).then(
       (list) => {
-        const last = list.at(-1)
+        const last = list.filter((j) => j.kind !== 'copilot').at(-1)
         if (last) setJob(last)
       },
       () => {},

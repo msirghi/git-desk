@@ -355,6 +355,49 @@ export const RU: Record<string, string> = {
   'Open in VS Code': 'Открыть в VS Code',
   'Open in Cursor': 'Открыть в Cursor',
 
+  // Copilot
+  Or: 'Или',
+  Copilot: 'Copilot',
+  'Give Copilot a task…': 'Дать задачу Copilot…',
+  'Looking for Copilot CLI…': 'Ищу Copilot CLI…',
+  'Copilot CLI is not installed': 'Copilot CLI не установлен',
+  'Install it, sign in once in a terminal, then come back:':
+    'Установите его, один раз войдите в терминале и вернитесь:',
+  '. It needs a Copilot subscription. Git Desk looks for the': '. Нужна подписка Copilot. Git Desk ищет команду',
+  'command on the PATH it was started with.': 'в PATH, с которым он запущен.',
+  'Task for Copilot': 'Задача для Copilot',
+  'What should it do? e.g. Add tests for the date helpers': 'Что сделать? Например: добавь тесты для функций с датами',
+  'It may, without asking': 'Без вопросов можно',
+  'Edits and commands': 'Правки и команды',
+  'Only edits': 'Только правки',
+  Everything: 'Всё',
+  'Changes files and runs commands, except git push and rm': 'Меняет файлы и запускает команды, кроме git push и rm',
+  'Changes files; every command is refused': 'Меняет файлы; любые команды запрещены',
+  'Anything you could do in a terminal, push included': 'Всё, что можно в терминале, включая push',
+  'Continue the last conversation here': 'Продолжить прошлый разговор здесь',
+  'In a new task folder': 'В новой папке задачи',
+  'Branch for the new folder': 'Ветка для новой папки',
+  'branch, e.g. copilot/date-tests': 'ветка, например copilot/date-tests',
+  ': your files here stay as they are.': ': ваши файлы здесь не тронуты.',
+  'Model (optional)': 'Модель (необязательно)',
+  'Model (optional), e.g. claude-sonnet-4.5': 'Модель (необязательно), например claude-sonnet-4.5',
+  'Open in a terminal': 'Открыть в терминале',
+  'Work with Copilot by hand in a terminal here': 'Работать с Copilot вручную в терминале в этой папке',
+  'Copilot cannot ask you anything while it runs here: what the mode does not allow is refused. If a run stops at once, open it in a terminal one time to sign in and trust this folder.':
+    'Здесь Copilot не может ничего спросить: всё, что режим не разрешает, запрещено. Если запуск сразу останавливается, один раз откройте его в терминале, чтобы войти и доверить эту папку.',
+  'Rules Copilot reads here': 'Правила, которые Copilot читает здесь',
+  'Copilot CLI version': 'Версия Copilot CLI',
+  'Copilot runs': 'Запуски Copilot',
+  'See the changes': 'Посмотреть изменения',
+  'Each run is one step there: undo it as a whole': 'Каждый запуск там — один шаг: его можно откатить целиком',
+  "Give Copilot a task. Its output shows here; when it finishes, review what it changed in Changes and undo the whole run in Snapshots if you don't want it.":
+    'Дайте Copilot задачу. Его вывод появится здесь; когда он закончит, посмотрите изменения в Изменениях, а ненужный запуск откатите целиком в Снимках.',
+  'all finished': 'все закончили',
+  'a folder no longer shown': 'папка больше не показывается',
+  'Opened Copilot in a terminal window': 'Copilot открыт в окне терминала',
+  'Name the branch for the new folder': 'Укажите ветку для новой папки',
+  'Write what Copilot should do': 'Напишите, что должен сделать Copilot',
+
   // toasts
   'Back where you were': 'Вернулись, где были',
   'Comment posted': 'Комментарий отправлен',
@@ -635,6 +678,11 @@ const FLAGS: Record<string, string> = {
 }
 
 export const RU_PATTERNS: Pattern[] = [
+  [/^Use my (\d+) review notes? as the task$/, (n) => `Взять мои заметки ревью (${n}) как задачу`],
+  [/^(\d+) working$/, (n) => `${n} работает`],
+  [/^(\d+) changed files$/, (n) => `изменено файлов: ${n}`],
+  [/^Copilot started in (.+): open it from the start page$/, (f) => `Copilot запущен в ${f}: откройте его на главной`],
+  [/^A branch from (.+) in$/, (b) => `Ветка от ${b} в папке`],
   [/^(\d+) assigned to you$/, (c) => `Назначено на вас: ${c}`],
   [
     /^(\d+) assigned to you · no sprints here, showing all open$/,

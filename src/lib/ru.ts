@@ -398,6 +398,27 @@ export const RU: Record<string, string> = {
   'Name the branch for the new folder': 'Укажите ветку для новой папки',
   'Write what Copilot should do': 'Напишите, что должен сделать Copilot',
 
+  // arranging the start page
+  'Arrange the start page: hide sections, move them': 'Настроить главную: скрыть секции, переставить',
+  'Arrange the start page': 'Настройка главной',
+  Reset: 'Сбросить',
+  'Drag a section within or across the columns, or focus it and press ⌥↑ ⌥↓ to move, ⌥← ⌥→ for the other column, h to hide or show. Kept in this browser.':
+    'Перетаскивайте секции внутри колонки и между колонками, или выберите секцию и нажмите ⌥↑ ⌥↓, чтобы переставить, ⌥← ⌥→ — в другую колонку, h — скрыть или показать. Хранится в этом браузере.',
+  'Left column': 'Левая колонка',
+  'Right column': 'Правая колонка',
+  'What happened since you were last here': 'Что произошло с вашего прошлого визита',
+  'Tasks given to Copilot CLI, in every folder': 'Задачи для Copilot CLI во всех папках',
+  'Your to-dos and TODO comments from the code': 'Ваши дела и комментарии TODO из кода',
+  'Pull requests where your review is asked': 'Pull request, где ждут вашего ревью',
+  'Your open pull requests with their checks': 'Ваши открытые pull request с проверками',
+  'Jira issues (when Jira is set up)': 'Задачи Jira (если Jira подключена)',
+  'Every repository with its status; it cannot be hidden': 'Все репозитории и их состояние; скрыть нельзя',
+  Hidden: 'Скрыто',
+  'Move to the other column': 'В другую колонку',
+  Show: 'Показать',
+  Hide: 'Скрыть',
+  'Repositories always show': 'Репозитории показываются всегда',
+
   // toasts
   'Back where you were': 'Вернулись, где были',
   'Comment posted': 'Комментарий отправлен',

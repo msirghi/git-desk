@@ -63,6 +63,11 @@ your tickets. After a few hours away, **While you were away** lists what needs y
 you, failed checks, requested changes, changed tickets, repositories behind origin, work left
 uncommitted for a day.
 
+**Arrange the start page.** The grid button next to Settings: drag sections within or across the
+two columns, or focus one and press ⌥↑ ⌥↓ (move), ⌥← ⌥→ (other column), h (hide or show). Every
+section can be hidden but Repositories. **Reset** brings back the default; the layout is kept in
+this browser.
+
 **Tabs.** Every repository and pull request you open gets a tab at the top, so you can keep several
 projects open: ⌃Tab switches between them the last used first (hold ⌃, press Tab to move, let go to open), ⇧1…⇧9 jump to a tab, ⇧← ⇧→ go to the previous or next, ⇧W closes it. ⇧U opens the
 search over any page; what you pick opens in a new tab.

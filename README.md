@@ -63,6 +63,18 @@ your tickets. After a few hours away, **While you were away** lists what needs y
 you, failed checks, requested changes, changed tickets, repositories behind origin, work left
 uncommitted for a day.
 
+**A ticket everywhere.** Type a ticket key (`PROJ-123`) in the search and pick **Everything about
+PROJ-123**: the branches named after it (switch to one, or check it out from the remote), the pull
+requests about it and the commits that mention it, in every repository. `PROJ-12` never matches
+`PROJ-123`. With Jira set up, the ticket's summary and status are at the top.
+
+**What a change can break.** **Affected** in the Changes bar (or the network icon on a JavaScript or
+TypeScript file) lists the files that import the changed files and the tests to run: tests that
+import them or are named after them, and — one step further — tests of the files that use them.
+Imports are followed by path, with the `paths` aliases of the nearest `tsconfig.json` /
+`jsconfig.json`. **Run** starts the picked tests with each package's own `test` script (one run per
+package in a monorepo), shown in Scripts.
+
 **Arrange the start page.** The grid button next to Settings: drag sections within or across the
 two columns, or focus one and press ⌥↑ ⌥↓ (move), ⌥← ⌥→ (other column), h (hide or show). Every
 section can be hidden but Repositories. **Reset** brings back the default; the layout is kept in

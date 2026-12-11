@@ -15,6 +15,7 @@ import { Settings } from './pages/Settings'
 import { PullPage } from './pages/PullPage'
 import { Pulls } from './pages/Pulls'
 import { Issues } from './pages/Issues'
+import { TicketPage } from './pages/Ticket'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
 import { CommandPalette } from './components/CommandPalette'
@@ -28,6 +29,7 @@ type Route =
   | { page: 'settings' }
   | { page: 'pulls'; repo?: string }
   | { page: 'issues' }
+  | { page: 'ticket'; key: string }
   | { page: 'pull'; host: string; repo: string; number: number }
 
 /** The page lives in the URL hash (#/repo/<id>, #/settings), so reload and Back work. */
@@ -37,6 +39,8 @@ function useRoute(): [Route, (to: Route) => void] {
     if (repo) return { page: 'repo', id: repo }
     if (location.hash === '#/settings') return { page: 'settings' }
     if (location.hash === '#/issues') return { page: 'issues' }
+    const ticket = /^#\/ticket\/([A-Za-z][\w]*-\d+)$/.exec(location.hash)?.[1]
+    if (ticket) return { page: 'ticket', key: ticket.toUpperCase() }
     const pull = /^#\/pull\/([\w.-]+)\/([\w.-]+\/[\w.-]+)\/(\d+)$/.exec(location.hash)
     if (pull) return { page: 'pull', host: pull[1], repo: pull[2], number: Number(pull[3]) }
     if (location.hash.startsWith('#/pulls'))
@@ -128,6 +132,8 @@ export function App() {
           <Pulls desk={desk} repoFilter={route.repo} onBack={home} />
         ) : route.page === 'issues' ? (
           <Issues desk={desk} onBack={home} />
+        ) : route.page === 'ticket' ? (
+          <TicketPage key={route.key} ticketKey={route.key} desk={desk} onBack={home} />
         ) : route.page === 'settings' ? (
           <Settings desk={desk} onBack={home} />
         ) : (

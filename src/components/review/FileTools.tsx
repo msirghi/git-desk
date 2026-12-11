@@ -11,6 +11,7 @@ import { gapsOf } from '../../lib/gaps'
 import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
 import { FileInfo } from './FileInfo'
+import { ImpactButton } from '../impact/Impact'
 
 const firstChanged = (f: FileChange) =>
   f.hunks.flatMap((h) => h.lines).find((l) => l.type !== 'ctx' && l.newNo)?.newNo ?? 1
@@ -76,6 +77,11 @@ export function FileTools({
       {editing && repoId && (
         <EditFile repoId={repoId} path={file.path} line={firstChanged(file)} onClose={() => setEditing(false)} />
       )}
+      {repoId &&
+        exists &&
+        source?.kind === 'local' &&
+        !source.rev &&
+        /\.(m|c)?[jt]sx?$|\.(vue|svelte)$/.test(file.path) && <ImpactButton repoId={repoId} path={file.path} />}
       {repoId && exists && (
         <button className={btn} title="Blame and history" onClick={() => setInfo(true)}>
           <History size={15} />

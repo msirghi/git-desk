@@ -63,6 +63,8 @@ interface StartOptions {
   /** Something to keep with the run, e.g. the task given to an agent. */
   prompt?: string
   kind?: Job['kind']
+  /** Where to run it, when not the repository's root. */
+  cwd?: string
   /** Runs when the process ends, before the job counts as finished. */
   onDone?: () => Promise<void>
 }
@@ -74,7 +76,7 @@ export function startJob(repo: RepoRef, name: string, cmd: string, args: string[
       throw new GitError(`${name} is already running`)
   const id = randomBytes(6).toString('hex')
   const child = spawn(cmd, args, {
-    cwd: repo.path,
+    cwd: o.cwd ?? repo.path,
     env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: process.env.CI ?? '' },
     detached: process.platform !== 'win32',
     shell: process.platform === 'win32',

@@ -3,6 +3,7 @@ import { IssueChip } from '../components/jira/IssueChip'
 import { UndoDialog } from '../components/UndoDialog'
 import { BisectBar } from '../components/bisect/Bisect'
 import { SnapshotsButton } from '../components/snapshots/Snapshots'
+import { ImpactButton } from '../components/impact/Impact'
 import { usePageKeys } from '../lib/usePageKeys'
 import {
   ArrowLeft,
@@ -367,6 +368,7 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
           <>
             {cp.controls}
             <SnapshotsButton repo={repo} />
+            <ImpactButton repoId={repo.id} />
             <MarkdownButton repo={repo} />
             <ChecksButton repo={repo} />
             {notes.button}

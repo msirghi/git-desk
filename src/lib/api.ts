@@ -19,6 +19,8 @@ import type {
   RebaseStep,
   Job,
   CopilotInfo,
+  TicketResult,
+  Impact,
   CopilotMode,
   ProjectScripts,
   Checkpoint,
@@ -153,6 +155,9 @@ export const api = {
   folderSuggestions: () => call<{ path: string; repos: number }[]>('/api/folders/suggestions'),
   removeRoot: (path: string) => call<{ roots: string[] }>('/api/config/roots', { body: { path, remove: true } }),
   search: (q: string) => call<CommitHit[]>(`/api/search?q=${encodeURIComponent(q)}`),
+  ticket: (key: string) => call<TicketResult>(`/api/ticket?key=${encodeURIComponent(key)}`),
+  impact: (id: string, paths: string[]) => call<Impact>(`${repo(id)}/impact`, { body: { paths } }),
+  runTests: (id: string, tests: string[]) => call<Job[]>(`${repo(id)}/run-tests`, { body: { tests } }),
   codeSearch: (q: string) => call<CodeHit[]>(`/api/code-search?q=${encodeURIComponent(q)}`),
   changes: (id: string) => call<FileChange[]>(`${repo(id)}/changes`),
   commits: (id: string, q = '', all = false) =>

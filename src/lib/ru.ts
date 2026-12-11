@@ -419,6 +419,33 @@ export const RU: Record<string, string> = {
   Hide: 'Скрыть',
   'Repositories always show': 'Репозитории показываются всегда',
 
+  // ticket and what a change affects
+  'Branches named after it, pull requests about it and commits that mention it.':
+    'Ветки с этим номером, pull request о нём и коммиты, где он упомянут.',
+  'Open in Jira': 'Открыть в Jira',
+  current: 'текущая',
+  'Check out this branch from the remote': 'Взять эту ветку с remote',
+  'Switch to this branch': 'Переключиться на эту ветку',
+  'See what this commit changed': 'Посмотреть, что изменил коммит',
+  'A ticket looks like PROJ-123': 'Номер тикета выглядит как PROJ-123',
+  Affected: 'Что затронет',
+  'What uses this file, and the tests to run for it': 'Кто использует этот файл и какие тесты прогнать',
+  'What these changes can break: the files that use them, and the tests to run':
+    'Что могут сломать изменения: файлы, которые их используют, и тесты для прогона',
+  'What it affects': 'Что затронет',
+  'Looking for imports…': 'Ищу импорты…',
+  'Tests to run': 'Тесты для прогона',
+  'No test imports these files or is named after them.': 'Ни один тест не импортирует эти файлы и не назван по ним.',
+  'Pick them all': 'Выбрать все',
+  'Used by': 'Используют',
+  'nothing imports it': 'никто не импортирует',
+  'Open at the import': 'Открыть на строке импорта',
+  'Imported by a name that ends like this file: probably it': 'Импорт по имени, похожему на этот файл: скорее всего он',
+  'by name': 'по имени',
+  'No package.json with a "test" script holds these tests': 'Нет package.json со скриптом "test" для этих тестов',
+  'Tests started: see Scripts': 'Тесты запущены: смотрите Скрипты',
+  'No tests to run': 'Нет тестов для прогона',
+
   // toasts
   'Back where you were': 'Вернулись, где были',
   'Comment posted': 'Комментарий отправлен',
@@ -438,7 +465,6 @@ export const RU: Record<string, string> = {
   'Reload from Jira': 'Обновить из Jira',
   'Reading Jira…': 'Читаю Jira…',
   'Not started': 'Не начата',
-  'Open in Jira': 'Открыть в Jira',
   'Reading the issue…': 'Читаю задачу…',
   'Move to…': 'Перевести в…',
   'Move the issue to': 'Перевести задачу в',
@@ -699,6 +725,15 @@ const FLAGS: Record<string, string> = {
 }
 
 export const RU_PATTERNS: Pattern[] = [
+  [/^Everything about (.+): branches, commits and pull requests$/, (k) => `Всё по ${k}: ветки, коммиты и pull request`],
+  [/^Nothing mentions (.+) in any repository\.$/, (k) => `${k} нигде не упоминается.`],
+  [/^Run (\d+) test files?$/, (n) => `Прогнать тестов: ${n}`],
+  [
+    /^(\d+) more, one step further \(they test a file that uses a changed one\)$/,
+    (n) => `Ещё ${n}, на шаг дальше (тестируют файл, который использует изменённый)`,
+  ],
+  [/^Started (\d+) test runs: see Scripts$/, (n) => `Запущено прогонов: ${n}, смотрите Скрипты`],
+  [/^(\d+) files$/, (n) => `файлов: ${n}`],
   [/^Use my (\d+) review notes? as the task$/, (n) => `Взять мои заметки ревью (${n}) как задачу`],
   [/^(\d+) working$/, (n) => `${n} работает`],
   [/^(\d+) changed files$/, (n) => `изменено файлов: ${n}`],

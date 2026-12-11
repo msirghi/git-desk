@@ -575,3 +575,48 @@ export interface CopilotInfo {
 }
 
 export type CopilotMode = 'safe' | 'edit' | 'all'
+
+/** Everything about one ticket (PROJ-123) in one repository. */
+export interface TicketRepo {
+  repoId: string
+  repoName: string
+  /** The branch checked out now. */
+  current: string
+  branches: { name: string; remote: boolean; date: string }[]
+  commits: { hash: string; subject: string; author: string; date: string }[]
+  pulls: {
+    host: string
+    repo: string
+    number: number
+    title: string
+    state: string
+    draft: boolean
+    headRef: string
+    url: string
+  }[]
+  /** GitHub could not be asked (gh missing or signed out). */
+  pullsError?: string
+}
+
+export interface TicketResult {
+  key: string
+  repos: TicketRepo[]
+}
+
+export interface ImpactFile {
+  path: string
+  /** Files that import it; sure: the import was resolved to this file, not only by its name. */
+  importers: { path: string; line: number; sure: boolean }[]
+}
+
+export interface Impact {
+  files: ImpactFile[]
+  /** Tests for these files: the ones importing them, or named after them. */
+  tests: string[]
+  /** Tests one step further: they import a file that imports a changed one. */
+  indirect: string[]
+  /** How the tests would run, or null without a test script. */
+  command: string | null
+  /** Files of a kind not looked into (only JavaScript and TypeScript are). */
+  skipped: string[]
+}

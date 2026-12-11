@@ -27,6 +27,7 @@ import { cx, pullHash, short } from '../lib/format'
 import { BranchName, RepoStatus } from '../ui'
 
 const MAX_REPOS = 6
+const TICKET = /^[A-Za-z][A-Za-z0-9]+-\d+$/
 
 /** Jira issues: the key typed (PROJ-123), or words from the summary of issues seen so far. */
 function matchIssues(q: string, s: JiraSettings | null): Item[] {
@@ -153,11 +154,26 @@ export function GlobalSearch({
   const repoItems: Item[] = q ? matchRepos(repos, q).map((repo) => ({ kind: 'repo', repo })) : []
   const commitItems: Item[] = hits.map((hit) => ({ kind: 'commit', hit }))
   const pullItems: Item[] = q ? matchPulls(pulls, q).map((pull) => ({ kind: 'pull', pull })) : []
-  const actionItems: Item[] = q
-    ? matchCommands(commands, q)
-        .slice(0, 5)
-        .map((command) => ({ kind: 'action', command }))
-    : []
+  const ticket = TICKET.test(q) ? q.toUpperCase() : null
+  const actionItems: Item[] = [
+    ...(ticket
+      ? [
+          {
+            kind: 'action' as const,
+            command: {
+              id: 'ticket',
+              label: `Everything about ${ticket}: branches, commits and pull requests`,
+              run: () => (location.hash = `#/ticket/${ticket}`),
+            },
+          },
+        ]
+      : []),
+    ...(q
+      ? matchCommands(commands, q)
+          .slice(0, 5)
+          .map((command) => ({ kind: 'action' as const, command }))
+      : []),
+  ]
   const issueItems: Item[] = q ? matchIssues(q, jira) : []
   const codeItems: Item[] = q.length >= 3 ? code.map((hit) => ({ kind: 'code', hit })) : []
   const items = [...repoItems, ...pullItems, ...actionItems, ...issueItems, ...commitItems, ...codeItems]

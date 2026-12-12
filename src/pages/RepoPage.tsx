@@ -60,6 +60,17 @@ function openPullsOf(desk: Desk, repoId: string): number {
   return new Set(all.map((x) => `${x.repo}#${x.number}`)).size
 }
 
+/** The open pull request from the branch checked out now, when it is one of yours or waits on you. */
+function pullOfBranch(desk: Desk, repo: RepoSummary) {
+  const p = desk.pulls
+  if (!p || repo.detached) return null
+  return (
+    [...p.mine, ...p.reviewRequested, ...p.reviewed].find(
+      (x) => x.localRepoId === repo.id && x.headRef === repo.branch,
+    ) ?? null
+  )
+}
+
 export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
   const [tab, setTab] = useState<Tab>(() => tabInHash() ?? (repo.changed ? 'changes' : 'commits'))
   useEffect(() => {
@@ -77,6 +88,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
     u: onBack,
   })
   const pulls = openPullsOf(desk, repo.id)
+  const branchPull = pullOfBranch(desk, repo)
   const [newPull, setNewPull] = useState(false)
   const { toast } = desk
   const closePull = useCallback(() => setNewPull(false), [])
@@ -149,7 +161,19 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         />
       )}
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-        {canPull && (
+        {branchPull && (
+          <a
+            href={`#/pull/${branchPull.host}/${branchPull.repo}/${branchPull.number}`}
+            title={`Open the pull request from ${repo.branch}: ${branchPull.title}`}
+            className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-acc hover:underline"
+          >
+            <GitPullRequest size={14} className="shrink-0" />
+            <span className="shrink-0">#{branchPull.number}</span>
+            <span className="max-w-[24rem] truncate">{branchPull.title}</span>
+            {branchPull.draft && <span className="shrink-0 text-ink3">(draft)</span>}
+          </a>
+        )}
+        {canPull && !branchPull && (
           <button
             onClick={() => setNewPull(true)}
             className="inline-flex items-center gap-1.5 text-[13px] text-acc hover:underline"

@@ -176,6 +176,7 @@ some hunks of a file: open it with ▸), can amend the last commit and push afte
 rebase or cherry-pick stops on conflicts, Changes shows each conflict side by side: use
 ours, theirs or both, then **Continue** (or **Abort**). **New pull request** on a branch
 pushes it and opens the pull request, its title and description taken from the commits.
+Once the branch has an open pull request, its number and title take that place: one click opens it.
 
 **Reviewing fast.** The bar at the top stays in view: back, the file you are reading,
 progress, **Next** (marks the file viewed and goes to the next unviewed one), collapse

@@ -12,7 +12,8 @@ import { Button } from '../../ui'
 import { Output } from '../scripts/Output'
 import { useCopilot } from './useCopilot'
 import { useAsk } from '../../lib/commands'
-import { TestBranchCard, TestBranchDialog, TestReport } from './BranchTest'
+import { TestBranchCard, TestBranchDialog } from './BranchTest'
+import { LiveTestReport, TestHistory } from './TestReport'
 
 type State = ReturnType<typeof useCopilot>
 
@@ -44,6 +45,7 @@ export function Copilot({ repo }: { repo: RepoSummary }) {
           <>
             <TestBranchCard repo={repo} onOpen={() => setTesting(true)} />
             <TaskForm c={c} repo={repo} />
+            <TestHistory repo={repo} refresh={c.status} actions={{ onFix: c.fix, onE2e: c.e2e }} />
           </>
         ) : (
           <Install />
@@ -271,7 +273,7 @@ function RunView({ c, repo }: { c: State; repo: RepoSummary }) {
           )
         )}
       </div>
-      {job.test && <TestReport out={c.out} finished={!!done} onFix={c.fix} />}
+      {job.test && <LiveTestReport job={job} finished={!!done} actions={{ onFix: c.fix, onE2e: c.e2e }} />}
       <Output text={c.out} repoId={repo.id} repoPath={repo.path} />
     </>
   )

@@ -240,9 +240,32 @@ that change the branch are refused.
 - **My Chrome**: your own Chrome, with your sessions, through the
   [Playwright Extension](https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm)
   (`--extension`). On the first step Chrome asks which tabs to share. Copilot can then act as you on
-  every site you are signed in to, without asking: use it with test accounts and a dev environment. It ends with a report — what passed, what failed and why, with `file:line`,
-what the ticket asks that the code does not do — shown above the output; **Fix with Copilot** makes it
-the next task.
+  every site you are signed in to, without asking: use it with test accounts and a dev environment.
+
+More in the dialog, all kept per repository:
+
+- **Where the app runs**: save addresses by name (Local, Dev, Staging) and pick one with a click.
+  **If nothing answers there, start it with** a script (`dev`, say): Git Desk starts it, waits up
+  to two minutes for the address to answer, and stops it when the test ends.
+- **Screen sizes**: desktop, phone (375×812) or both.
+- **When it fails**: report and stop, or **fix and test again** up to 1–5 times. Each fix is an
+  ordinary Copilot run that changes files (one step in Snapshots); the next test checks the problems
+  the last one found first. The tab follows the loop from run to run.
+- **My instructions**: your own notes for every test here (a test login, pages to always check),
+  kept in Git Desk, not in git. They go at the end of the task, with the screen sizes.
+
+The report ends every run: the verdict, each check ✅ or ❌, the problems with `file:line` and a
+screenshot each, what the ticket asks that the code does not do, browser console errors, failed
+network requests and accessibility gaps. Runs are kept in `~/.git-desk/test-runs` (the newest 200)
+with their screenshots: **Earlier tests** on the Copilot tab lists them, and a report says how it
+compares with the last test of the branch. The last problems of a branch are in its next task, to
+check first. From a report: **PR** posts it on the branch's open pull request, the ticket button on
+its Jira ticket, **E2E tests** makes the passing checks Playwright end-to-end tests (as the next
+Copilot task), and **Fix** makes the problems the next task.
+
+**Test** on a pull request page tests someone else's pull request without touching your work: its
+latest commit goes in a folder of its own next to your copy (branch `test/pr-<n>`, updated the next
+time when it has no changes of its own), and the test opens there.
 
 **Undo anything**: Commits → **Undo…** (or ⌘K) lists every move of the branch — commit, amend,
 rebase, reset, pull — newest first. **Go back** returns there and keeps your uncommitted changes.

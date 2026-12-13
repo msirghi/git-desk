@@ -1,6 +1,7 @@
 import type {
   BranchTest,
-  TestBrowser,
+  TestOptions,
+  TestRun,
   BisectState,
   CodeTodo,
   Todo,
@@ -184,8 +185,12 @@ export const api = {
   runCopilot: (id: string, b: { prompt: string; mode: CopilotMode; resume: boolean; model: string }) =>
     call<Job>(`${repo(id)}/copilot-run`, { body: b }),
   branchTest: (id: string) => call<BranchTest>(`${repo(id)}/branch-test`),
-  runBranchTest: (id: string, b: { prompt: string; url: string; browser: TestBrowser; model: string }) =>
-    call<Job>(`${repo(id)}/branch-test`, { body: b }),
+  runBranchTest: (id: string, b: TestOptions) => call<Job>(`${repo(id)}/branch-test`, { body: b }),
+  testRuns: (id: string) => call<TestRun[]>(`${repo(id)}/test-runs`),
+  testRun: (runId: string) =>
+    call<{ run: TestRun; report: string; previous: TestRun | null }>(`/api/test-runs/${runId}`),
+  postTestRun: (runId: string, to: 'pull' | 'jira') =>
+    call<{ link: string }>(`/api/test-runs/${runId}/post`, { body: { to } }),
   openTestBrowser: (id: string, url: string) => call<{ ok: true }>(`${repo(id)}/test-browser`, { body: { url } }),
   copilotTerminal: (id: string) => call<{ ok: true }>(`${repo(id)}/copilot-terminal`, { body: {} }),
   stopJob: (jobId: string) => call<{ ok: true }>(`/api/jobs/${jobId}/stop`, { body: {} }),
@@ -248,6 +253,7 @@ export const api = {
   pullViewed: (p: PullKey, path: string, key: string, value: boolean) =>
     call<{ ok: true }>('/api/pull/reviewed', { body: { ...pk(p), path, key, value } }),
   checkout: (p: PullKey) => call<{ repoId: string }>('/api/pull/checkout', { body: pk(p) }),
+  pullTestFolder: (p: PullKey) => call<{ path: string; note: string }>('/api/pull/test-folder', { body: pk(p) }),
   editPull: (
     p: PullKey,
     o: { addReviewers?: string[]; removeReviewers?: string[]; addLabels?: string[]; removeLabels?: string[] },

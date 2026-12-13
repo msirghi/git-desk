@@ -82,7 +82,8 @@ import { agentJobs, jobOutput, jobsOf, runScript, scriptsOf, stopJob } from './s
 import { ticketLookup } from './ticket.ts'
 import { impactOf, runTests } from './impact.ts'
 import { copilotInfo, openCopilotTerminal, runCopilot } from './copilot.ts'
-import { branchTest, openTestBrowser, runBranchTest } from './verify.ts'
+import { branchTest, openTestBrowser, postRun, pullTestFolder, runBranchTest } from './verify.ts'
+import { runFile, runsOf, testRun } from './testRuns.ts'
 import type { CopilotMode } from '../shared/types.ts'
 import { writeLocalFile, writeNotesFile } from './notesFile.ts'
 import { markdownFiles } from './markdown.ts'
@@ -364,7 +365,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const ref = pullRef(q.get('host'), q.get('repo'), q.get('n'))
     return send(res, 200, { log: await checkLog(ref, Number(q.get('job'))) })
   }
-  const pr = /^\/api\/pull\/(reviewed|checkout|review|reply|resolve|merge|edit)$/.exec(pathname)
+  const pr = /^\/api\/pull\/(reviewed|checkout|test-folder|review|reply|resolve|merge|edit)$/.exec(pathname)
   if (pr && method === 'POST') {
     const b = await body(req)
     const ref = pullRef(b.host, b.repo, b.n)
@@ -410,12 +411,23 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       return send(res, 200, { ok: true })
     }
     if (pr[1] === 'checkout') return send(res, 200, { repoId: await checkoutPull(ref) })
+    if (pr[1] === 'test-folder') return send(res, 200, await pullTestFolder(ref))
     await submitReview(ref, reviewDraft(b))
     return send(res, 200, { ok: true })
   }
 
   const c = /^\/api\/repos\/([0-9a-f]{10})\/commits\/([0-9a-f]{4,40})$/.exec(pathname)
   if (c && method === 'GET') return send(res, 200, await commitDetail(findRepo(c[1]), c[2]))
+
+  const tr = /^\/api\/test-runs\/([0-9a-f]{12})(?:\/(files|post)(?:\/([\w.-]+))?)?$/.exec(pathname)
+  if (tr) {
+    if (method === 'GET' && !tr[2]) return send(res, 200, testRun(tr[1]))
+    if (method === 'GET' && tr[2] === 'files' && tr[3]) return sendImage(res, tr[3], runFile(tr[1], tr[3]))
+    if (method === 'POST' && tr[2] === 'post') {
+      const b = await body(req)
+      return send(res, 200, await postRun(tr[1], b.to === 'jira' ? 'jira' : 'pull'))
+    }
+  }
 
   if (pathname === '/api/agents' && method === 'GET') return send(res, 200, agentJobs())
   if (pathname === '/api/ticket' && method === 'GET')
@@ -459,7 +471,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown|merge-preview|commit-pull|copilot|copilot-run|copilot-terminal|branch-test|test-browser|impact|run-tests)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown|merge-preview|commit-pull|copilot|copilot-run|copilot-terminal|branch-test|test-browser|test-runs|impact|run-tests)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -498,6 +510,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'commit-style') return send(res, 200, await commitStyle(repo))
   if (method === 'GET' && action === 'settings') return send(res, 200, repoSettings(repo.path))
   if (method === 'GET' && action === 'branch-test') return send(res, 200, await branchTest(repo))
+  if (method === 'GET' && action === 'test-runs') return send(res, 200, runsOf(repo.path))
   if (method === 'GET' && action === 'checkpoint') return send(res, 200, { checkpoint: await getCheckpoint(repo) })
   if (method === 'GET' && action === 'since-checkpoint') return send(res, 200, await sinceCheckpoint(repo))
   if (method === 'GET' && action === 'last-commit') return send(res, 200, await lastCommit(repo))
@@ -597,6 +610,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
         prompt: str(b.prompt, 'prompt'),
         url: str(b.url, 'url'),
         browser: b.browser === 'chrome' ? 'chrome' : 'profile',
+        screens: b.screens === 'mobile' || b.screens === 'both' ? b.screens : 'desktop',
+        notes: typeof b.notes === 'string' ? b.notes.slice(0, 4000) : '',
+        start: typeof b.start === 'string' ? b.start : '',
+        rounds: Number(b.rounds) || 0,
         model: typeof b.model === 'string' ? b.model : '',
       }),
     )
@@ -667,6 +684,16 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
         prePush: typeof b.prePush === 'string' ? b.prePush : undefined,
         checks: Array.isArray(b.checks)
           ? b.checks.filter((x): x is string => typeof x === 'string').slice(0, 10)
+          : undefined,
+        testEnvs: Array.isArray(b.testEnvs)
+          ? b.testEnvs
+              .filter(
+                (x): x is { name: string; url: string } =>
+                  !!x && typeof x === 'object' && typeof x.name === 'string' && typeof x.url === 'string',
+              )
+              .map((x) => ({ name: x.name.trim().slice(0, 40), url: x.url.trim() }))
+              .filter((x) => x.name && /^https?:\/\//.test(x.url))
+              .slice(0, 12)
           : undefined,
       }),
     )

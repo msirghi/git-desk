@@ -122,6 +122,23 @@ export function useCopilot(repo: RepoSummary) {
     }
   }
 
+  /** A run started elsewhere (the branch test): watch it here. */
+  const started = (j: Job) => {
+    setJob(j)
+    setRuns((r) => [j, ...r.filter((x) => x.id !== j.id)])
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default')
+      void Notification.requestPermission()
+  }
+
+  /** The problems a test found, as the next task. */
+  const fix = (report: string) => {
+    setPrompt(
+      `Fix the problems this test of the branch found. Change only what they need; then say what you changed.\n\n${report}\n`,
+    )
+    setResume(false)
+    requestAnimationFrame(() => document.getElementById('copilot-task')?.focus())
+  }
+
   const stop = () => job && api.stopJob(job.id).catch((e) => notify(errorText(e), 'error'))
   const terminal = () =>
     api.copilotTerminal(repo.id).then(
@@ -151,6 +168,8 @@ export function useCopilot(repo: RepoSummary) {
     busy,
     notes: notes.length,
     takeNotes,
+    started,
+    fix,
     run,
     stop,
     terminal,

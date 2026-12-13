@@ -24,8 +24,6 @@ export interface Config {
   snapshotEvery: number
   /** Per repository path. */
   repos: Record<string, RepoSettings>
-  /** Show the app in Russian. */
-  language: 'en' | 'ru'
 }
 
 function ensureDir() {
@@ -57,7 +55,6 @@ export function readConfig(): Config {
     fetchEvery: typeof c.fetchEvery === 'number' && c.fetchEvery >= 0 ? c.fetchEvery : 0,
     snapshotEvery: typeof c.snapshotEvery === 'number' && c.snapshotEvery >= 0 ? c.snapshotEvery : 0,
     repos: c.repos && typeof c.repos === 'object' ? c.repos : {},
-    language: c.language === 'ru' ? 'ru' : 'en',
   }
 }
 
@@ -94,12 +91,6 @@ export function setSnapshotEvery(minutes: number): Config {
   return c
 }
 
-export function setLanguage(language: string): Config {
-  const c = { ...readConfig(), language: language === 'ru' ? ('ru' as const) : ('en' as const) }
-  writeJson(CONFIG, c)
-  return c
-}
-
 export function repoSettings(path: string): RepoSettings {
   return readConfig().repos[path] ?? {}
 }
@@ -111,6 +102,7 @@ export function setRepoSettings(path: string, s: RepoSettings): RepoSettings {
   const next: RepoSettings = { ...c.repos[path], ...given }
   if (!next.prePush) delete next.prePush
   if (!next.checks?.length) delete next.checks
+  if (!next.testUrl) delete next.testUrl
   writeJson(CONFIG, { ...c, repos: { ...c.repos, [path]: next } })
   return next
 }

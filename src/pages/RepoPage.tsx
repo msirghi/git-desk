@@ -8,6 +8,7 @@ import { usePageKeys } from '../lib/usePageKeys'
 import {
   ArrowLeft,
   Check,
+  FlaskConical,
   GitCommitHorizontal,
   GitPullRequest,
   GitPullRequestCreate,
@@ -23,7 +24,7 @@ import { BranchDialog, BranchName, Button, Confirm, Empty, SyncButtons } from '.
 import { CommitDialog } from '../components/CommitDialog'
 import { useAgentNotes } from '../components/AgentNotes'
 import { useCheckpoint } from '../components/useCheckpoint'
-import { useAsk } from '../lib/commands'
+import { ask, useAsk } from '../lib/commands'
 import { Conflicts } from '../components/Conflicts'
 import { UndoCommit } from '../components/commit/UndoCommit'
 import { Commits } from './Commits'
@@ -393,6 +394,16 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
             {cp.controls}
             <SnapshotsButton repo={repo} />
             <ImpactButton repoId={repo.id} />
+            <button
+              onClick={() => {
+                location.hash = `/repo/${repo.id}?tab=copilot`
+                ask('test-branch')
+              }}
+              title="Test this branch: Copilot tries what it changed in a browser and reports"
+              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
+            >
+              <FlaskConical size={13} /> <span className="hidden md:inline">Test</span>
+            </button>
             <MarkdownButton repo={repo} />
             <ChecksButton repo={repo} />
             {notes.button}

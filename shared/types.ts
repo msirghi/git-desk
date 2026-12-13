@@ -302,6 +302,8 @@ export interface Job {
   /** A project script, or a task given to Copilot CLI. */
   kind?: 'script' | 'copilot'
   prompt?: string
+  /** A Copilot run that tests the branch: its output ends with a report. */
+  test?: boolean
   status: 'running' | 'ok' | 'failed' | 'stopped'
   code: number | null
   started: string
@@ -456,6 +458,8 @@ export interface RepoSettings {
   prePush?: string
   /** Scripts the Checks button runs before you commit (lint, test, typecheck…). */
   checks?: string[]
+  /** Where the app runs while you work, for testing the branch in a browser. */
+  testUrl?: string
 }
 
 export type CommitStyle = {
@@ -574,7 +578,23 @@ export interface CopilotInfo {
   rules: string[]
 }
 
-export type CopilotMode = 'safe' | 'edit' | 'all'
+export type CopilotMode = 'safe' | 'edit' | 'all' | 'test'
+
+/** What a test of the branch checked out now would look at, and the task for the agent. */
+export interface BranchTest {
+  branch: string
+  base: string
+  /** Where the branch left the base. */
+  mergeBase: string | null
+  files: { path: string; status: string }[]
+  commits: string[]
+  ticket: { key: string; summary: string; url: string } | null
+  /** Why the ticket is not there, when a key was found but it could not be read. */
+  ticketError?: string
+  /** Where the app runs, for the browser. */
+  url: string
+  prompt: string
+}
 
 /** Everything about one ticket (PROJ-123) in one repository. */
 export interface TicketRepo {

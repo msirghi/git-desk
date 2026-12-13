@@ -43,6 +43,7 @@ const view = (j: Running, from = 0): Job & { out: string } => ({
   script: j.script,
   kind: j.kind,
   prompt: j.prompt,
+  test: j.test,
   ended: j.ended,
   status: j.status,
   code: j.code,
@@ -63,6 +64,8 @@ interface StartOptions {
   /** Something to keep with the run, e.g. the task given to an agent. */
   prompt?: string
   kind?: Job['kind']
+  /** A Copilot run that tests the branch. */
+  test?: boolean
   /** Where to run it, when not the repository's root. */
   cwd?: string
   /** Runs when the process ends, before the job counts as finished. */
@@ -88,6 +91,7 @@ export function startJob(repo: RepoRef, name: string, cmd: string, args: string[
     script: name,
     kind: o.kind ?? 'script',
     prompt: o.prompt,
+    test: o.test,
     status: 'running',
     code: null,
     started: new Date().toISOString(),

@@ -5,7 +5,6 @@ import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import './lib/install'
 import './lib/appearance'
-import { applyLanguage, lang } from './lib/i18n'
 import { App } from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
@@ -18,5 +17,3 @@ createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register('/sw.js')
 }
-
-applyLanguage(lang())

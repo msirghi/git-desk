@@ -12,7 +12,7 @@ export interface Command {
   run: () => void
 }
 
-export type Ask = 'commit' | 'new-pull' | 'new-branch' | 'undo'
+export type Ask = 'commit' | 'new-pull' | 'new-branch' | 'undo' | 'test-branch'
 const EVENT = 'git-desk:ask'
 let pending: Ask | null = null
 
@@ -81,6 +81,15 @@ export function commandsFor(desk: Desk, repo: RepoSummary | null): Command[] {
       { id: 'tab-stash', label: 'Go to Stash and worktrees', run: tab(repo, 'stash') },
       { id: 'tab-scripts', label: 'Run a script…', run: tab(repo, 'scripts') },
       { id: 'tab-copilot', label: 'Give Copilot a task…', run: tab(repo, 'copilot') },
+      {
+        id: 'test-branch',
+        label: 'Test this branch with Copilot…',
+        hint: repo.branch,
+        run: () => {
+          tab(repo, 'copilot')()
+          ask('test-branch')
+        },
+      },
     )
   }
   list.push(

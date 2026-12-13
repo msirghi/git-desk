@@ -48,29 +48,48 @@ export function permissions(mode: CopilotMode): string[] {
   if (mode === 'edit') return ['--allow-tool=write']
   const all = ['--allow-all-tools']
   if (mode === 'all') return all
-  return [...all, '--deny-tool=shell(git push)', '--deny-tool=shell(rm)']
+  const safe = [...all, '--deny-tool=shell(git push)', '--deny-tool=shell(rm)']
+  if (mode === 'safe') return safe
+  // test: it looks, runs and clicks, but leaves the files and the branch as they are
+  return [
+    ...safe,
+    '--deny-tool=write',
+    ...['commit', 'reset', 'checkout', 'switch', 'restore', 'stash', 'rebase', 'merge', 'clean'].map(
+      (c) => `--deny-tool=shell(git ${c})`,
+    ),
+  ]
 }
+
+/** A browser for this run only (Playwright's MCP server), next to the servers Copilot has already. */
+export const BROWSER_MCP = JSON.stringify({
+  mcpServers: {
+    playwright: { type: 'local', command: 'npx', args: ['-y', '@playwright/mcp@latest', '--isolated'], tools: ['*'] },
+  },
+})
 
 export function runCopilot(
   repo: RepoRef,
   prompt: string,
   mode: CopilotMode,
-  more: { resume?: boolean; model?: string } = {},
+  more: { resume?: boolean; model?: string; label?: string } = {},
 ): Job {
   const task = prompt.trim()
   if (!task) throw new GitError('Write what Copilot should do')
-  if (!['safe', 'edit', 'all'].includes(mode)) throw new GitError('Unknown permission mode')
+  if (!['safe', 'edit', 'all', 'test'].includes(mode)) throw new GitError('Unknown permission mode')
   const model = more.model?.trim()
   if (model && !/^[\w.:-]+$/.test(model)) throw new GitError('That model name is not valid')
+  const test = mode === 'test'
   const args = ['-p', task, ...permissions(mode)]
+  if (test) args.push(`--additional-mcp-config=${BROWSER_MCP}`)
   if (more.resume) args.push('--continue')
   if (model) args.push(`--model=${model}`)
-  const shown = `copilot ${more.resume ? '--continue ' : ''}-p "…" ${permissions(mode).join(' ')}${model ? ` --model=${model}` : ''}`
+  const shown = `copilot ${more.resume ? '--continue ' : ''}-p "…" ${permissions(mode).join(' ')}${test ? ' --additional-mcp-config=<playwright>' : ''}${model ? ` --model=${model}` : ''}`
   // before: so the run is one step in the timeline, whatever was there already
   void takeSnapshot(repo).catch(() => null)
-  return startJob(repo, 'copilot', bin(), args, {
+  return startJob(repo, test ? 'copilot test' : 'copilot', bin(), args, {
     shown,
-    prompt: task,
+    prompt: test ? `Test ${more.label ?? 'the branch'}` : task,
+    test,
     kind: 'copilot',
     onDone: async () => {
       await takeSnapshot(repo)

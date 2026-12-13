@@ -44,6 +44,8 @@ const view = (j: Running, from = 0): Job & { out: string } => ({
   kind: j.kind,
   prompt: j.prompt,
   test: j.test,
+  testRun: j.testRun,
+  next: j.next,
   ended: j.ended,
   status: j.status,
   code: j.code,
@@ -66,6 +68,7 @@ interface StartOptions {
   kind?: Job['kind']
   /** A Copilot run that tests the branch. */
   test?: boolean
+  testRun?: string
   /** Where to run it, when not the repository's root. */
   cwd?: string
   /** Runs when the process ends, before the job counts as finished. */
@@ -92,6 +95,7 @@ export function startJob(repo: RepoRef, name: string, cmd: string, args: string[
     kind: o.kind ?? 'script',
     prompt: o.prompt,
     test: o.test,
+    testRun: o.testRun,
     status: 'running',
     code: null,
     started: new Date().toISOString(),
@@ -134,6 +138,12 @@ export function startJob(repo: RepoRef, name: string, cmd: string, args: string[
   const all = [...jobs.values()]
   for (const old of all.slice(0, Math.max(0, all.length - 30))) if (old.status !== 'running') jobs.delete(old.id)
   return view(job)
+}
+
+/** Points a finished run at the one that follows it (fix, then test again). */
+export function setNext(id: string, next: string) {
+  const j = jobs.get(id)
+  if (j) j.next = next
 }
 
 export function jobOutput(id: string, from: number) {

@@ -9,7 +9,8 @@ import { Checks } from '../components/pull/Checks'
 import { MergeButton } from '../components/pull/MergeButton'
 import { Thread } from '../components/pull/Thread'
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, GitBranch, Loader2, MessageSquarePlus, Send, Wand2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FlaskConical, GitBranch, Loader2, MessageSquarePlus, Send, Wand2 } from 'lucide-react'
+import { ask } from '../lib/commands'
 import { CommentBody } from '../components/pull/CommentBody'
 import { People } from '../components/pull/People'
 import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
@@ -237,6 +238,24 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
     }
   }
 
+  /** The pull request in a folder of its own (test/pr-N), then its branch test. */
+  const testPull = async () => {
+    setBusy('test')
+    try {
+      const { path, note } = await api.pullTestFolder(pr)
+      const folder = (await api.repos()).find((r) => r.path === path)
+      if (!folder) throw new Error(`Made ${path}, but it is outside the folders Git Desk shows`)
+      toast(note)
+      bump()
+      location.hash = `/repo/${folder.id}?tab=copilot`
+      ask('test-branch')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const submit = async (event: ReviewDraft['event']) => {
     setBusy(event)
     try {
@@ -313,6 +332,15 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
             />
           )}
           {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} desk={desk} />}
+          {detail.localRepoId && detail.state === 'open' && (
+            <Button
+              onClick={() => void testPull()}
+              disabled={!!busy}
+              title="Test it with Copilot in a folder of its own (test/pr-N): your own work stays as it is"
+            >
+              {busy === 'test' ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />} Test
+            </Button>
+          )}
           {detail.localRepoId && (
             <Button onClick={() => void checkout()} disabled={!!busy}>
               {busy === 'checkout' ? <Loader2 size={14} className="animate-spin" /> : <GitBranch size={14} />} Check out

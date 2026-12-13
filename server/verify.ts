@@ -4,16 +4,29 @@
 import { execFile, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import type { BranchTest, Job, TestBrowser } from '../shared/types.ts'
+import type { BranchTest, Job, TestOptions, TestScreens } from '../shared/types.ts'
 import { TEST_PROFILE, runCopilot } from './copilot.ts'
+import { jobOutput, runScript, scriptsOf, setNext, stopJob } from './scripts.ts'
+import {
+  REPORT_END,
+  REPORT_START,
+  lastFailed,
+  markPosted,
+  newRunId,
+  problemsOf,
+  reportIn,
+  runDir,
+  saveRun,
+  testRun,
+} from './testRuns.ts'
 import { GitError, git, gitMaybe } from './git.ts'
 import { impactOf } from './impact.ts'
-import { jiraIssue, jiraReady, keyIn } from './jira.ts'
-import { baseBranch, type RepoRef } from './repos.ts'
+import { commentText, jiraIssue, jiraReady, keyIn } from './jira.ts'
+import { addComment } from './pullMore.ts'
+import { gh, localCopyOf, pullRef, type PullRef } from './github.ts'
+import { addTask } from './tasks.ts'
+import { baseBranch, listRepos, remoteOf, type RepoRef } from './repos.ts'
 import { repoSettings, setRepoSettings } from './store.ts'
-
-export const REPORT_START = '=== TEST REPORT ==='
-export const REPORT_END = '=== END TEST REPORT ==='
 
 const MAX_FILES = 80
 const MAX_TICKET = 8000
@@ -63,11 +76,12 @@ async function changedFiles(repo: RepoRef, from: string | null): Promise<BranchT
 }
 
 function promptFor(
-  t: Omit<BranchTest, 'prompt'>,
+  t: Pick<BranchTest, 'branch' | 'base' | 'mergeBase' | 'files' | 'commits' | 'ticket' | 'url'>,
   key: string | null,
   ticketText: string | null,
   affected: string[],
   tests: string[],
+  lastProblems: string | null,
 ) {
   const range = t.mergeBase ? t.mergeBase.slice(0, 10) : 'HEAD'
   const shown = t.files.slice(0, MAX_FILES)
@@ -105,6 +119,9 @@ function promptFor(
     out.pop()
   }
 
+  if (lastProblems)
+    out.push('', '## Problems the last test of this branch found', '', 'Check these again first:', '', lastProblems)
+
   out.push(
     '',
     '## How to test',
@@ -113,7 +130,8 @@ function promptFor(
     '2. Make a short test plan: every requirement and acceptance criterion of the ticket, every behaviour the code changed, edge cases (empty data, errors, long values, many rows), and the features next to the change that could break.',
     `3. The app is running at ${t.url}. Go through the plan in the browser with the Playwright tools, as a user would: open pages, click, type, and read what is on the screen. Check the browser console for errors too. Do not start, stop or restart any server; if the app does not answer, say so in the report.`,
     '4. If there are tests for the changed code, run them.',
-    '5. For each problem you find, look for the cause in the code and name the file and line.',
+    '5. For each problem you find, look for the cause in the code and name the file and line, and take a screenshot of it with the browser_take_screenshot tool, named fail-1.png, fail-2.png… (the file name only, no folder).',
+    '6. Look at the browser console (browser_console_messages) and the network requests (browser_network_requests) on the pages you tested, and at the page snapshots for accessibility: buttons, links and fields without a name, images without alt text.',
     '',
     '## Report',
     '',
@@ -126,9 +144,12 @@ function promptFor(
     '',
     '- **Verdict**: passed, failed, or could not test, in one line.',
     '- **Checked**: one line per check: ✅ or ❌, what you did and what you saw.',
-    '- **Problems**: for each ❌, what happens, what should happen, and the likely cause as `file:line`.',
+    '- **Problems**: for each ❌, what happens, what should happen, the likely cause as `file:line`, and its screenshot as `![what it shows](fail-1.png)`.',
     '- **Missing**: what the ticket asks for that the code does not do.',
     '- **Unasked**: what the code changes that the ticket does not mention.',
+    '- **Console**: errors and warnings in the browser console, or none.',
+    '- **Network**: requests that failed (4xx, 5xx, no answer), or none.',
+    '- **Accessibility**: what a screen reader or keyboard user would miss, or none.',
   )
   return out.join('\n') + '\n'
 }
@@ -188,9 +209,21 @@ export async function branchTest(repo: RepoRef): Promise<BranchTest> {
 
   const settings = repoSettings(repo.path)
   const url = settings.testUrl || guessUrl(repo.path)
-  const browser = settings.testBrowser ?? 'profile'
-  const t = { branch, base, mergeBase, files, commits, ticket, ticketError, url, browser }
-  return { ...t, prompt: promptFor(t, key, ticketText, affected, tests) }
+  const last = lastFailed(repo.path, branch)
+  const t = { branch, base, mergeBase, files, commits, ticket, ticketError, url }
+  const problems = last ? problemsOf(last.report) : ''
+  return {
+    ...t,
+    browser: settings.testBrowser ?? 'profile',
+    screens: settings.testScreens ?? 'desktop',
+    notes: settings.testNotes ?? '',
+    start: settings.testStart ?? '',
+    rounds: settings.testRounds ?? 0,
+    envs: settings.testEnvs ?? [],
+    scripts: scriptsOf(repo).scripts.map((x) => x.name),
+    lastFailed: last ? { id: last.run.id, failed: last.run.failed, ended: last.run.ended } : null,
+    prompt: promptFor(t, key, ticketText, affected, tests, problems || null),
+  }
 }
 
 /** Chrome holds its profile while it runs: the lock names the process ("host-1234"). */
@@ -229,16 +262,237 @@ export function openTestBrowser(raw: string): Promise<void> {
   })
 }
 
-/** Starts Copilot on the task, in test mode; remembers the address and the browser for next time. */
-export async function runBranchTest(
-  repo: RepoRef,
-  o: { prompt: string; url: string; browser: TestBrowser; model?: string },
-): Promise<Job> {
-  const url = validUrl(o.url)
-  const browser: TestBrowser = o.browser === 'chrome' ? 'chrome' : 'profile'
-  if (browser === 'profile' && profileInUse())
+const SCREENS: Record<TestScreens, string> = {
+  desktop: 'Test at a desktop size (1280×800).',
+  mobile: 'Test at a phone size: resize the browser to 375×812 with browser_resize before you start.',
+  both: 'Test at a desktop size (1280×800), then go through the plan again at a phone size (375×812, with browser_resize). Say in each check which size it was.',
+}
+
+/** The task as sent: the one from the dialog, then the screen sizes and your own instructions. */
+function fullTask(o: TestOptions, extra = ''): string {
+  const out = [o.prompt.trim(), '']
+  if (extra) out.push(extra.trim(), '')
+  out.push('## Screen sizes', '', SCREENS[o.screens] ?? SCREENS.desktop)
+  if (o.notes.trim()) out.push('', '## Instructions from the developer', '', o.notes.trim())
+  return out.join('\n') + '\n'
+}
+
+/** Whether something answers at the address (any HTTP answer counts). */
+async function answers(url: string): Promise<boolean> {
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(3000), redirect: 'manual' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Starts the app with one of its scripts when nothing answers yet; the job, to stop it after. */
+async function startApp(repo: RepoRef, script: string, url: string): Promise<Job | null> {
+  if (!script || (await answers(url))) return null
+  const job = runScript(repo, script)
+  const until = Date.now() + 120_000
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 1000))
+    const now = jobOutput(job.id, job.offset)
+    if (now.status !== 'running') throw new GitError(`${script} stopped before the app answered: see it in Scripts`)
+    if (await answers(url)) return job
+  }
+  stopJob(job.id)
+  throw new GitError(`Nothing answered at ${url} two minutes after ${script} started`)
+}
+
+interface Loop {
+  repo: RepoRef
+  o: TestOptions
+  branch: string
+  ticket: string | null
+  /** The app, when the test started it: stopped when the last round ends. */
+  app: Job | null
+}
+
+/** One test: a Copilot run in test mode; when it ends its run is saved, and a fix may follow. */
+function testRound(loop: Loop, round: number, extra = ''): Job {
+  const { repo, o } = loop
+  const id = newRunId()
+  const started = new Date().toISOString()
+  return runCopilot(repo, fullTask(o, extra), 'test', {
+    model: o.model,
+    label: round > 1 ? `${loop.branch} again (round ${round})` : loop.branch,
+    browser: o.browser,
+    outputDir: runDir(id),
+    testRun: id,
+    onDone: async (jobId) => {
+      const job = jobOutput(jobId, 0)
+      const run = saveRun(
+        {
+          id,
+          repoId: repo.id,
+          repoPath: repo.path,
+          repoName: repo.name,
+          branch: loop.branch,
+          url: o.url,
+          browser: o.browser,
+          round,
+          ticket: loop.ticket,
+          started,
+        },
+        job.out,
+        job.status === 'stopped',
+      )
+      if (run.verdict === 'failed' && round <= o.rounds && job.status !== 'stopped') {
+        try {
+          setNext(jobId, fixRound(loop, round, reportIn(job.out) ?? '').id)
+          return
+        } catch {
+          /* Copilot is busy here: the loop ends with this report */
+        }
+      }
+      if (loop.app) stopJob(loop.app.id)
+    },
+  })
+}
+
+/** Copilot fixes what the test found, then the branch is tested again. */
+function fixRound(loop: Loop, round: number, report: string): Job {
+  const task = [
+    'Fix the problems this test of the branch found. Change only what they need; then say what you changed.',
+    'Do not commit.',
+    '',
+    report,
+  ].join('\n')
+  return runCopilot(loop.repo, task, 'safe', {
+    model: loop.o.model,
+    label: `Fix what the test found (round ${round})`,
+    onDone: async (jobId) => {
+      const fix = jobOutput(jobId, 0)
+      if (fix.status === 'stopped') {
+        if (loop.app) stopJob(loop.app.id)
+        return
+      }
+      const extra = [
+        '## Problems the last round found',
+        '',
+        'Copilot has just tried to fix these. Check them again first:',
+        '',
+        problemsOf(report) || report,
+        '',
+      ].join('\n')
+      try {
+        setNext(jobId, testRound(loop, round + 1, extra).id)
+      } catch {
+        if (loop.app) stopJob(loop.app.id)
+      }
+    },
+  })
+}
+
+/** Starts the test (after the app, if it has to be started); remembers the choices for next time. */
+export async function runBranchTest(repo: RepoRef, raw: TestOptions): Promise<Job> {
+  const o: TestOptions = {
+    ...raw,
+    url: validUrl(raw.url),
+    browser: raw.browser === 'chrome' ? 'chrome' : 'profile',
+    screens: (['desktop', 'mobile', 'both'] as const).includes(raw.screens) ? raw.screens : 'desktop',
+    rounds: Math.max(0, Math.min(5, Math.round(Number(raw.rounds) || 0))),
+  }
+  if (!o.prompt.trim()) throw new GitError('Write what Copilot should test')
+  if (o.start && !scriptsOf(repo).scripts.some((x) => x.name === o.start))
+    throw new GitError(`There is no script “${o.start}”`)
+  if (o.browser === 'profile' && profileInUse())
     throw new GitError('The test browser is open: close it first (the login stays), then start')
+  setRepoSettings(repo.path, {
+    testUrl: o.url,
+    testBrowser: o.browser,
+    testScreens: o.screens,
+    testNotes: o.notes,
+    testStart: o.start,
+    testRounds: o.rounds,
+  })
   const branch = (await gitMaybe(repo.path, ['rev-parse', '--abbrev-ref', 'HEAD']))?.trim() || 'the branch'
-  setRepoSettings(repo.path, { testUrl: url, testBrowser: browser })
-  return runCopilot(repo, o.prompt, 'test', { model: o.model, label: branch, browser })
+  const app = await startApp(repo, o.start, o.url)
+  const loop: Loop = { repo, o, branch, ticket: keyIn(branch), app }
+  try {
+    return testRound(loop, 1)
+  } catch (e) {
+    if (app) stopJob(app.id)
+    throw e
+  }
+}
+
+// ---- after a test -----------------------------------------------------------------------
+
+const VERDICT_MARK: Record<string, string> = { passed: '✅ passed', failed: '❌ failed' }
+
+/** A run's report as a comment: screenshots stay in Git Desk, so their lines become a note. */
+function commentBody(id: string): { text: string; repo: RepoRef; branch: string; ticket: string | null } {
+  const { run, report } = testRun(id)
+  const repo = listRepos().find((r) => r.path === run.repoPath)
+  if (!repo) throw new GitError(`${run.repoName} is no longer in your folders`)
+  if (!report.trim()) throw new GitError('This run has no report to post')
+  const body = report.replace(/!\[([^\]]*)\]\([^)]+\)/g, '_(screenshot in Git Desk: $1)_')
+  const head = `**Test of \`${run.branch}\`**: ${VERDICT_MARK[run.verdict] ?? run.verdict} · ✅ ${run.passed} ❌ ${run.failed} · ${run.url}`
+  return {
+    text: `${head}\n\n${body}\n\n_Tested by GitHub Copilot from Git Desk._\n`,
+    repo,
+    branch: run.branch,
+    ticket: run.ticket,
+  }
+}
+
+/** Posts the report on the branch's open pull request, or on its Jira ticket. */
+export async function postRun(id: string, to: 'pull' | 'jira'): Promise<{ link: string }> {
+  const c = commentBody(id)
+  if (to === 'jira') {
+    if (!c.ticket) throw new GitError('The branch names no ticket')
+    if (!jiraReady()) throw new GitError('Connect Jira in Settings first')
+    await commentText(c.ticket, c.text)
+    markPosted(id, 'jira', c.ticket)
+    return { link: c.ticket }
+  }
+  const remote = remoteOf(c.repo)
+  if (!remote) throw new GitError('This repository has no GitHub remote')
+  const list = JSON.parse(
+    await gh([
+      'pr',
+      'list',
+      '--repo',
+      `${remote.host}/${remote.slug}`,
+      '--head',
+      c.branch,
+      '--state',
+      'open',
+      '--json',
+      'number,url',
+      '--limit',
+      '1',
+    ]),
+  ) as { number: number; url: string }[]
+  if (!list.length) throw new GitError(`There is no open pull request from ${c.branch}`)
+  await addComment(pullRef(remote.host, remote.slug, list[0].number), c.text)
+  markPosted(id, 'pull', list[0].url)
+  return { link: list[0].url }
+}
+
+/**
+ * Someone else's pull request in a folder of its own (test/pr-<n>, next to your copy), to test
+ * it without touching your work. An existing folder is moved to the pull request's latest
+ * commit when it has no changes of its own.
+ */
+export async function pullTestFolder(p: PullRef): Promise<{ path: string; note: string }> {
+  const repo = localCopyOf(p.repo)
+  if (!repo) throw new GitError(`There is no copy of ${p.repo} in your folders`)
+  await git(repo.path, ['fetch', '--quiet', 'origin', `pull/${p.number}/head`], 120_000)
+  const hash = (await git(repo.path, ['rev-parse', 'FETCH_HEAD'])).trim()
+  const branch = `test/pr-${p.number}`
+  const list = await git(repo.path, ['worktree', 'list', '--porcelain'])
+  for (const block of list.split('\n\n')) {
+    const path = /^worktree (.+)$/m.exec(block)?.[1]
+    if (!path || !block.includes(`branch refs/heads/${branch}`)) continue
+    if ((await git(path, ['status', '--porcelain'])).trim())
+      return { path, note: `${branch} has changes of its own: it was left as it is` }
+    await git(path, ['reset', '--quiet', '--hard', hash])
+    return { path, note: `Updated ${branch} to the pull request’s latest commit` }
+  }
+  return { path: await addTask(repo, branch, hash), note: `Made ${branch} next to ${repo.name}` }
 }

@@ -6,6 +6,8 @@ import { api } from '../../lib/api'
 export function useJob(job: Job | null) {
   const [out, setOut] = useState('')
   const [status, setStatus] = useState<Job['status'] | null>(null)
+  // the run that follows, for the job it belongs to
+  const [next, setNext] = useState<{ of: string; id: string } | null>(null)
   const offset = useRef(0)
 
   useEffect(() => {
@@ -21,6 +23,8 @@ export function useJob(job: Job | null) {
         else if (j.out) setOut((o) => o + j.out)
         offset.current = j.offset
         setStatus(j.status)
+        // a fix-and-test loop goes on in another run: it is set just before this one ends
+        if (j.next) setNext({ of: job.id, id: j.next })
         if (j.status === 'running') timer = window.setTimeout(poll, 600)
       } catch {
         if (live) setStatus('failed')
@@ -32,5 +36,5 @@ export function useJob(job: Job | null) {
       clearTimeout(timer)
     }
   }, [job])
-  return { out, status }
+  return { out, status, next: next && next.of === job?.id ? next.id : null }
 }

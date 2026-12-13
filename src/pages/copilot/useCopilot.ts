@@ -47,7 +47,7 @@ export function useCopilot(repo: RepoSummary) {
   const [folder, setFolder] = useState('')
   const [inFolder, setInFolder] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { out, status } = useJob(job)
+  const { out, status, next } = useJob(job)
   const notes = storedNotes(repo.id)
 
   const load = useCallback(() => {
@@ -67,6 +67,19 @@ export function useCopilot(repo: RepoSummary) {
     if (status && status !== 'running') load()
   }, [status, load])
   useFinishedNotice(repo, job, status)
+  // fix and test again: follow the loop into its next run
+  useEffect(() => {
+    if (!next || status === 'running') return
+    api.jobs(repo.id).then(
+      (list) => {
+        const n = list.find((j) => j.id === next)
+        if (!n) return
+        setRuns(list.filter((j) => j.kind === 'copilot').reverse())
+        setJob(n)
+      },
+      () => {},
+    )
+  }, [next, status, repo.id])
 
   const setMode = (m: CopilotMode) => {
     setModeState(m)
@@ -139,6 +152,22 @@ export function useCopilot(repo: RepoSummary) {
     requestAnimationFrame(() => document.getElementById('copilot-task')?.focus())
   }
 
+  /** What a test checked and saw pass, as end-to-end tests to keep. */
+  const e2e = (report: string) => {
+    setPrompt(
+      [
+        'Turn the checks that passed in this test report into Playwright end-to-end tests.',
+        'Use the test setup the project has (or add @playwright/test with a playwright.config if it has none), put the tests next to its other end-to-end tests (or in tests/e2e), and do not change the app’s own code.',
+        'Run them once to see them pass, then say how to run them.',
+        '',
+        report,
+        '',
+      ].join('\n'),
+    )
+    setResume(false)
+    requestAnimationFrame(() => document.getElementById('copilot-task')?.focus())
+  }
+
   const stop = () => job && api.stopJob(job.id).catch((e) => notify(errorText(e), 'error'))
   const terminal = () =>
     api.copilotTerminal(repo.id).then(
@@ -170,6 +199,7 @@ export function useCopilot(repo: RepoSummary) {
     takeNotes,
     started,
     fix,
+    e2e,
     run,
     stop,
     terminal,

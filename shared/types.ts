@@ -304,6 +304,10 @@ export interface Job {
   prompt?: string
   /** A Copilot run that tests the branch: its output ends with a report. */
   test?: boolean
+  /** The saved test run this job writes (its report and screenshots). */
+  testRun?: string
+  /** The run that follows this one (fix and test again): watch it next. */
+  next?: string
   status: 'running' | 'ok' | 'failed' | 'stopped'
   code: number | null
   started: string
@@ -461,6 +465,11 @@ export interface RepoSettings {
   /** Where the app runs while you work, for testing the branch in a browser. */
   testUrl?: string
   testBrowser?: TestBrowser
+  testScreens?: TestScreens
+  testNotes?: string
+  testStart?: string
+  testRounds?: number
+  testEnvs?: TestEnv[]
 }
 
 export type CommitStyle = {
@@ -587,6 +596,55 @@ export type CopilotMode = 'safe' | 'edit' | 'all' | 'test'
  */
 export type TestBrowser = 'profile' | 'chrome'
 
+/** Which screen sizes a branch test checks. */
+export type TestScreens = 'desktop' | 'mobile' | 'both'
+
+export type TestVerdict = 'passed' | 'failed' | 'could not test' | 'no report' | 'stopped'
+
+/** A place the app runs: Local, Dev, Staging… */
+export interface TestEnv {
+  name: string
+  url: string
+}
+
+/** A finished branch test, kept on disk with its report and screenshots. */
+export interface TestRun {
+  id: string
+  repoId: string
+  repoPath: string
+  repoName: string
+  branch: string
+  url: string
+  browser: TestBrowser
+  /** 1 for a plain test; 2, 3… when testing again after a fix. */
+  round: number
+  ticket: string | null
+  started: string
+  ended: string
+  verdict: TestVerdict
+  passed: number
+  failed: number
+  /** Screenshot files, served from the run. */
+  shots: string[]
+  /** Where the report was posted. */
+  posted: { pull?: string; jira?: string }
+}
+
+/** How to run a branch test: what the dialog sends. */
+export interface TestOptions {
+  prompt: string
+  url: string
+  browser: TestBrowser
+  screens: TestScreens
+  /** Your own instructions, added to every test of this repository. */
+  notes: string
+  /** A script to start the app with when it does not answer ('' = do not). */
+  start: string
+  /** Fix and test again until it passes, this many rounds at most (0 = no). */
+  rounds: number
+  model?: string
+}
+
 /** What a test of the branch checked out now would look at, and the task for the agent. */
 export interface BranchTest {
   branch: string
@@ -601,6 +659,15 @@ export interface BranchTest {
   /** Where the app runs, for the browser. */
   url: string
   browser: TestBrowser
+  screens: TestScreens
+  notes: string
+  start: string
+  rounds: number
+  envs: TestEnv[]
+  /** The project's scripts, to start the app with. */
+  scripts: string[]
+  /** The last test of this branch, when it found problems (they are in the task). */
+  lastFailed: { id: string; failed: number; ended: string } | null
   prompt: string
 }
 

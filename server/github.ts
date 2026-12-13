@@ -147,6 +147,9 @@ function localByRemote(): Map<string, RepoRef> {
   return map
 }
 
+/** The copy of a GitHub repository in your folders, if there is one. */
+export const localCopyOf = (slug: string): RepoRef | undefined => localByRemote().get(slug.toLowerCase())
+
 function toPull(host: string, raw: RawPr, local: Map<string, RepoRef>): PullRequest {
   const rollup = raw.commits.nodes[0]?.commit.statusCheckRollup?.state
   return {

@@ -225,6 +225,17 @@ starts Copilot in a Terminal window in that folder for working with it by hand. 
 lists the rule files Copilot reads (`AGENTS.md`, `.github/copilot-instructions.md`,
 `.github/instructions/*.instructions.md`). `GIT_DESK_COPILOT` points to another `copilot` command.
 
+**Test this branch** (on the Copilot tab, **Test** in Changes, or ⌘K) has Copilot try the branch in a
+browser and report. Git Desk writes the task: the files changed since the base branch (uncommitted
+ones too), the commits, the Jira ticket named in the branch, and the files that import the changed
+ones. Read or change it, give the address where the app runs (start it first; it is remembered per
+repository), and start. Copilot gets a browser for this run only
+(`--additional-mcp-config` with [Playwright MCP](https://github.com/microsoft/playwright-mcp), fetched
+with `npx` the first time) and may run commands, but writing files, `rm`, and git commands that change
+the branch are refused. It ends with a report — what passed, what failed and why, with `file:line`,
+what the ticket asks that the code does not do — shown above the output; **Fix with Copilot** makes it
+the next task.
+
 **Undo anything**: Commits → **Undo…** (or ⌘K) lists every move of the branch — commit, amend,
 rebase, reset, pull — newest first. **Go back** returns there and keeps your uncommitted changes.
 
@@ -257,8 +268,6 @@ new ones.
 
 **Clean up**: on the home page, delete merged branches in every repository at once. A repository
 whose uncommitted changes are older than a day is marked.
-
-**Language**: Settings → English or Русский.
 
 **Install as an app**: in Chrome or Edge, the install icon in the address bar, or the
 button in Settings. It opens in its own window; `git-desk` still has to be running.

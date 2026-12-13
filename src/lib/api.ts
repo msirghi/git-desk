@@ -1,4 +1,5 @@
 import type {
+  BranchTest,
   BisectState,
   CodeTodo,
   Todo,
@@ -92,11 +93,9 @@ export const api = {
   release: (check = false) => call<ReleaseInfo>(`/api/version${check ? '?check' : ''}`),
   update: () => call<{ version: string }>('/api/update', { body: {} }),
   repos: () => call<RepoSummary[]>('/api/repos'),
-  config: () =>
-    call<{ roots: string[]; fetchEvery: number; snapshotEvery: number; language: 'en' | 'ru' }>('/api/config'),
+  config: () => call<{ roots: string[]; fetchEvery: number; snapshotEvery: number }>('/api/config'),
   setSnapshotEvery: (minutes: number) =>
     call<{ snapshotEvery: number }>('/api/config/snapshots', { body: { minutes } }),
-  setLanguage: (language: 'en' | 'ru') => call<{ language: string }>('/api/config/language', { body: { language } }),
   issues: () => call<Issue[]>('/api/issues'),
   createIssue: (o: { host: string; repo: string; title: string; body: string }) =>
     call<{ url: string }>('/api/issues', { body: o }),
@@ -183,6 +182,9 @@ export const api = {
   copilot: (id: string) => call<CopilotInfo>(`${repo(id)}/copilot`),
   runCopilot: (id: string, b: { prompt: string; mode: CopilotMode; resume: boolean; model: string }) =>
     call<Job>(`${repo(id)}/copilot-run`, { body: b }),
+  branchTest: (id: string) => call<BranchTest>(`${repo(id)}/branch-test`),
+  runBranchTest: (id: string, b: { prompt: string; url: string; model: string }) =>
+    call<Job>(`${repo(id)}/branch-test`, { body: b }),
   copilotTerminal: (id: string) => call<{ ok: true }>(`${repo(id)}/copilot-terminal`, { body: {} }),
   stopJob: (jobId: string) => call<{ ok: true }>(`/api/jobs/${jobId}/stop`, { body: {} }),
   notesFile: (id: string, text: string) => call<{ file: string }>(`${repo(id)}/notes-file`, { body: { text } }),

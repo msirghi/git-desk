@@ -82,6 +82,7 @@ import { agentJobs, jobOutput, jobsOf, runScript, scriptsOf, stopJob } from './s
 import { ticketLookup } from './ticket.ts'
 import { impactOf, runTests } from './impact.ts'
 import { copilotInfo, openCopilotTerminal, runCopilot } from './copilot.ts'
+import { branchTest, runBranchTest } from './verify.ts'
 import type { CopilotMode } from '../shared/types.ts'
 import { writeLocalFile, writeNotesFile } from './notesFile.ts'
 import { markdownFiles } from './markdown.ts'
@@ -130,7 +131,6 @@ import {
   removeRoot,
   repoSettings,
   setFetchEvery,
-  setLanguage,
   setRepoSettings,
   setSnapshotEvery,
 } from './store.ts'
@@ -264,10 +264,6 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     const c = setSnapshotEvery(Number(b.minutes))
     scheduleSnapshots()
     return send(res, 200, c)
-  }
-  if (method === 'POST' && pathname === '/api/config/language') {
-    const b = await body(req)
-    return send(res, 200, setLanguage(str(b.language, 'language')))
   }
   if (method === 'GET' && pathname === '/api/issues') return send(res, 200, await myIssues())
   if (method === 'POST' && pathname === '/api/issues') {
@@ -463,7 +459,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (st && method === 'GET') return send(res, 200, await stashDiff(findRepo(st[1]), Number(st[2])))
 
   const m =
-    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown|merge-preview|commit-pull|copilot|copilot-run|copilot-terminal|impact|run-tests)$/.exec(
+    /^\/api\/repos\/([0-9a-f]{10})\/(changes|commits|sync|branch|reviewed|summary|compare|stashes|stash|worktrees|discard|commit|file|blame|history|open|branches|switch|delete-branch|delete-merged|pull-defaults|create-pull|last-commit|undo-commit|conflicts|resolve|merge-op|checkpoint|since-checkpoint|raw|scripts|jobs|run|notes-file|cherry-pick|revert|stash-create|rebase|apply-suggestion|reflog|snapshots|snapshot-diff|tags|bisect|commit-style|settings|restore|snapshot|snapshot-restore|discard-hunk|save-file|task-add|task-remove|tag-create|tag-push|tag-delete|jira-start|task-file|compare-folders|take-file|review-file|snapshot-step|snapshot-undo|markdown|merge-preview|commit-pull|copilot|copilot-run|copilot-terminal|branch-test|impact|run-tests)$/.exec(
       pathname,
     )
   if (!m) throw new HttpError(404, 'Not found')
@@ -501,6 +497,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'bisect') return send(res, 200, await bisectState(repo))
   if (method === 'GET' && action === 'commit-style') return send(res, 200, await commitStyle(repo))
   if (method === 'GET' && action === 'settings') return send(res, 200, repoSettings(repo.path))
+  if (method === 'GET' && action === 'branch-test') return send(res, 200, await branchTest(repo))
   if (method === 'GET' && action === 'checkpoint') return send(res, 200, { checkpoint: await getCheckpoint(repo) })
   if (method === 'GET' && action === 'since-checkpoint') return send(res, 200, await sinceCheckpoint(repo))
   if (method === 'GET' && action === 'last-commit') return send(res, 200, await lastCommit(repo))
@@ -589,6 +586,16 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       200,
       runCopilot(repo, str(b.prompt, 'prompt'), mode, {
         resume: b.resume === true,
+        model: typeof b.model === 'string' ? b.model : '',
+      }),
+    )
+  } else if (action === 'branch-test') {
+    return send(
+      res,
+      200,
+      await runBranchTest(repo, {
+        prompt: str(b.prompt, 'prompt'),
+        url: str(b.url, 'url'),
         model: typeof b.model === 'string' ? b.model : '',
       }),
     )

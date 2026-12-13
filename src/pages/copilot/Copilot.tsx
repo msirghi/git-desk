@@ -1,5 +1,6 @@
 // GitHub Copilot CLI from the app: give it a task in this repository or a new task folder,
 // watch it work, then review what changed. Each run is one step in Snapshots, to undo.
+import { useCallback, useState } from 'react'
 import { Bot, CircleCheck, CircleX, FileText, Loader2, Play, Square, SquareTerminal } from 'lucide-react'
 import type { CopilotMode, Job, RepoSummary } from '../../../shared/types.ts'
 import { openFile } from '../../lib/editor'
@@ -10,6 +11,8 @@ import { SnapshotsButton } from '../../components/snapshots/Snapshots'
 import { Button } from '../../ui'
 import { Output } from '../scripts/Output'
 import { useCopilot } from './useCopilot'
+import { useAsk } from '../../lib/commands'
+import { TestBranchCard, TestBranchDialog, TestReport } from './BranchTest'
 
 type State = ReturnType<typeof useCopilot>
 
@@ -25,6 +28,9 @@ const MODES: { id: CopilotMode; label: string; hint: string }[] = [
 
 export function Copilot({ repo }: { repo: RepoSummary }) {
   const c = useCopilot(repo)
+  const [testing, setTesting] = useState(false)
+  const closeTest = useCallback(() => setTesting(false), [])
+  useAsk('test-branch', () => setTesting(true))
   if (!c.info)
     return (
       <div className="flex items-center gap-2 text-ink2">
@@ -34,13 +40,23 @@ export function Copilot({ repo }: { repo: RepoSummary }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div className="space-y-5">
-        {c.info.version ? <TaskForm c={c} repo={repo} /> : <Install />}
+        {c.info.version ? (
+          <>
+            <TestBranchCard repo={repo} onOpen={() => setTesting(true)} />
+            <TaskForm c={c} repo={repo} />
+          </>
+        ) : (
+          <Install />
+        )}
         <Rules repo={repo} rules={c.info.rules} />
       </div>
       <div className="min-w-0">
         <Runs c={c} />
         {c.job ? <RunView c={c} repo={repo} /> : <NoRuns />}
       </div>
+      {testing && c.info.version && (
+        <TestBranchDialog repo={repo} model={c.model} onStarted={c.started} onClose={closeTest} />
+      )}
     </div>
   )
 }
@@ -255,6 +271,7 @@ function RunView({ c, repo }: { c: State; repo: RepoSummary }) {
           )
         )}
       </div>
+      {job.test && <TestReport out={c.out} finished={!!done} onFix={c.fix} />}
       <Output text={c.out} repoId={repo.id} repoPath={repo.path} />
     </>
   )

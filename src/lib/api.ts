@@ -1,5 +1,6 @@
 import type {
   BranchTest,
+  TestBrowser,
   BisectState,
   CodeTodo,
   Todo,
@@ -183,8 +184,9 @@ export const api = {
   runCopilot: (id: string, b: { prompt: string; mode: CopilotMode; resume: boolean; model: string }) =>
     call<Job>(`${repo(id)}/copilot-run`, { body: b }),
   branchTest: (id: string) => call<BranchTest>(`${repo(id)}/branch-test`),
-  runBranchTest: (id: string, b: { prompt: string; url: string; model: string }) =>
+  runBranchTest: (id: string, b: { prompt: string; url: string; browser: TestBrowser; model: string }) =>
     call<Job>(`${repo(id)}/branch-test`, { body: b }),
+  openTestBrowser: (id: string, url: string) => call<{ ok: true }>(`${repo(id)}/test-browser`, { body: { url } }),
   copilotTerminal: (id: string) => call<{ ok: true }>(`${repo(id)}/copilot-terminal`, { body: {} }),
   stopJob: (jobId: string) => call<{ ok: true }>(`/api/jobs/${jobId}/stop`, { body: {} }),
   notesFile: (id: string, text: string) => call<{ file: string }>(`${repo(id)}/notes-file`, { body: { text } }),

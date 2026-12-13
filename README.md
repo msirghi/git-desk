@@ -228,11 +228,19 @@ lists the rule files Copilot reads (`AGENTS.md`, `.github/copilot-instructions.m
 **Test this branch** (on the Copilot tab, **Test** in Changes, or ⌘K) has Copilot try the branch in a
 browser and report. Git Desk writes the task: the files changed since the base branch (uncommitted
 ones too), the commits, the Jira ticket named in the branch, and the files that import the changed
-ones. Read or change it, give the address where the app runs (start it first; it is remembered per
-repository), and start. Copilot gets a browser for this run only
-(`--additional-mcp-config` with [Playwright MCP](https://github.com/microsoft/playwright-mcp), fetched
-with `npx` the first time) and may run commands, but writing files, `rm`, and git commands that change
-the branch are refused. It ends with a report — what passed, what failed and why, with `file:line`,
+ones. Read or change it, give the address where the app runs (start it first), choose the browser,
+and start; the address and the browser are remembered per repository. Copilot gets the browser for
+this run only (`--additional-mcp-config` with [Playwright MCP](https://github.com/microsoft/playwright-mcp),
+fetched with `npx` the first time) and may run commands, but writing files, `rm`, and git commands
+that change the branch are refused.
+
+- **Test browser** (default): a Chrome profile of Git Desk's own (`~/.git-desk/test-browser`), kept
+  between runs. **Open it to log in** opens it at the app: log in once, close the window, and every
+  test is logged in. A profile is used by one Chrome at a time, so a test does not start while it is open.
+- **My Chrome**: your own Chrome, with your sessions, through the
+  [Playwright Extension](https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm)
+  (`--extension`). On the first step Chrome asks which tabs to share. Copilot can then act as you on
+  every site you are signed in to, without asking: use it with test accounts and a dev environment. It ends with a report — what passed, what failed and why, with `file:line`,
 what the ticket asks that the code does not do — shown above the output; **Fix with Copilot** makes it
 the next task.
 

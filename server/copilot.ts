@@ -4,11 +4,12 @@
 import { execFile, spawn } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CopilotInfo, CopilotMode, Job } from '../shared/types.ts'
+import type { CopilotInfo, CopilotMode, Job, TestBrowser } from '../shared/types.ts'
 import { GitError } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { startJob } from './scripts.ts'
 import { takeSnapshot } from './snapshots.ts'
+import { HOME_DIR } from './store.ts'
 
 /** The Copilot CLI's command: GIT_DESK_COPILOT points to another one. */
 const bin = () => process.env.GIT_DESK_COPILOT || 'copilot'
@@ -60,18 +61,27 @@ export function permissions(mode: CopilotMode): string[] {
   ]
 }
 
-/** A browser for this run only (Playwright's MCP server), next to the servers Copilot has already. */
-export const BROWSER_MCP = JSON.stringify({
-  mcpServers: {
-    playwright: { type: 'local', command: 'npx', args: ['-y', '@playwright/mcp@latest', '--isolated'], tools: ['*'] },
-  },
-})
+/** Git Desk's test browser: one Chrome profile kept between runs, so a login stays. */
+export const TEST_PROFILE = join(HOME_DIR, 'test-browser')
+
+/**
+ * A browser for this run only (Playwright's MCP server), next to the servers Copilot has already:
+ * the test browser, or your Chrome through the Playwright Extension.
+ */
+export function browserMcp(browser: TestBrowser): string {
+  const how = browser === 'chrome' ? ['--extension'] : ['--browser=chrome', `--user-data-dir=${TEST_PROFILE}`]
+  return JSON.stringify({
+    mcpServers: {
+      playwright: { type: 'local', command: 'npx', args: ['-y', '@playwright/mcp@latest', ...how], tools: ['*'] },
+    },
+  })
+}
 
 export function runCopilot(
   repo: RepoRef,
   prompt: string,
   mode: CopilotMode,
-  more: { resume?: boolean; model?: string; label?: string } = {},
+  more: { resume?: boolean; model?: string; label?: string; browser?: TestBrowser } = {},
 ): Job {
   const task = prompt.trim()
   if (!task) throw new GitError('Write what Copilot should do')
@@ -80,10 +90,10 @@ export function runCopilot(
   if (model && !/^[\w.:-]+$/.test(model)) throw new GitError('That model name is not valid')
   const test = mode === 'test'
   const args = ['-p', task, ...permissions(mode)]
-  if (test) args.push(`--additional-mcp-config=${BROWSER_MCP}`)
+  if (test) args.push(`--additional-mcp-config=${browserMcp(more.browser ?? 'profile')}`)
   if (more.resume) args.push('--continue')
   if (model) args.push(`--model=${model}`)
-  const shown = `copilot ${more.resume ? '--continue ' : ''}-p "…" ${permissions(mode).join(' ')}${test ? ' --additional-mcp-config=<playwright>' : ''}${model ? ` --model=${model}` : ''}`
+  const shown = `copilot ${more.resume ? '--continue ' : ''}-p "…" ${permissions(mode).join(' ')}${test ? ` --additional-mcp-config=<playwright ${more.browser === 'chrome' ? '--extension' : 'test browser'}>` : ''}${model ? ` --model=${model}` : ''}`
   // before: so the run is one step in the timeline, whatever was there already
   void takeSnapshot(repo).catch(() => null)
   return startJob(repo, test ? 'copilot test' : 'copilot', bin(), args, {

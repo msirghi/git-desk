@@ -2,11 +2,12 @@
 // changed (and what its ticket asks for), and ends with a report. The task is put together
 // by the server; you can read and change it before it starts.
 import { useEffect, useMemo, useState } from 'react'
-import { ClipboardCopy, FlaskConical, Loader2, Play, Wrench } from 'lucide-react'
-import type { BranchTest, Job, RepoSummary } from '../../../shared/types.ts'
+import { ClipboardCopy, ExternalLink, FlaskConical, Loader2, LogIn, Play, TriangleAlert, Wrench } from 'lucide-react'
+import type { BranchTest, Job, RepoSummary, TestBrowser } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { renderMarkdown } from '../../lib/markdown'
 import { errorText, notify } from '../../lib/notify'
+import { cx } from '../../lib/format'
 import { Button } from '../../ui'
 import { Dialog } from '../../components/Dialog'
 
@@ -57,6 +58,7 @@ export function TestBranchDialog({
   const [plan, setPlan] = useState<BranchTest | null>(null)
   const [prompt, setPrompt] = useState('')
   const [url, setUrl] = useState('')
+  const [browser, setBrowser] = useState<TestBrowser>('profile')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export function TestBranchDialog({
         setPlan(p)
         setPrompt(p.prompt)
         setUrl(p.url)
+        setBrowser(p.browser)
       },
       (e) => {
         notify(errorText(e), 'error')
@@ -83,7 +86,7 @@ export function TestBranchDialog({
     if (busy || !prompt.trim() || !url.trim()) return
     setBusy(true)
     try {
-      onStarted(await api.runBranchTest(repo.id, { prompt, url, model }))
+      onStarted(await api.runBranchTest(repo.id, { prompt, url, browser, model }))
       onClose()
     } catch (e) {
       notify(errorText(e), 'error')
@@ -118,6 +121,7 @@ export function TestBranchDialog({
             placeholder="http://localhost:3000"
             className="mt-1 h-8 w-full rounded-md border border-line2 bg-surface px-2 font-mono text-[12px]"
           />
+          <BrowserChoice repoId={repo.id} url={url} browser={browser} onChange={setBrowser} />
           <label htmlFor="test-task" className="mt-3 text-[12px] text-ink3">
             The task for Copilot: change it if you like
           </label>
@@ -134,8 +138,8 @@ export function TestBranchDialog({
             className="thin-scroll mt-1 min-h-[16rem] flex-1 resize-none rounded-lg border border-line2 bg-sunken p-3 font-mono text-[12px] leading-relaxed outline-none focus:border-acc"
           />
           <p className="mt-2 text-[11px] text-ink3">
-            Copilot may run commands and use a browser (Playwright, fetched with npx the first time). Writing files, rm,
-            and git commands that change the branch are refused.
+            Copilot may run commands and use the browser (Playwright, fetched with npx the first time). Writing files,
+            rm, and git commands that change the branch are refused.
             {model ? ` Model: ${model}.` : ''}
           </p>
         </>
@@ -150,6 +154,93 @@ export function TestBranchDialog({
         </Button>
       </div>
     </Dialog>
+  )
+}
+
+const EXTENSION = 'https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm'
+
+const BROWSERS: { id: TestBrowser; label: string }[] = [
+  { id: 'profile', label: 'Test browser' },
+  { id: 'chrome', label: 'My Chrome' },
+]
+
+/** Which browser Copilot drives: Git Desk's test browser (log in once), or your own Chrome. */
+function BrowserChoice({
+  repoId,
+  url,
+  browser,
+  onChange,
+}: {
+  repoId: string
+  url: string
+  browser: TestBrowser
+  onChange: (b: TestBrowser) => void
+}) {
+  const [opening, setOpening] = useState(false)
+  const open = () => {
+    setOpening(true)
+    api
+      .openTestBrowser(repoId, url)
+      .then(
+        () => notify('Log in there, then close that window: the tests keep the login'),
+        (e) => notify(errorText(e), 'error'),
+      )
+      .finally(() => setOpening(false))
+  }
+  return (
+    <fieldset className="mt-3">
+      <legend className="text-[12px] text-ink3">The browser Copilot uses</legend>
+      <div className="mt-1 flex w-fit rounded-md border border-line2 p-0.5">
+        {BROWSERS.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            aria-pressed={browser === b.id}
+            onClick={() => onChange(b.id)}
+            className={cx(
+              'h-7 rounded px-2.5 text-[12px]',
+              browser === b.id ? 'bg-acc text-white' : 'text-ink2 hover:bg-sunken hover:text-ink',
+            )}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+      {browser === 'profile' ? (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink3">
+          <span>A Chrome window of its own that keeps its login between tests. Close it before you start.</span>
+          <button
+            type="button"
+            disabled={opening || !url.trim()}
+            onClick={open}
+            className="inline-flex items-center gap-1 text-acc hover:underline disabled:opacity-50"
+          >
+            {opening ? <Loader2 size={11} className="animate-spin" /> : <LogIn size={11} />} Open it to log in
+          </button>
+        </div>
+      ) : (
+        <div className="mt-1.5 space-y-1 text-[11px] text-ink3">
+          <p className="flex gap-1.5 text-warn">
+            <TriangleAlert size={12} className="mt-px shrink-0" />
+            Copilot works in your own Chrome with every account you are signed in to, and clicks without asking. Use
+            test accounts and a dev environment.
+          </p>
+          <p>
+            Needs the{' '}
+            <a
+              href={EXTENSION}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 text-acc hover:underline"
+            >
+              Playwright Extension <ExternalLink size={10} />
+            </a>{' '}
+            in Chrome. On the first step Chrome asks which tabs to share: choose the tab with the app, or none for a new
+            one.
+          </p>
+        </div>
+      )}
+    </fieldset>
   )
 }
 

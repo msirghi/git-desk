@@ -460,6 +460,7 @@ export interface RepoSettings {
   checks?: string[]
   /** Where the app runs while you work, for testing the branch in a browser. */
   testUrl?: string
+  testBrowser?: TestBrowser
 }
 
 export type CommitStyle = {
@@ -580,6 +581,12 @@ export interface CopilotInfo {
 
 export type CopilotMode = 'safe' | 'edit' | 'all' | 'test'
 
+/**
+ * The browser a branch test uses: Git Desk's own test browser (a Chrome profile kept between
+ * runs, so a login stays) or your Chrome, through the Playwright Extension.
+ */
+export type TestBrowser = 'profile' | 'chrome'
+
 /** What a test of the branch checked out now would look at, and the task for the agent. */
 export interface BranchTest {
   branch: string
@@ -593,6 +600,7 @@ export interface BranchTest {
   ticketError?: string
   /** Where the app runs, for the browser. */
   url: string
+  browser: TestBrowser
   prompt: string
 }
 

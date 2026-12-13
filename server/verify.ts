@@ -1,10 +1,11 @@
 // "Test this branch": Copilot goes through what the branch changed in a browser and reports.
 // Git Desk gathers what to test (the changes since the base, the ticket from the branch name,
 // what imports the changed files) into one task; the run itself is a Copilot run in test mode.
-import { readFileSync } from 'node:fs'
+import { execFile, spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import type { BranchTest, Job } from '../shared/types.ts'
-import { runCopilot } from './copilot.ts'
+import type { BranchTest, Job, TestBrowser } from '../shared/types.ts'
+import { TEST_PROFILE, runCopilot } from './copilot.ts'
 import { GitError, git, gitMaybe } from './git.ts'
 import { impactOf } from './impact.ts'
 import { jiraIssue, jiraReady, keyIn } from './jira.ts'
@@ -185,15 +186,59 @@ export async function branchTest(repo: RepoRef): Promise<BranchTest> {
     }
   }
 
-  const url = repoSettings(repo.path).testUrl || guessUrl(repo.path)
-  const t = { branch, base, mergeBase, files, commits, ticket, ticketError, url }
+  const settings = repoSettings(repo.path)
+  const url = settings.testUrl || guessUrl(repo.path)
+  const browser = settings.testBrowser ?? 'profile'
+  const t = { branch, base, mergeBase, files, commits, ticket, ticketError, url, browser }
   return { ...t, prompt: promptFor(t, key, ticketText, affected, tests) }
 }
 
-/** Starts Copilot on the task, in test mode; remembers the address for next time. */
-export async function runBranchTest(repo: RepoRef, o: { prompt: string; url: string; model?: string }): Promise<Job> {
+/** Chrome holds its profile while it runs: the lock names the process ("host-1234"). */
+function profileInUse(): boolean {
+  if (process.platform === 'win32') return false
+  try {
+    const pid = Number(readlinkSync(join(TEST_PROFILE, 'SingletonLock')).split('-').pop())
+    if (!pid) return false
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false // no lock, or one left by a Chrome that is gone
+  }
+}
+
+/** Opens the test browser at the app, for logging in by hand; the login stays for the tests. */
+export function openTestBrowser(raw: string): Promise<void> {
+  const url = validUrl(raw)
+  mkdirSync(TEST_PROFILE, { recursive: true, mode: 0o700 })
+  const flags = [`--user-data-dir=${TEST_PROFILE}`, '--no-first-run', '--no-default-browser-check', url]
+  if (process.platform === 'win32') {
+    spawn('cmd', ['/c', 'start', '""', 'chrome', ...flags], { detached: true, stdio: 'ignore' }).unref()
+    return Promise.resolve()
+  }
+  const [cmd, args] =
+    process.platform === 'darwin' ? ['open', ['-na', 'Google Chrome', '--args', ...flags]] : ['google-chrome', flags]
+  return new Promise((resolve, reject) => {
+    const child = execFile(cmd, args, { timeout: 15_000 }, (err) =>
+      err && process.platform === 'darwin'
+        ? reject(new GitError('Google Chrome was not found: the test browser needs it'))
+        : resolve(),
+    )
+    child.on('error', () => reject(new GitError('Google Chrome was not found: the test browser needs it')))
+    // on Linux Chrome keeps running in this process: let it go
+    if (process.platform !== 'darwin') setTimeout(resolve, 1500)
+  })
+}
+
+/** Starts Copilot on the task, in test mode; remembers the address and the browser for next time. */
+export async function runBranchTest(
+  repo: RepoRef,
+  o: { prompt: string; url: string; browser: TestBrowser; model?: string },
+): Promise<Job> {
   const url = validUrl(o.url)
+  const browser: TestBrowser = o.browser === 'chrome' ? 'chrome' : 'profile'
+  if (browser === 'profile' && profileInUse())
+    throw new GitError('The test browser is open: close it first (the login stays), then start')
   const branch = (await gitMaybe(repo.path, ['rev-parse', '--abbrev-ref', 'HEAD']))?.trim() || 'the branch'
-  setRepoSettings(repo.path, { testUrl: url })
-  return runCopilot(repo, o.prompt, 'test', { model: o.model, label: branch })
+  setRepoSettings(repo.path, { testUrl: url, testBrowser: browser })
+  return runCopilot(repo, o.prompt, 'test', { model: o.model, label: branch, browser })
 }

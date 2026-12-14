@@ -103,6 +103,7 @@ export function setRepoSettings(path: string, s: RepoSettings): RepoSettings {
   if (!next.prePush) delete next.prePush
   if (!next.checks?.length) delete next.checks
   if (!next.testUrl) delete next.testUrl
+  if (next.testScope !== 'uncommitted') delete next.testScope
   if (!next.testNotes?.trim()) delete next.testNotes
   if (!next.testStart) delete next.testStart
   if (!next.testRounds) delete next.testRounds

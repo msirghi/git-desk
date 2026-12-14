@@ -2,7 +2,7 @@
 // repository (or a task folder), its output is a job like a script's, and a snapshot is
 // taken before and after so the run shows as one step to look at or undo.
 import { execFile, spawn } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CopilotInfo, CopilotMode, Job, TestBrowser } from '../shared/types.ts'
 import { GitError } from './git.ts'
@@ -100,11 +100,23 @@ export function runCopilot(
   const model = more.model?.trim()
   if (model && !/^[\w.:-]+$/.test(model)) throw new GitError('That model name is not valid')
   const test = mode === 'test'
+  const browser = more.browser ?? 'profile'
+  const terminal = test && browser === 'terminal'
   const args = ['-p', task, ...permissions(mode)]
-  if (test) args.push(`--additional-mcp-config=${browserMcp(more.browser ?? 'profile', more.outputDir)}`)
+  // no MCP server in the terminal mode: it runs Playwright's command line, which saves
+  // screenshots and logs in the run's folder and keeps the login in the test profile
+  const dirs = terminal ? [more.outputDir, TEST_PROFILE].filter((d): d is string => !!d) : []
+  for (const d of dirs) mkdirSync(d, { recursive: true, mode: 0o700 })
+  args.push(...dirs.map((d) => `--add-dir=${d}`))
+  if (test && !terminal) args.push(`--additional-mcp-config=${browserMcp(browser, more.outputDir)}`)
   if (more.resume) args.push('--continue')
   if (model) args.push(`--model=${model}`)
-  const shown = `copilot ${more.resume ? '--continue ' : ''}-p "…" ${permissions(mode).join(' ')}${test ? ` --additional-mcp-config=<playwright ${more.browser === 'chrome' ? '--extension' : 'test browser'}>` : ''}${model ? ` --model=${model}` : ''}`
+  const how = !test
+    ? ''
+    : terminal
+      ? ' --add-dir=<run folder> --add-dir=<test browser> (Playwright in the terminal)'
+      : ` --additional-mcp-config=<playwright ${browser === 'chrome' ? '--extension' : 'test browser'}>`
+  const shown = `copilot ${more.resume ? '--continue ' : ''}-p "…" ${permissions(mode).join(' ')}${how}${model ? ` --model=${model}` : ''}`
   // before: so the run is one step in the timeline, whatever was there already
   void takeSnapshot(repo).catch(() => null)
   const job: Job = startJob(repo, test ? 'copilot test' : 'copilot', bin(), args, {
@@ -113,6 +125,7 @@ export function runCopilot(
     test,
     testRun: more.testRun,
     kind: 'copilot',
+    env: terminal && more.outputDir ? { PLAYWRIGHT_MCP_OUTPUT_DIR: more.outputDir } : undefined,
     onDone: async () => {
       await takeSnapshot(repo)
       await more.onDone?.(job.id)

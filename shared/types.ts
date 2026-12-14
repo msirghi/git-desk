@@ -465,6 +465,7 @@ export interface RepoSettings {
   /** Where the app runs while you work, for testing the branch in a browser. */
   testUrl?: string
   testBrowser?: TestBrowser
+  testScope?: TestScope
   testScreens?: TestScreens
   testNotes?: string
   testStart?: string
@@ -592,9 +593,13 @@ export type CopilotMode = 'safe' | 'edit' | 'all' | 'test'
 
 /**
  * The browser a branch test uses: Git Desk's own test browser (a Chrome profile kept between
- * runs, so a login stays) or your Chrome, through the Playwright Extension.
+ * runs, so a login stays) or your Chrome, through the Playwright Extension; 'terminal' is the
+ * test browser driven by Playwright's command line, for where MCP servers are not allowed.
  */
-export type TestBrowser = 'profile' | 'chrome'
+export type TestBrowser = 'profile' | 'chrome' | 'terminal'
+
+/** What a test covers: everything the branch changed, or only what is not committed yet. */
+export type TestScope = 'branch' | 'uncommitted'
 
 /** Which screen sizes a branch test checks. */
 export type TestScreens = 'desktop' | 'mobile' | 'both'
@@ -635,6 +640,7 @@ export interface TestOptions {
   prompt: string
   url: string
   browser: TestBrowser
+  scope?: TestScope
   screens: TestScreens
   /** Your own instructions, added to every test of this repository. */
   notes: string
@@ -658,6 +664,8 @@ export interface BranchTest {
   ticketError?: string
   /** Where the app runs, for the browser. */
   url: string
+  /** Whether files and the task cover the whole branch or only the uncommitted changes. */
+  scope: TestScope
   browser: TestBrowser
   screens: TestScreens
   notes: string

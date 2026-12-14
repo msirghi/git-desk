@@ -1,6 +1,7 @@
 import type {
   BranchTest,
   TestOptions,
+  TestScope,
   TestRun,
   BisectState,
   CodeTodo,
@@ -184,7 +185,8 @@ export const api = {
   copilot: (id: string) => call<CopilotInfo>(`${repo(id)}/copilot`),
   runCopilot: (id: string, b: { prompt: string; mode: CopilotMode; resume: boolean; model: string }) =>
     call<Job>(`${repo(id)}/copilot-run`, { body: b }),
-  branchTest: (id: string) => call<BranchTest>(`${repo(id)}/branch-test`),
+  branchTest: (id: string, scope?: TestScope) =>
+    call<BranchTest>(`${repo(id)}/branch-test${scope ? `?scope=${scope}` : ''}`),
   runBranchTest: (id: string, b: TestOptions) => call<Job>(`${repo(id)}/branch-test`, { body: b }),
   testRuns: (id: string) => call<TestRun[]>(`${repo(id)}/test-runs`),
   testRun: (runId: string) =>

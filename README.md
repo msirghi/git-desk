@@ -228,7 +228,7 @@ lists the rule files Copilot reads (`AGENTS.md`, `.github/copilot-instructions.m
 **Test this branch** (on the Copilot tab, **Test** in Changes, or ⌘K) has Copilot try the branch in a
 browser and report. Git Desk writes the task: the files changed since the base branch (uncommitted
 ones too), the commits, the Jira ticket named in the branch, and the files that import the changed
-ones. Read or change it, give the address where the app runs (start it first), choose the browser,
+ones. **Uncommitted changes only** narrows it to the files you have not committed yet. Read or change it, give the address where the app runs (start it first), choose the browser,
 and start; the address and the browser are remembered per repository. Copilot gets the browser for
 this run only (`--additional-mcp-config` with [Playwright MCP](https://github.com/microsoft/playwright-mcp),
 fetched with `npx` the first time) and may run commands, but writing files, `rm`, and git commands
@@ -237,6 +237,10 @@ that change the branch are refused.
 - **Test browser** (default): a Chrome profile of Git Desk's own (`~/.git-desk/test-browser`), kept
   between runs. **Open it to log in** opens it at the app: log in once, close the window, and every
   test is logged in. A profile is used by one Chrome at a time, so a test does not start while it is open.
+- **Test browser, no MCP**: the same profile, for where MCP servers are not allowed. Copilot drives
+  it with Playwright's command line ([`@playwright/cli`](https://github.com/microsoft/playwright-cli),
+  through `npx`) in the terminal; its screenshots and logs go to the run's folder (`--add-dir`), and
+  Git Desk closes the browser when the run ends.
 - **My Chrome**: your own Chrome, with your sessions, through the
   [Playwright Extension](https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm)
   (`--extension`). On the first step Chrome asks which tabs to share. Copilot can then act as you on

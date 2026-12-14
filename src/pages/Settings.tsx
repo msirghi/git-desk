@@ -13,6 +13,8 @@ import { cx } from '../lib/format'
 import { EDITORS, editor, setEditor } from '../lib/editor'
 import { notifyOn, notifySupported, setNotify } from '../lib/desktopNotify'
 import { FolderPicker } from '../components/FolderPicker'
+import { runUpdate } from '../lib/update'
+import { notify } from '../lib/notify'
 import { api, type ReleaseInfo } from '../lib/api'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
@@ -273,6 +275,7 @@ function InstallApp() {
 function About() {
   const [info, setInfo] = useState<ReleaseInfo | null>(null)
   const [checking, setChecking] = useState(false)
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     api
@@ -294,8 +297,23 @@ function About() {
         <span>Git Desk {info?.current ?? '…'}</span>
         {info &&
           (info.updateAvailable ? (
-            <span className="text-acc">
-              {info.latest} is available — {info.canUpdate ? 'update from the home page' : 'run git-desk update'}
+            <span className="flex flex-wrap items-center gap-2 text-acc">
+              {info.latest} is available
+              {info.canUpdate ? (
+                <Button
+                  kind="primary"
+                  className="h-7"
+                  disabled={updating}
+                  onClick={() => void runUpdate(setUpdating, (m) => notify(m, 'error'))}
+                >
+                  {updating && <Loader2 size={13} className="animate-spin" />}
+                  {updating ? 'Updating…' : `Update to ${info.latest}`}
+                </Button>
+              ) : (
+                <span className="text-ink2">
+                  — run <code className="font-mono">git-desk update</code>
+                </span>
+              )}
             </span>
           ) : (
             info.latest && <span>Up to date</span>

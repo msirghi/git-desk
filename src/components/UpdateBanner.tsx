@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import { api, type ReleaseInfo } from '../lib/api'
 import { Button } from '../ui'
+import { runUpdate } from '../lib/update'
 
 export function UpdateBanner({ onError }: { onError: (message: string) => void }) {
   const [info, setInfo] = useState<ReleaseInfo | null>(null)
@@ -18,22 +19,7 @@ export function UpdateBanner({ onError }: { onError: (message: string) => void }
 
   if (!info?.updateAvailable || !info.latest) return null
 
-  const update = async () => {
-    setUpdating(true)
-    try {
-      const { version } = await api.update()
-      // The server restarts on the new version: wait for it, then reload.
-      for (let i = 0; i < 60; i++) {
-        await new Promise((r) => setTimeout(r, 1000))
-        const now = await api.release().catch(() => null)
-        if (now?.current === version) return location.reload()
-      }
-      onError('Updated, but the app did not come back. Run git-desk in the terminal.')
-    } catch (e) {
-      onError(e instanceof Error ? e.message : String(e))
-    }
-    setUpdating(false)
-  }
+  const update = () => runUpdate(setUpdating, onError)
 
   return (
     <div className="mb-8 flex items-center justify-between gap-4 rounded-xl bg-acc-soft px-4 py-3 text-[13px]">

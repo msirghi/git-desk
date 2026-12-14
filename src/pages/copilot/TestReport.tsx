@@ -22,6 +22,7 @@ import { cx } from '../../lib/format'
 import { ago } from '../../lib/time'
 import { Button } from '../../ui'
 import { Dialog } from '../../components/Dialog'
+import { ImageViewer, type Shot } from '../../components/ImageViewer'
 
 type Loaded = { run: TestRun; report: string; previous: TestRun | null }
 
@@ -55,6 +56,7 @@ function RunReport({ data, actions }: { data: Loaded; actions: ReportActions }) 
   const [html, setHtml] = useState('')
   const [posted, setPosted] = useState(run.posted)
   const [posting, setPosting] = useState<'pull' | 'jira' | null>(null)
+  const [viewing, setViewing] = useState<{ shots: Shot[]; at: number } | null>(null)
 
   const withShots = useMemo(
     () => report.replace(/!\[([^\]]*)\]\(([\w.-]+\.(?:png|jpe?g))\)/gi, (_, alt, f) => `![${alt}](${shot(run.id, f)})`),
@@ -62,6 +64,7 @@ function RunReport({ data, actions }: { data: Loaded; actions: ReportActions }) 
   )
   // screenshots the report does not show itself
   const extra = run.shots.filter((f) => !report.includes(`(${f})`))
+  const extraShots: Shot[] = extra.map((f) => ({ src: shot(run.id, f), name: f }))
   useEffect(() => {
     void renderMarkdown(withShots).then(setHtml)
   }, [withShots])
@@ -134,7 +137,20 @@ function RunReport({ data, actions }: { data: Loaded; actions: ReportActions }) 
         )}
       </div>
       {report ? (
-        <div className="md-preview px-4 py-3" dangerouslySetInnerHTML={{ __html: html }} />
+        <div
+          className="md-preview px-4 py-3 [&_img]:cursor-zoom-in"
+          onClick={(e) => {
+            const img = (e.target as HTMLElement).closest('img')
+            if (!img) return
+            e.preventDefault()
+            const all = [...e.currentTarget.querySelectorAll('img')].map((i) => ({
+              src: i.getAttribute('src') ?? '',
+              name: i.alt || (i.getAttribute('src') ?? '').split('/').pop() || 'screenshot',
+            }))
+            setViewing({ shots: [...all, ...extraShots], at: all.findIndex((x) => x.src === img.getAttribute('src')) })
+          }}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
       ) : (
         <p className="px-4 py-3 text-[13px] text-ink2">
           {run.verdict === 'stopped' ? 'Stopped before the report.' : 'The run ended without a report.'}
@@ -142,12 +158,21 @@ function RunReport({ data, actions }: { data: Loaded; actions: ReportActions }) 
       )}
       {extra.length > 0 && (
         <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3">
-          {extra.map((f) => (
-            <a key={f} href={shot(run.id, f)} target="_blank" rel="noreferrer" title={f}>
-              <img src={shot(run.id, f)} alt={f} className="h-28 rounded border border-line object-cover" />
-            </a>
+          {extraShots.map((x, i) => (
+            <button
+              key={x.src}
+              type="button"
+              title={`${x.name}: see it at full size`}
+              onClick={() => setViewing({ shots: extraShots, at: i })}
+              className="cursor-zoom-in rounded focus-visible:ring-2 focus-visible:ring-acc focus-visible:outline-none"
+            >
+              <img src={x.src} alt={x.name} className="h-28 rounded border border-line object-cover" />
+            </button>
           ))}
         </div>
+      )}
+      {viewing && (
+        <ImageViewer shots={viewing.shots} start={Math.max(0, viewing.at)} onClose={() => setViewing(null)} />
       )}
     </section>
   )

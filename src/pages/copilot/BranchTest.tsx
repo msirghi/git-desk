@@ -4,7 +4,15 @@
 // browser, the screen sizes, your own instructions and the rest are kept per repository.
 import { useEffect, useState } from 'react'
 import { ExternalLink, FlaskConical, Loader2, LogIn, Play, Plus, TriangleAlert, X } from 'lucide-react'
-import type { BranchTest, Job, RepoSummary, TestBrowser, TestEnv, TestScreens } from '../../../shared/types.ts'
+import type {
+  BranchTest,
+  Job,
+  RepoSummary,
+  TestBrowser,
+  TestEnv,
+  TestScope,
+  TestScreens,
+} from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
@@ -79,6 +87,8 @@ export function TestBranchDialog({
   onClose: () => void
 }) {
   const [plan, setPlan] = useState<BranchTest | null>(null)
+  // null: the one kept for this repository, until you pick one
+  const [scope, setScope] = useState<TestScope | null>(null)
   const [prompt, setPrompt] = useState('')
   const [url, setUrl] = useState('')
   const [browser, setBrowser] = useState<TestBrowser>('profile')
@@ -90,7 +100,7 @@ export function TestBranchDialog({
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    api.branchTest(repo.id).then(
+    api.branchTest(repo.id, scope ?? undefined).then(
       (p) => {
         setPlan(p)
         setPrompt(p.prompt)
@@ -107,7 +117,14 @@ export function TestBranchDialog({
         onClose()
       },
     )
-  }, [repo.id, onClose])
+  }, [repo.id, scope, onClose])
+
+  // the task is written for the scope: a new one comes with it (your edits to the task go)
+  const changeScope = (next: TestScope) => {
+    if (next === plan?.scope) return
+    setPlan(null)
+    setScope(next)
+  }
 
   // the address is in the task too: keep them the same
   const changeUrl = (next: string) => {
@@ -119,7 +136,19 @@ export function TestBranchDialog({
     if (busy || !prompt.trim() || !url.trim()) return
     setBusy(true)
     try {
-      onStarted(await api.runBranchTest(repo.id, { prompt, url, browser, screens, notes, start, rounds, model }))
+      onStarted(
+        await api.runBranchTest(repo.id, {
+          prompt,
+          url,
+          browser,
+          scope: plan?.scope,
+          screens,
+          notes,
+          start,
+          rounds,
+          model,
+        }),
+      )
       onClose()
     } catch (e) {
       notify(errorText(e), 'error')
@@ -143,6 +172,17 @@ export function TestBranchDialog({
         </div>
       ) : (
         <div className="thin-scroll -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+          <div className="mt-3">
+            <Segmented
+              label="What to test"
+              value={plan.scope}
+              onChange={changeScope}
+              options={[
+                { id: 'branch', label: 'The whole branch' },
+                { id: 'uncommitted', label: 'Uncommitted changes only' },
+              ]}
+            />
+          </div>
           <Summary plan={plan} />
           <Label htmlFor="test-url">Where the app runs</Label>
           <Envs repoId={repo.id} url={url} envs={envs} onEnvs={setEnvs} onPick={changeUrl} />
@@ -238,9 +278,9 @@ export function TestBranchDialog({
             className="thin-scroll mt-1 h-[14rem] w-full resize-y rounded-lg border border-line2 bg-sunken p-3 font-mono text-[12px] leading-relaxed outline-none focus:border-acc"
           />
           <p className="mt-2 text-[11px] text-ink3">
-            Copilot may run commands and use the browser (Playwright, fetched with npx the first time). Writing files,
-            rm, and git commands that change the branch are refused. The screen sizes and your instructions are added at
-            the end. {model ? ` Model: ${model}.` : ''}
+            Copilot may run commands and use the browser (Playwright, fetched with npx the first time). How to drive the
+            browser is added at the end, with the screen sizes and your instructions. Writing files, rm, and git
+            commands that change the branch are refused. {model ? ` Model: ${model}.` : ''}
           </p>
         </div>
       )}
@@ -382,13 +422,19 @@ function BrowserChoice({
           onChange={onChange}
           options={[
             { id: 'profile', label: 'Test browser' },
+            { id: 'terminal', label: 'Test browser, no MCP' },
             { id: 'chrome', label: 'My Chrome' },
           ]}
         />
       </div>
-      {browser === 'profile' ? (
+      {browser !== 'chrome' ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink3">
-          <span>A Chrome window of its own that keeps its login between tests. Close it before you start.</span>
+          <span>
+            {browser === 'terminal'
+              ? 'The same test browser, driven by Playwright’s command line in the terminal instead of an MCP server: for where MCP servers are not allowed.'
+              : 'A Chrome window of its own that keeps its login between tests.'}{' '}
+            Close it before you start.
+          </span>
           <button
             type="button"
             disabled={opening || !url.trim()}
@@ -430,7 +476,9 @@ function Summary({ plan }: { plan: BranchTest }) {
     <ul className="mt-3 space-y-1 text-[13px] text-ink2">
       <li>
         <span className="font-mono text-ink">{plan.branch}</span>
-        {plan.mergeBase ? (
+        {plan.scope === 'uncommitted' ? (
+          ', not committed yet'
+        ) : plan.mergeBase ? (
           <>
             {' '}
             since it left <span className="font-mono">{plan.base}</span>
@@ -439,7 +487,22 @@ function Summary({ plan }: { plan: BranchTest }) {
           ' (uncommitted changes only)'
         )}
         : {n} {n === 1 ? 'file' : 'files'}
-        {plan.commits.length ? `, ${plan.commits.length} ${plan.commits.length === 1 ? 'commit' : 'commits'}` : ''}
+        {plan.scope === 'branch' && plan.commits.length
+          ? `, ${plan.commits.length} ${plan.commits.length === 1 ? 'commit' : 'commits'}`
+          : ''}
+        {n > 0 && (
+          <details className="mt-0.5">
+            <summary className="cursor-pointer text-[12px] text-ink3">Which files</summary>
+            <ul className="thin-scroll mt-1 max-h-32 overflow-y-auto font-mono text-[11px] text-ink2">
+              {plan.files.map((f) => (
+                <li key={f.path}>
+                  <span className="inline-block w-4 text-ink3">{f.status}</span>
+                  {f.path}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </li>
       <li>
         {plan.ticket ? (
@@ -462,7 +525,11 @@ function Summary({ plan }: { plan: BranchTest }) {
           {plan.lastFailed.failed === 1 ? 'problem' : 'problems'}: they are in the task, to check first.
         </li>
       )}
-      {!n && <li className="text-warn">Nothing changed on this branch yet.</li>}
+      {!n && (
+        <li className="text-warn">
+          {plan.scope === 'uncommitted' ? 'Nothing is uncommitted now.' : 'Nothing changed on this branch yet.'}
+        </li>
+      )}
     </ul>
   )
 }

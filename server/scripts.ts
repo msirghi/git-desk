@@ -71,6 +71,8 @@ interface StartOptions {
   testRun?: string
   /** Where to run it, when not the repository's root. */
   cwd?: string
+  /** More environment variables for the command. */
+  env?: Record<string, string>
   /** Runs when the process ends, before the job counts as finished. */
   onDone?: () => Promise<void>
 }
@@ -83,7 +85,7 @@ export function startJob(repo: RepoRef, name: string, cmd: string, args: string[
   const id = randomBytes(6).toString('hex')
   const child = spawn(cmd, args, {
     cwd: o.cwd ?? repo.path,
-    env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: process.env.CI ?? '' },
+    env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: process.env.CI ?? '', ...o.env },
     detached: process.platform !== 'win32',
     shell: process.platform === 'win32',
     stdio: ['ignore', 'pipe', 'pipe'],

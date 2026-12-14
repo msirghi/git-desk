@@ -4,7 +4,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import type { BranchTest, Job, TestOptions, TestScreens } from '../shared/types.ts'
+import type { BranchTest, Job, TestBrowser, TestOptions, TestScope, TestScreens } from '../shared/types.ts'
 import { TEST_PROFILE, runCopilot } from './copilot.ts'
 import { jobOutput, runScript, scriptsOf, setNext, stopJob } from './scripts.ts'
 import {
@@ -62,7 +62,8 @@ function validUrl(raw: string): string {
 
 async function changedFiles(repo: RepoRef, from: string | null): Promise<BranchTest['files']> {
   const [diff, untracked] = await Promise.all([
-    // the working tree against where the branch began: commits and uncommitted changes both
+    // the working tree against where the branch began (commits and uncommitted changes both),
+    // or against the last commit for the uncommitted changes only
     gitMaybe(repo.path, ['diff', '--name-status', '-M', from ?? 'HEAD']),
     gitMaybe(repo.path, ['ls-files', '--others', '--exclude-standard']),
   ])
@@ -76,24 +77,29 @@ async function changedFiles(repo: RepoRef, from: string | null): Promise<BranchT
 }
 
 function promptFor(
-  t: Pick<BranchTest, 'branch' | 'base' | 'mergeBase' | 'files' | 'commits' | 'ticket' | 'url'>,
+  t: Pick<BranchTest, 'branch' | 'base' | 'mergeBase' | 'files' | 'commits' | 'ticket' | 'url' | 'scope'>,
   key: string | null,
   ticketText: string | null,
   affected: string[],
   tests: string[],
   lastProblems: string | null,
 ) {
-  const range = t.mergeBase ? t.mergeBase.slice(0, 10) : 'HEAD'
+  const only = t.scope === 'uncommitted'
+  const range = !only && t.mergeBase ? t.mergeBase.slice(0, 10) : 'HEAD'
   const shown = t.files.slice(0, MAX_FILES)
   const out = [
-    `Test the work on the branch \`${t.branch}\` and report what you find.`,
+    only
+      ? `Test the uncommitted changes on the branch \`${t.branch}\` and report what you find. Test what these files change, and what they could break; not the rest of the branch.`
+      : `Test the work on the branch \`${t.branch}\` and report what you find.`,
     'You are testing, not fixing: do not change, create or delete any file, and leave git as it is.',
     '',
     '## What changed',
     '',
-    t.mergeBase
-      ? `Compared with \`${t.base}\` (where the branch began, ${range}), uncommitted changes included:`
-      : 'The uncommitted changes:',
+    only
+      ? 'The changes not committed yet:'
+      : t.mergeBase
+        ? `Compared with \`${t.base}\` (where the branch began, ${range}), uncommitted changes included:`
+        : 'The uncommitted changes:',
     '',
     ...shown.map((f) => `- ${f.status} ${f.path}`),
     ...(t.files.length > shown.length ? [`- … and ${t.files.length - shown.length} more`] : []),
@@ -101,7 +107,13 @@ function promptFor(
     '',
     `Read them with \`git diff ${range}\`; new files (status A) are not in git yet, read them directly.`,
   ]
-  if (t.commits.length) out.push('', 'Commits on this branch:', '', ...t.commits.map((c) => `- ${c}`))
+  if (t.commits.length)
+    out.push(
+      '',
+      only ? 'Earlier commits on this branch, for context:' : 'Commits on this branch:',
+      '',
+      ...t.commits.map((c) => `- ${c}`),
+    )
 
   out.push('', '## What it should do', '')
   if (ticketText) out.push(ticketText.trim())
@@ -128,10 +140,10 @@ function promptFor(
     '',
     '1. Read the diff and the code around it. Work out which pages, components and API endpoints the changes reach.',
     '2. Make a short test plan: every requirement and acceptance criterion of the ticket, every behaviour the code changed, edge cases (empty data, errors, long values, many rows), and the features next to the change that could break.',
-    `3. The app is running at ${t.url}. Go through the plan in the browser with the Playwright tools, as a user would: open pages, click, type, and read what is on the screen. Check the browser console for errors too. Do not start, stop or restart any server; if the app does not answer, say so in the report.`,
+    `3. The app is running at ${t.url}. Go through the plan in the browser (see “The browser” below), as a user would: open pages, click, type, and read what is on the screen. Do not start, stop or restart any server; if the app does not answer, say so in the report.`,
     '4. If there are tests for the changed code, run them.',
-    '5. For each problem you find, look for the cause in the code and name the file and line, and take a screenshot of it with the browser_take_screenshot tool, named fail-1.png, fail-2.png… (the file name only, no folder).',
-    '6. Look at the browser console (browser_console_messages) and the network requests (browser_network_requests) on the pages you tested, and at the page snapshots for accessibility: buttons, links and fields without a name, images without alt text.',
+    '5. For each problem you find, look for the cause in the code and name the file and line, and take a screenshot of it, named fail-1.png, fail-2.png…',
+    '6. Look at the browser console and the network requests on the pages you tested, and at the page snapshots for accessibility: buttons, links and fields without a name, images without alt text.',
     '',
     '## Report',
     '',
@@ -155,7 +167,9 @@ function promptFor(
 }
 
 /** What a test of the branch checked out now would cover, with the task for the agent. */
-export async function branchTest(repo: RepoRef): Promise<BranchTest> {
+export async function branchTest(repo: RepoRef, wanted?: string): Promise<BranchTest> {
+  const settings = repoSettings(repo.path)
+  const scope: TestScope = wanted === 'uncommitted' || wanted === 'branch' ? wanted : (settings.testScope ?? 'branch')
   const branch = (await git(repo.path, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
   const base = await baseBranch(repo.path)
   let mergeBase: string | null = null
@@ -165,7 +179,7 @@ export async function branchTest(repo: RepoRef): Promise<BranchTest> {
       if (mergeBase) break
     }
   const [files, log] = await Promise.all([
-    changedFiles(repo, mergeBase),
+    changedFiles(repo, scope === 'uncommitted' ? null : mergeBase),
     mergeBase ? gitMaybe(repo.path, ['log', '--format=%s', '-n', '30', `${mergeBase}..HEAD`]) : null,
   ])
   const commits = (log ?? '').split('\n').filter(Boolean)
@@ -207,10 +221,9 @@ export async function branchTest(repo: RepoRef): Promise<BranchTest> {
     }
   }
 
-  const settings = repoSettings(repo.path)
   const url = settings.testUrl || guessUrl(repo.path)
   const last = lastFailed(repo.path, branch)
-  const t = { branch, base, mergeBase, files, commits, ticket, ticketError, url }
+  const t = { branch, base, mergeBase, files, commits, ticket, ticketError, url, scope }
   const problems = last ? problemsOf(last.report) : ''
   return {
     ...t,
@@ -264,17 +277,58 @@ export function openTestBrowser(raw: string): Promise<void> {
 
 const SCREENS: Record<TestScreens, string> = {
   desktop: 'Test at a desktop size (1280×800).',
-  mobile: 'Test at a phone size: resize the browser to 375×812 with browser_resize before you start.',
-  both: 'Test at a desktop size (1280×800), then go through the plan again at a phone size (375×812, with browser_resize). Say in each check which size it was.',
+  mobile: 'Test at a phone size: resize the browser to 375×812 before you start.',
+  both: 'Test at a desktop size (1280×800), then go through the plan again at a phone size (375×812). Say in each check which size it was.',
 }
 
-/** The task as sent: the one from the dialog, then the screen sizes and your own instructions. */
-function fullTask(o: TestOptions, extra = ''): string {
+/** Playwright's command line, for a run: its own session, so runs never share a browser. */
+const cliSession = (runId: string) => `gitdesk-${runId}`
+const CLI = 'npx -y @playwright/cli@latest'
+
+/** How to drive the browser: Playwright's tools (MCP), or its command line in the terminal. */
+function browserHow(browser: TestBrowser, runId: string): string[] {
+  if (browser !== 'terminal')
+    return [
+      'Use the Playwright browser tools: browser_navigate, browser_snapshot, browser_click, browser_type, browser_resize and the rest.',
+      '',
+      '- Screenshots: browser_take_screenshot, with the file name only (fail-1.png), no folder.',
+      '- The console: browser_console_messages. The network: browser_network_requests.',
+    ]
+  const pw = `${CLI} -s=${cliSession(runId)}`
+  const dir = runDir(runId)
+  return [
+    'There are no browser tools here: drive the browser with Playwright’s command line, in the terminal.',
+    `Every command starts with \`${pw}\` (its own browser session for this test); below it is written \`pw\`.`,
+    '',
+    `- Open the browser first, exactly like this: \`pw open <address> --browser=chrome --profile=${TEST_PROFILE} --headed\`. That profile keeps the login between tests.`,
+    '- `pw snapshot` shows the page with a ref for each element (e12). Then `pw click e12`, `pw fill e15 "text"`, `pw type "text"`, `pw press Enter`, `pw select e7 "value"`, `pw goto <address>`, `pw resize 375 812`. `pw --help` lists the rest.',
+    `- Screenshots: \`pw screenshot --filename=${join(dir, 'fail-1.png')}\`, always with this folder.`,
+    '- The console: `pw console warning`. The network: `pw requests`.',
+    '- When you are done: `pw close`.',
+  ]
+}
+
+/** The task as sent: the one from the dialog, then the browser, screen sizes and your instructions. */
+function fullTask(o: TestOptions, runId: string, extra = ''): string {
   const out = [o.prompt.trim(), '']
   if (extra) out.push(extra.trim(), '')
+  out.push('## The browser', '', ...browserHow(o.browser, runId), '')
   out.push('## Screen sizes', '', SCREENS[o.screens] ?? SCREENS.desktop)
   if (o.notes.trim()) out.push('', '## Instructions from the developer', '', o.notes.trim())
   return out.join('\n') + '\n'
+}
+
+/** Closes the run's Playwright browser if Copilot left it open, so the profile is free again. */
+function closeCliSession(repo: RepoRef, runId: string): void {
+  const [cmd, ...args] = CLI.split(' ')
+  const child = spawn(cmd, [...args, `-s=${cliSession(runId)}`, 'close'], {
+    cwd: repo.path,
+    env: { ...process.env, PLAYWRIGHT_MCP_OUTPUT_DIR: runDir(runId) },
+    stdio: 'ignore',
+    shell: process.platform === 'win32',
+  })
+  child.on('error', () => null)
+  setTimeout(() => child.kill(), 60_000).unref()
 }
 
 /** Whether something answers at the address (any HTTP answer counts). */
@@ -316,13 +370,14 @@ function testRound(loop: Loop, round: number, extra = ''): Job {
   const { repo, o } = loop
   const id = newRunId()
   const started = new Date().toISOString()
-  return runCopilot(repo, fullTask(o, extra), 'test', {
+  return runCopilot(repo, fullTask(o, id, extra), 'test', {
     model: o.model,
     label: round > 1 ? `${loop.branch} again (round ${round})` : loop.branch,
     browser: o.browser,
     outputDir: runDir(id),
     testRun: id,
     onDone: async (jobId) => {
+      if (o.browser === 'terminal') closeCliSession(repo, id)
       const job = jobOutput(jobId, 0)
       const run = saveRun(
         {
@@ -392,18 +447,20 @@ export async function runBranchTest(repo: RepoRef, raw: TestOptions): Promise<Jo
   const o: TestOptions = {
     ...raw,
     url: validUrl(raw.url),
-    browser: raw.browser === 'chrome' ? 'chrome' : 'profile',
+    browser: raw.browser === 'chrome' || raw.browser === 'terminal' ? raw.browser : 'profile',
+    scope: raw.scope === 'uncommitted' ? 'uncommitted' : 'branch',
     screens: (['desktop', 'mobile', 'both'] as const).includes(raw.screens) ? raw.screens : 'desktop',
     rounds: Math.max(0, Math.min(5, Math.round(Number(raw.rounds) || 0))),
   }
   if (!o.prompt.trim()) throw new GitError('Write what Copilot should test')
   if (o.start && !scriptsOf(repo).scripts.some((x) => x.name === o.start))
     throw new GitError(`There is no script “${o.start}”`)
-  if (o.browser === 'profile' && profileInUse())
+  if (o.browser !== 'chrome' && profileInUse())
     throw new GitError('The test browser is open: close it first (the login stays), then start')
   setRepoSettings(repo.path, {
     testUrl: o.url,
     testBrowser: o.browser,
+    testScope: o.scope,
     testScreens: o.screens,
     testNotes: o.notes,
     testStart: o.start,

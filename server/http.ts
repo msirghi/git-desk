@@ -509,7 +509,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
   if (method === 'GET' && action === 'bisect') return send(res, 200, await bisectState(repo))
   if (method === 'GET' && action === 'commit-style') return send(res, 200, await commitStyle(repo))
   if (method === 'GET' && action === 'settings') return send(res, 200, repoSettings(repo.path))
-  if (method === 'GET' && action === 'branch-test') return send(res, 200, await branchTest(repo))
+  if (method === 'GET' && action === 'branch-test')
+    return send(res, 200, await branchTest(repo, q.get('scope') ?? undefined))
   if (method === 'GET' && action === 'test-runs') return send(res, 200, runsOf(repo.path))
   if (method === 'GET' && action === 'checkpoint') return send(res, 200, { checkpoint: await getCheckpoint(repo) })
   if (method === 'GET' && action === 'since-checkpoint') return send(res, 200, await sinceCheckpoint(repo))
@@ -609,7 +610,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       await runBranchTest(repo, {
         prompt: str(b.prompt, 'prompt'),
         url: str(b.url, 'url'),
-        browser: b.browser === 'chrome' ? 'chrome' : 'profile',
+        browser: b.browser === 'chrome' || b.browser === 'terminal' ? b.browser : 'profile',
+        scope: b.scope === 'uncommitted' ? 'uncommitted' : 'branch',
         screens: b.screens === 'mobile' || b.screens === 'both' ? b.screens : 'desktop',
         notes: typeof b.notes === 'string' ? b.notes.slice(0, 4000) : '',
         start: typeof b.start === 'string' ? b.start : '',

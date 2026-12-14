@@ -298,13 +298,21 @@ function browserHow(browser: TestBrowser, runId: string): string[] {
   const dir = runDir(runId)
   return [
     'There are no browser tools here: drive the browser with Playwright’s command line, in the terminal.',
-    `Every command starts with \`${pw}\` (its own browser session for this test); below it is written \`pw\`.`,
     '',
-    `- Open the browser first, exactly like this: \`pw open <address> --browser=chrome --profile=${TEST_PROFILE} --headed\`. That profile keeps the login between tests.`,
-    '- `pw snapshot` shows the page with a ref for each element (e12). Then `pw click e12`, `pw fill e15 "text"`, `pw type "text"`, `pw press Enter`, `pw select e7 "value"`, `pw goto <address>`, `pw resize 375 812`. `pw --help` lists the rest.',
-    `- Screenshots: \`pw screenshot --filename=${join(dir, 'fail-1.png')}\`, always with this folder.`,
-    '- The console: `pw console warning`. The network: `pw requests`.',
-    '- When you are done: `pw close`.',
+    'Commands that are not written out in full are refused here, and nobody can approve them. So:',
+    '',
+    '- Run every command from the folder you start in: never `cd` anywhere else (not to /tmp either).',
+    '- Type every command out in full, as below: no shell variables (`PW=…`, `$PW`), aliases, functions or scripts.',
+    '- One browser command at a time; `| head -40` or `| tail -5` after it is fine.',
+    '',
+    `Every command starts with \`${pw}\` (its own browser session for this test). The commands:`,
+    '',
+    `- Open the browser first, exactly like this (put the app’s address in): \`${pw} open <address> --browser=chrome --profile=${TEST_PROFILE} --headed\`. That profile keeps the login between tests.`,
+    `- See the page, with a ref for each element (e12): \`${pw} snapshot\`.`,
+    `- Then: \`${pw} click e12\`, \`${pw} fill e15 "text"\`, \`${pw} type "text"\`, \`${pw} press Enter\`, \`${pw} select e7 "value"\`, \`${pw} goto <address>\`, \`${pw} resize 375 812\`. \`${pw} --help\` lists the rest.`,
+    `- Screenshots, always into this folder: \`${pw} screenshot --filename=${join(dir, 'fail-1.png')}\` (fail-2.png for the next one…).`,
+    `- The console: \`${pw} console warning\`. The network: \`${pw} requests\`.`,
+    `- When you are done: \`${pw} close\`.`,
   ]
 }
 

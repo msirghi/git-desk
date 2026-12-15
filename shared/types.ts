@@ -723,3 +723,12 @@ export interface Impact {
   /** Files of a kind not looked into (only JavaScript and TypeScript are). */
   skipped: string[]
 }
+
+/** A shell running in a repository's folder, shown in the app. */
+export interface TerminalInfo {
+  id: string
+  repoId: string
+  /** The shell's name, numbered after the first: "zsh", "zsh 2". */
+  title: string
+  started: string
+}

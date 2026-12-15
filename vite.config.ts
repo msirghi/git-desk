@@ -7,5 +7,5 @@ const api = { target: 'http://127.0.0.1:4321', changeOrigin: false }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 5180, strictPort: true, proxy: { '/api': api, '/auth': api } },
+  server: { port: 5180, strictPort: true, proxy: { '/api': { ...api, ws: true }, '/auth': api } },
 })

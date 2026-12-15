@@ -194,7 +194,7 @@ export function Review({
       >
         {!tree.hidden && (
           <aside className="relative hidden lg:block">
-            <div className="thin-scroll sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-4">
+            <div className="thin-scroll sticky top-4 max-h-[calc(100vh-2rem-var(--dock-h,0px))] overflow-y-auto pr-4">
               {aside}
               {totals}
               <FileFilter value={filter} onChange={setFilter} />

@@ -141,6 +141,16 @@ import { applySuggestion } from './suggestion.ts'
 import { cherryPick, createStash, rebase, revertCommit } from './rewrite.ts'
 import { listFolders, pickFolder, suggestFolders } from './folders.ts'
 import { PACKAGED, VERSION, install, latestVersion, newer } from './update.ts'
+import {
+  attachTerminal,
+  closeTerminal,
+  listTerminals,
+  openTerminal,
+  redeemTicket,
+  terminalTicket,
+  terminalsSupported,
+} from './terminal.ts'
+import { acceptWebSocket } from './ws.ts'
 
 // Cookies on localhost are shared by every port: name it per port so two copies
 // (say, a test one and the real one) never sign each other out.
@@ -253,6 +263,21 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     send(res, 200, { version })
     setTimeout(onRestart, 200) // let the response reach the browser first
     return
+  }
+  if (method === 'GET' && pathname === '/api/terminals')
+    return send(res, 200, {
+      supported: terminalsSupported(),
+      terminals: listTerminals(url.searchParams.get('repo') ?? undefined),
+    })
+  if (method === 'POST' && pathname === '/api/terminals') {
+    const b = await body(req)
+    if (b.op === 'open') return send(res, 200, openTerminal(findRepo(str(b.repoId, 'repoId')), b.cols, b.rows))
+    if (b.op === 'ticket') return send(res, 200, { ticket: terminalTicket(str(b.id, 'id')) })
+    if (b.op === 'close') {
+      closeTerminal(str(b.id, 'id'))
+      return send(res, 200, { ok: true })
+    }
+    throw new HttpError(400, 'Unknown operation')
   }
   if (method === 'GET' && pathname === '/api/autostart')
     return send(res, 200, { supported: autostartSupported, on: autostartOn() })
@@ -780,7 +805,14 @@ const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Git Desk</title
 <body style="font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0;color:#555">
 <p>Open the link that <b>git-desk</b> printed in the terminal.</p></body>`
 
-export function startServer(opts: { port: number; token: string; staticDir: string | null; onRestart: () => void }) {
+export function startServer(opts: {
+  port: number
+  token: string
+  staticDir: string | null
+  onRestart: () => void
+  /** Pages that may open a terminal: the exact origin of the UI (Vite's, in dev). */
+  origins: string[]
+}) {
   scheduleFetch()
   scheduleSnapshots()
   const server = createServer(async (req, res) => {
@@ -818,6 +850,25 @@ export function startServer(opts: { port: number; token: string; staticDir: stri
       console.error(e)
       return send(res, 500, { error: 'Something went wrong' })
     }
+  })
+  // Terminals. A WebSocket gets no CORS protection: any site you visit may try to open one
+  // to localhost, and it can't carry the X-Git-Desk header. So, besides the Host and the
+  // cookie: the Origin must be the app's own (a browser sets it, a page can't), and a
+  // one-time ticket from POST /api/terminals (which has every usual check) is required.
+  server.on('upgrade', (req, socket, head) => {
+    const refuse = (status: string) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`)
+    socket.on('error', () => {})
+    const host = (req.headers.host ?? '').replace(/:\d+$/, '')
+    if (!LOCAL_HOSTS.has(host)) return refuse('403 Forbidden')
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    if (url.pathname !== '/api/terminals/ws') return refuse('404 Not Found')
+    if (!opts.origins.includes(req.headers.origin ?? '')) return refuse('403 Forbidden')
+    const authed = same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, LEGACY_COOKIE), opts.token)
+    if (!authed) return refuse('401 Unauthorized')
+    const id = redeemTicket(url.searchParams.get('ticket'))
+    if (!id) return refuse('403 Forbidden')
+    const conn = acceptWebSocket(req, socket, head)
+    if (conn) attachTerminal(id, conn)
   })
   return new Promise<typeof server>((resolve, reject) => {
     server.once('error', reject)

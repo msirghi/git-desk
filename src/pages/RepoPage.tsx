@@ -13,6 +13,7 @@ import {
   GitPullRequest,
   GitPullRequestCreate,
   Loader2,
+  SquareTerminal,
   Undo2,
 } from 'lucide-react'
 import type { Commit, ConflictState, FileChange, RepoSummary } from '../../shared/types.ts'
@@ -36,6 +37,7 @@ import { PullDialog } from '../components/PullDialog'
 import { ChecksButton } from '../components/Checks'
 import { Copilot } from './copilot/Copilot'
 import { MarkdownButton } from '../components/markdown/MarkdownViewer'
+import { TerminalDock } from '../components/terminal/TerminalDock'
 
 type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot'
 const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot']
@@ -134,7 +136,15 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
             {repo.path.replace(/^\/(Users|home)\/[^/]+/, '~')}
           </p>
         </div>
-        <SyncButtons repo={repo} busy={desk.busy[repo.id]} onSync={(op) => void desk.sync(repo.id, op)} />
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => ask('terminal')}
+            title="Show or hide the terminal, in this repository's folder (Ctrl+`)"
+          >
+            <SquareTerminal size={14} /> <span className="hidden sm:inline">Terminal</span>
+          </Button>
+          <SyncButtons repo={repo} busy={desk.busy[repo.id]} onSync={(op) => void desk.sync(repo.id, op)} />
+        </div>
       </div>
 
       {undo && <UndoDialog repo={repo} desk={desk} onClose={() => setUndo(false)} />}
@@ -256,6 +266,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         {tab === 'scripts' && <Scripts repo={repo} />}
         {tab === 'copilot' && <Copilot repo={repo} />}
       </div>
+      <TerminalDock repo={repo} onError={pullError} />
     </>
   )
 }

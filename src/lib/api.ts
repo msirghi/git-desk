@@ -27,6 +27,7 @@ import type {
   Impact,
   CopilotMode,
   ProjectScripts,
+  TerminalInfo,
   Checkpoint,
   PullCommit,
   ConflictState,
@@ -178,6 +179,12 @@ export const api = {
     call<{ checkpoint: Checkpoint | null }>(`${repo(id)}/checkpoint`, { body: { clear } }),
   sinceCheckpoint: (id: string) => call<FileChange[]>(`${repo(id)}/since-checkpoint`),
   scripts: (id: string) => call<ProjectScripts>(`${repo(id)}/scripts`),
+  terminals: (repoId: string) =>
+    call<{ supported: boolean; terminals: TerminalInfo[] }>(`/api/terminals?${qs({ repo: repoId })}`),
+  openTerminal: (repoId: string, cols: number, rows: number) =>
+    call<TerminalInfo>('/api/terminals', { body: { op: 'open', repoId, cols, rows } }),
+  terminalTicket: (id: string) => call<{ ticket: string }>('/api/terminals', { body: { op: 'ticket', id } }),
+  closeTerminal: (id: string) => call<{ ok: true }>('/api/terminals', { body: { op: 'close', id } }),
   jobs: (id: string) => call<Job[]>(`${repo(id)}/jobs`),
   run: (id: string, script: string) => call<Job>(`${repo(id)}/run`, { body: { script } }),
   job: (jobId: string, from: number) => call<Job>(`/api/jobs/${jobId}?from=${from}`),

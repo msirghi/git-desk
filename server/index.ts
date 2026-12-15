@@ -110,6 +110,7 @@ async function start() {
       port,
       token,
       staticDir: dev ? null : UI_DIR,
+      origins: ['localhost', '127.0.0.1', '[::1]'].map((h) => `http://${h}:${uiPort}`),
       // After an update from the UI: hand the port to the new version, then leave.
       onRestart: () => {
         server.close(() => {

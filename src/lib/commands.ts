@@ -12,7 +12,7 @@ export interface Command {
   run: () => void
 }
 
-export type Ask = 'commit' | 'new-pull' | 'new-branch' | 'undo' | 'test-branch'
+export type Ask = 'commit' | 'new-pull' | 'new-branch' | 'undo' | 'test-branch' | 'terminal' | 'new-terminal'
 const EVENT = 'git-desk:ask'
 let pending: Ask | null = null
 
@@ -74,6 +74,8 @@ export function commandsFor(desk: Desk, repo: RepoSummary | null): Command[] {
       { id: 'new-branch', label: 'New branch…', hint: `from ${repo.branch}`, run: () => ask('new-branch') },
       { id: 'new-pull', label: 'Open a pull request…', hint: repo.branch, run: () => ask('new-pull') },
       { id: 'undo', label: 'Undo a commit, rebase, reset or pull…', run: () => ask('undo') },
+      { id: 'terminal', label: 'Show or hide the terminal', hint: 'Ctrl+`', run: () => ask('terminal') },
+      { id: 'new-terminal', label: 'New terminal', hint: r, run: () => ask('new-terminal') },
       { id: 'tab-changes', label: 'Go to Changes', run: tab(repo, 'changes') },
       { id: 'tab-commits', label: 'Go to Commits', run: tab(repo, 'commits') },
       { id: 'tab-branches', label: 'Go to Branches', run: tab(repo, 'branches') },

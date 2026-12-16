@@ -46,15 +46,18 @@ const DARK: ITheme = {
   brightWhite: '#f0f6fc',
 }
 
-// A link from a program (an OSC 8 hyperlink, as Copilot prints) is also plain text the
-// web-links addon finds: one click reaches both. Open it once, and without xterm's own
-// "are you sure?" dialog. Web addresses only.
-let lastLink = { uri: '', at: 0 }
-function openLink(uri: string) {
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform)
+
+// Opens a link in the terminal: a web address only, and without xterm's own "are you
+// sure?" dialog. A program that follows the mouse (Copilot, Claude, vim with the mouse on)
+// gets the click as well, and may open the link itself: then only ⌘-click (Ctrl-click off
+// a Mac) is ours, as in iTerm, or one click would open two tabs.
+let lastLink: MouseEvent | null = null
+function openLink(t: Terminal, e: MouseEvent, uri: string) {
   if (!/^https?:\/\//i.test(uri)) return
-  const now = performance.now()
-  if (lastLink.uri === uri && now - lastLink.at < 500) return
-  lastLink = { uri, at: now }
+  if (t.modes.mouseTrackingMode !== 'none' && !(MAC ? e.metaKey : e.ctrlKey)) return
+  if (e === lastLink) return // the same click, found by both kinds of link
+  lastLink = e
   window.open(uri, '_blank', 'noopener,noreferrer')
 }
 
@@ -113,7 +116,7 @@ export function TerminalView({
       scrollback: 5000,
       macOptionIsMeta: true,
       allowProposedApi: false,
-      linkHandler: { activate: (_e, uri) => openLink(uri), allowNonHttpProtocols: false },
+      linkHandler: { activate: (e, uri) => openLink(t, e, uri), allowNonHttpProtocols: false },
       theme: theme(),
     })
     let ws: WebSocket | null = null
@@ -123,13 +126,12 @@ export function TerminalView({
     const f = new FitAddon()
     t.loadAddon(f)
     // addresses printed as plain text
-    t.loadAddon(new WebLinksAddon((_e, uri) => openLink(uri)))
-    const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+    t.loadAddon(new WebLinksAddon((e, uri) => openLink(t, e, uri)))
     t.attachCustomKeyEventHandler((e) => {
       // Ctrl+` belongs to the panel (show / hide), not to the shell
       if (e.ctrlKey && e.code === 'Backquote') return false
       // ⌘+ / ⌘− / ⌘0 (Ctrl off a Mac): the terminal's text only, not the whole page
-      const zoomKey = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
+      const zoomKey = MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
       if (zoomKey && !e.altKey) {
         const dir = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1, Digit0: 0, Numpad0: 0 }[e.code] as
           | -1

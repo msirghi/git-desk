@@ -46,6 +46,18 @@ const DARK: ITheme = {
   brightWhite: '#f0f6fc',
 }
 
+// A link from a program (an OSC 8 hyperlink, as Copilot prints) is also plain text the
+// web-links addon finds: one click reaches both. Open it once, and without xterm's own
+// "are you sure?" dialog. Web addresses only.
+let lastLink = { uri: '', at: 0 }
+function openLink(uri: string) {
+  if (!/^https?:\/\//i.test(uri)) return
+  const now = performance.now()
+  if (lastLink.uri === uri && now - lastLink.at < 500) return
+  lastLink = { uri, at: now }
+  window.open(uri, '_blank', 'noopener,noreferrer')
+}
+
 const MONO = "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace"
 
 /** The app's own colors (light or dark), with ANSI colors that read on them. */
@@ -101,6 +113,7 @@ export function TerminalView({
       scrollback: 5000,
       macOptionIsMeta: true,
       allowProposedApi: false,
+      linkHandler: { activate: (_e, uri) => openLink(uri), allowNonHttpProtocols: false },
       theme: theme(),
     })
     let ws: WebSocket | null = null
@@ -109,12 +122,8 @@ export function TerminalView({
     let tries = 0
     const f = new FitAddon()
     t.loadAddon(f)
-    // links open in a new tab, web addresses only
-    t.loadAddon(
-      new WebLinksAddon((_e, uri) => {
-        if (/^https?:\/\//i.test(uri)) window.open(uri, '_blank', 'noopener,noreferrer')
-      }),
-    )
+    // addresses printed as plain text
+    t.loadAddon(new WebLinksAddon((_e, uri) => openLink(uri)))
     const mac = /Mac|iPhone|iPad/.test(navigator.platform)
     t.attachCustomKeyEventHandler((e) => {
       // Ctrl+` belongs to the panel (show / hide), not to the shell

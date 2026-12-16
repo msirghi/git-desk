@@ -44,12 +44,42 @@ export function applyAppearance() {
 export function setCodeSize(n: number) {
   localStorage.setItem(CODE_KEY, String(n))
   applyAppearance()
+  window.dispatchEvent(new Event(TERM_SIZE_EVENT)) // the terminal follows, until it has a size of its own
   dark.addEventListener('change', applyAppearance)
+}
+
+// The terminal's own font size, in screen pixels: not tied to diffs or the interface zoom.
+// Until it is set, it follows them, as it did before it had a setting of its own.
+export const TERM_SIZES = [10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24]
+const TERM_KEY = 'git-desk:terminal-font-size'
+export const TERM_SIZE_EVENT = 'git-desk:terminal-font-size'
+
+export function termSize(): number {
+  const n = Number(localStorage.getItem(TERM_KEY))
+  return TERM_SIZES.includes(n) ? n : Math.round((codeSize() * uiScale()) / 100)
+}
+
+export function setTermSize(n: number) {
+  localStorage.setItem(TERM_KEY, String(n))
+  window.dispatchEvent(new Event(TERM_SIZE_EVENT))
+}
+
+/** One step bigger (1) or smaller (-1), or back to following the code size (0). */
+export function stepTermSize(dir: -1 | 0 | 1) {
+  if (dir === 0) {
+    localStorage.removeItem(TERM_KEY)
+    window.dispatchEvent(new Event(TERM_SIZE_EVENT))
+    return
+  }
+  const now = termSize()
+  const next = dir > 0 ? TERM_SIZES.find((n) => n > now) : [...TERM_SIZES].reverse().find((n) => n < now)
+  if (next) setTermSize(next)
 }
 
 export function setUiScale(n: number) {
   localStorage.setItem(UI_KEY, String(n))
   applyAppearance()
+  window.dispatchEvent(new Event(TERM_SIZE_EVENT)) // the terminal follows, until it has a size of its own
   dark.addEventListener('change', applyAppearance)
 }
 

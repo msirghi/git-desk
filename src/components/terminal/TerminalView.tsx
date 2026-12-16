@@ -7,7 +7,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
 import { api } from '../../lib/api'
-import { codeSize, uiScale } from '../../lib/appearance'
+import { TERM_SIZE_EVENT, stepTermSize, termSize, uiScale } from '../../lib/appearance'
 
 const LIGHT: ITheme = {
   black: '#24292f',
@@ -93,10 +93,9 @@ export function TerminalView({
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const scale = uiScale() / 100
     const t = new Terminal({
       fontFamily: MONO,
-      fontSize: Math.round(codeSize() * scale),
+      fontSize: termSize(),
       lineHeight: 1.2,
       cursorBlink: true,
       scrollback: 5000,
@@ -116,8 +115,33 @@ export function TerminalView({
         if (/^https?:\/\//i.test(uri)) window.open(uri, '_blank', 'noopener,noreferrer')
       }),
     )
-    // Ctrl+` belongs to the panel (show / hide), not to the shell
-    t.attachCustomKeyEventHandler((e) => !(e.ctrlKey && e.code === 'Backquote'))
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+    t.attachCustomKeyEventHandler((e) => {
+      // Ctrl+` belongs to the panel (show / hide), not to the shell
+      if (e.ctrlKey && e.code === 'Backquote') return false
+      // ⌘+ / ⌘− / ⌘0 (Ctrl off a Mac): the terminal's text only, not the whole page
+      const zoomKey = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
+      if (zoomKey && !e.altKey) {
+        const dir = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1, Digit0: 0, Numpad0: 0 }[e.code] as
+          | -1
+          | 0
+          | 1
+          | undefined
+        if (dir !== undefined) {
+          e.preventDefault()
+          if (e.type === 'keydown') stepTermSize(dir)
+          return false
+        }
+      }
+      // Shift+Enter: a new line, not "send" (Ctrl+J, which Copilot, Claude and the like read
+      // as a line break; a shell runs the command, as with Enter)
+      if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault()
+        if (e.type === 'keydown' && !ended) send({ t: 'i', d: '\n' })
+        return false
+      }
+      return true
+    })
     t.open(el)
     // measured with a fallback font if JetBrains Mono came later: measure again
     void document.fonts.ready.then(() => {
@@ -186,6 +210,11 @@ export function TerminalView({
       })
     })
     observer.observe(el)
+    const sized = () => {
+      t.options.fontSize = termSize()
+      if (el.offsetWidth && el.offsetHeight) f.fit()
+    }
+    window.addEventListener(TERM_SIZE_EVENT, sized)
     const looks = new MutationObserver(() => {
       t.options.theme = theme()
     })
@@ -196,6 +225,7 @@ export function TerminalView({
       cancelAnimationFrame(frame)
       observer.disconnect()
       looks.disconnect()
+      window.removeEventListener(TERM_SIZE_EVENT, sized)
       t.textarea?.removeEventListener('focus', focusIn)
       input.dispose()
       resized.dispose()

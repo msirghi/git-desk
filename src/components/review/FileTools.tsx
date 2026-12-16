@@ -1,7 +1,7 @@
 // Per-file buttons in a review: the whole file, open in the editor, blame and history.
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, Eye, History, MessageCircleQuestion, Pencil, UnfoldVertical } from 'lucide-react'
+import { Check, Copy, ExternalLink, Eye, History, MessageCircleQuestion, Pencil, UnfoldVertical } from 'lucide-react'
 import { askAbout } from '../../lib/ask'
 import { EditFile } from './EditFile'
 import { isMarkdown } from '../../lib/raw'
@@ -10,8 +10,28 @@ import { editorName, localRepo, openFile } from '../../lib/editor'
 import { gapsOf } from '../../lib/gaps'
 import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
+import { api } from '../../lib/api'
 import { FileInfo } from './FileInfo'
 import { ImpactButton } from '../impact/Impact'
+
+/** The file as it is (after the change), text only, onto the clipboard. */
+async function copyRaw(source: FileSource, path: string): Promise<void> {
+  const text = api.fileText(source, path)
+  // Safari wants the clipboard write started in the click itself, so hand it the promise
+  if (typeof ClipboardItem !== 'undefined' && ClipboardItem.supports?.('text/plain') !== false) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) }),
+      ])
+      return
+    } catch (e) {
+      // a failed fetch is the error to show; otherwise try the plain way below
+      await text
+      if (!(e instanceof DOMException)) throw e
+    }
+  }
+  await navigator.clipboard.writeText(await text)
+}
 
 const firstChanged = (f: FileChange) =>
   f.hunks.flatMap((h) => h.lines).find((l) => l.type !== 'ctx' && l.newNo)?.newNo ?? 1
@@ -33,6 +53,7 @@ export function FileTools({
 }) {
   const [info, setInfo] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [copied, setCopied] = useState(false)
   // only the working copy can be edited (not a commit, a stash or a pull request)
   const editable =
     source?.kind === 'local' && !source.rev && file.status !== 'deleted' && !file.directory && !file.binary
@@ -67,6 +88,23 @@ export function FileTools({
           onClick={(e) => void askAbout(file, e.currentTarget)}
         >
           <MessageCircleQuestion size={15} />
+        </button>
+      )}
+      {source && exists && !file.binary && (
+        <button
+          className={cx(btn, copied && 'text-add hover:text-add')}
+          title="Copy the whole file, as it is after this change"
+          onClick={() =>
+            copyRaw(source, file.path).then(
+              () => {
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1500)
+              },
+              (e) => notify(errorText(e), 'error'),
+            )
+          }
+        >
+          {copied ? <Check size={15} /> : <Copy size={14} />}
         </button>
       )}
       {editable && repoId && (

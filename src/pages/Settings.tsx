@@ -8,7 +8,18 @@ import { JiraSection } from './settings/Jira'
 import { quietOn, setQuiet } from '../lib/agentQuiet'
 import { Autostart } from './settings/Autostart'
 import { AutoSnapshots, BackgroundFetch } from './settings/BackgroundFetch'
-import { CODE_SIZES, UI_SCALES, codeSize, setCodeSize, setUiScale, uiScale } from '../lib/appearance'
+import {
+  CODE_SIZES,
+  TERM_SIZES,
+  UI_SCALES,
+  codeSize,
+  setCodeSize,
+  setTermSize,
+  setUiScale,
+  termSize,
+  TERM_SIZE_EVENT,
+  uiScale,
+} from '../lib/appearance'
 import { cx } from '../lib/format'
 import { EDITORS, editor, setEditor } from '../lib/editor'
 import { notifyOn, notifySupported, setNotify } from '../lib/desktopNotify'
@@ -172,6 +183,13 @@ function Notifications() {
 function TextSize() {
   const [code, setCode] = useState(codeSize)
   const [ui, setUi] = useState(uiScale)
+  const [term, setTerm] = useState(termSize)
+  // ⌘+ / ⌘− in a terminal change it too
+  useEffect(() => {
+    const sync = () => setTerm(termSize())
+    window.addEventListener(TERM_SIZE_EVENT, sync)
+    return () => window.removeEventListener(TERM_SIZE_EVENT, sync)
+  }, [])
   return (
     <section className="mt-12 border-t border-line pt-6">
       <h2 className="text-[15px] font-semibold">Text size</h2>
@@ -196,6 +214,11 @@ function TextSize() {
             setUi(n)
           }}
         />
+        <span className="text-[13px] text-ink2">Terminal</span>
+        <div>
+          <Segmented options={TERM_SIZES} value={term} label={(n) => `${n}`} onChange={setTermSize} />
+          <p className="mt-1 text-[12px] text-ink3">Or ⌘+ and ⌘− in a terminal, ⌘0 to go back to the code size.</p>
+        </div>
       </div>
       <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[length:var(--code-size,12px)] leading-[calc(var(--code-size,12px)*1.66)] whitespace-pre">
         <div>

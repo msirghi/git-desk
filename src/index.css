@@ -31,6 +31,12 @@
     --side-w: 14rem;
   }
 }
+/* narrowed to icons (the button at the bottom of the sidebar) */
+@media (min-width: 48rem) {
+  :root[data-side='narrow'] {
+    --side-w: 3.25rem;
+  }
+}
 :root {
   color-scheme: light;
 }
@@ -391,4 +397,12 @@ button {
   display: block;
   overflow-x: auto;
   font-size: 12px;
+}
+
+/* scrolls, without a bar taking room (the narrow sidebar) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

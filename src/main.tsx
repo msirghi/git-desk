@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import './lib/install'
 import './lib/appearance'
+import './lib/sidebarNarrow'
 import { App } from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

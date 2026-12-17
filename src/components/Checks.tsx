@@ -20,18 +20,18 @@ export function ChecksButton({ repo }: { repo: RepoSummary }) {
       <button
         onClick={() => setOpen(true)}
         title="Checks: run lint, tests or type checks before you commit, and see what failed"
-        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
+        aria-label="Checks"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
       >
         {s?.running ? (
-          <Loader2 size={13} className="animate-spin" />
+          <Loader2 size={15} className="animate-spin" />
         ) : s && failed.length ? (
-          <XCircle size={13} className="text-del" />
+          <XCircle size={15} className="text-del" />
         ) : s ? (
-          <CheckCircle2 size={13} className="text-add" />
+          <CheckCircle2 size={15} className="text-add" />
         ) : (
-          <ShieldCheck size={13} />
+          <ShieldCheck size={15} />
         )}
-        <span className="hidden md:inline">Checks</span>
       </button>
       {open && <ChecksDialog repo={repo} state={s} onClose={() => setOpen(false)} />}
     </>

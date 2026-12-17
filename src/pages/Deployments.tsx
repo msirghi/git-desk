@@ -375,7 +375,7 @@ function Line({ d, repo }: { d: Deployment; repo: RepoDeploys }) {
 }
 
 /** One line under a repository's title: what runs in each of its environments. */
-export function DeployedLine({ repoId }: { repoId: string }) {
+export function DeployedLine({ repoId, compact = false }: { repoId: string; compact?: boolean }) {
   const [repo, setRepo] = useState<RepoDeploys | null>(null)
   useEffect(() => {
     let stale = false
@@ -389,6 +389,29 @@ export function DeployedLine({ repoId }: { repoId: string }) {
   }, [repoId])
   const envs = repo?.envs.filter((e) => e.current) ?? []
   if (!repo || !envs.length) return null
+  if (compact) {
+    // One dot per environment; names, commits and times in the tooltip.
+    const behind = Math.max(...envs.map((e) => e.behind ?? 0))
+    const title = envs
+      .map((e) => `${e.name}: ${short(e.current!.sha)}, ${ago(e.current!.at)}${e.behind ? `, ${e.behind} behind` : ''}`)
+      .join('\n')
+    return (
+      <a
+        href={`#/repo/${repoId}?tab=deployments`}
+        title={title}
+        className="inline-flex shrink-0 items-center gap-1.5 text-[13px] whitespace-nowrap text-ink2 hover:text-ink"
+      >
+        <Rocket size={14} />
+        <span className="inline-flex items-center gap-0.5">
+          {envs.slice(0, 5).map((e) => (
+            <span key={e.name} className={cx('size-1.5 rounded-full', DOT[(e.latest ?? e.current!).state])} />
+          ))}
+        </span>
+        {envs.length === 1 ? envs[0].name : `${envs.length} envs`}
+        {behind > 0 && <span className="text-warn">+{behind}</span>}
+      </a>
+    )
+  }
   return (
     <a
       href={`#/repo/${repoId}?tab=deployments`}

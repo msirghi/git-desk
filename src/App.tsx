@@ -5,6 +5,7 @@ import { useGlobalKeys } from './lib/globalKeys'
 import { useCloseKey } from './lib/closeKey'
 import { TabBar } from './components/TabBar'
 import { Sidebar } from './components/Sidebar'
+import { backFrom } from './lib/back'
 import { TabSwitcher } from './components/TabSwitcher'
 import { RecentFiles } from './components/RecentFiles'
 import { IssueHost } from './components/jira/IssuePanel'
@@ -104,7 +105,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   const open = route.page === 'repo' ? desk.repos?.find((r) => r.id === route.id) : undefined
-  const home = () => go({ page: 'home' })
+  const back = backFrom(desk.repos, route.page === 'pull' ? '#/pulls' : '#/')
   useCloseKey()
   useGlobalKeys((place) => {
     if (place === 'todo') {
@@ -136,24 +137,25 @@ export function App() {
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >
         {open ? (
-          <RepoPage key={open.id} repo={open} desk={desk} onBack={home} />
+          <RepoPage key={open.id} repo={open} desk={desk} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'pull' ? (
           <PullPage
             key={`${route.host}/${route.repo}#${route.number}`}
             pr={route}
             desk={desk}
-            onBack={() => go({ page: 'pulls' })}
+            onBack={back.go}
+            backLabel={back.label}
           />
         ) : route.page === 'pulls' ? (
-          <Pulls desk={desk} repoFilter={route.repo} onBack={home} />
+          <Pulls desk={desk} repoFilter={route.repo} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'issues' ? (
-          <Issues desk={desk} onBack={home} />
+          <Issues desk={desk} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'deployments' ? (
-          <Deployments repoFilter={route.repo} onBack={home} />
+          <Deployments repoFilter={route.repo} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'ticket' ? (
-          <TicketPage key={route.key} ticketKey={route.key} desk={desk} onBack={home} />
+          <TicketPage key={route.key} ticketKey={route.key} desk={desk} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'settings' ? (
-          <Settings desk={desk} onBack={home} />
+          <Settings desk={desk} onBack={back.go} backLabel={back.label} />
         ) : (
           <Home
             desk={desk}

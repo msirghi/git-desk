@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { IssueChip } from '../components/jira/IssueChip'
 import { UndoDialog } from '../components/UndoDialog'
 import { BisectBar } from '../components/bisect/Bisect'
@@ -8,6 +8,7 @@ import { usePageKeys } from '../lib/usePageKeys'
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   FlaskConical,
   GitCommitHorizontal,
   GitPullRequest,
@@ -46,6 +47,11 @@ const tabInHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
   return TABS.includes(t as Tab) ? (t as Tab) : null
 }
+/** Work on the code, then things about the project. */
+const GROUPS: Tab[][] = [
+  ['changes', 'commits', 'branches', 'compare', 'stash'],
+  ['scripts', 'copilot', 'deployments'],
+]
 const LABEL: Record<Tab, string> = {
   changes: 'Changes',
   commits: 'Commits',
@@ -55,6 +61,64 @@ const LABEL: Record<Tab, string> = {
   scripts: 'Scripts',
   copilot: 'Copilot',
   deployments: 'Deployments',
+}
+
+/** The repository's name; opens a short list to jump to another one. */
+function RepoSwitch({ repo, repos }: { repo: RepoSummary; repos: RepoSummary[] }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  const others = repos.filter((r) => r.id !== repo.id).sort((a, b) => a.name.localeCompare(b.name))
+  return (
+    <div ref={box} className="relative min-w-0">
+      <h1 className="min-w-0">
+        <button
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          title={`${repo.name}: switch to another repository`}
+          className="flex min-w-0 items-center gap-1.5 rounded-md px-1 text-xl font-semibold tracking-tight hover:bg-sunken"
+        >
+          <span className="truncate">{repo.name}</span>
+          <ChevronDown size={15} className="shrink-0 text-ink3" />
+        </button>
+      </h1>
+      {open && others.length > 0 && (
+        <div
+          role="menu"
+          className="quiet-scroll absolute top-full left-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-lg"
+        >
+          {others.map((r) => (
+            <a
+              key={r.id}
+              role="menuitem"
+              href={`#/repo/${r.id}`}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded px-2.5 py-1.5 text-[13px] hover:bg-sunken"
+            >
+              <span className="min-w-0 flex-1 truncate">{r.name}</span>
+              {r.changed > 0 && <span className="text-[11px] text-warn">{r.changed}</span>}
+              <span className="max-w-[7rem] truncate font-mono text-[11px] text-ink3">{r.branch}</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** Open pull requests in this repository that involve you. */
@@ -76,7 +140,17 @@ function pullOfBranch(desk: Desk, repo: RepoSummary) {
   )
 }
 
-export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
+export function RepoPage({
+  repo,
+  desk,
+  onBack,
+  backLabel = 'Your work',
+}: {
+  repo: RepoSummary
+  desk: Desk
+  onBack: () => void
+  backLabel?: string
+}) {
   const [tab, setTab] = useState<Tab>(() => tabInHash() ?? (repo.changed ? 'changes' : 'commits'))
   useEffect(() => {
     // "?tab=changes" in the address opens a tab (after a cherry-pick stopped on conflicts)
@@ -114,31 +188,27 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
 
   return (
     <>
-      <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> All repositories
-      </button>
-
-      {/* Narrow windows: the sync buttons wrap below the title instead of squeezing it. */}
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-[min(100%,18rem)] flex-1">
-          <h1 className="truncate text-2xl font-semibold tracking-tight" title={repo.name}>
-            {repo.name}
-          </h1>
-          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-ink2">
-            <BranchName name={repo.branch} className="min-w-[6rem] shrink text-ink" />
-            <IssueChip text={repo.detached ? null : repo.branch} withSummary />
-            {repo.detached && <span className="shrink-0 text-warn">(detached)</span>}
-            {!repo.detached && repo.branch !== repo.base && (
-              <span className="shrink-0 whitespace-nowrap">
-                into <span className="font-mono text-[12px]">{repo.base}</span>
-              </span>
-            )}
-          </p>
-          <p className="mt-0.5 truncate font-mono text-[12px] text-ink3" title={repo.path}>
-            {repo.path.replace(/^\/(Users|home)\/[^/]+/, '~')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <button
+          onClick={onBack}
+          className="-ml-1 flex shrink-0 items-center gap-1 text-[13px] text-ink2 hover:text-ink"
+        >
+          <ArrowLeft size={14} /> {backLabel}
+        </button>
+        <span aria-hidden="true" className="text-ink3">
+          /
+        </span>
+        <RepoSwitch repo={repo} repos={desk.repos ?? []} />
+        <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink2">
+          <BranchName name={repo.branch} className="min-w-[6rem] shrink text-ink" />
+          {repo.detached && <span className="shrink-0 text-warn">(detached)</span>}
+          {!repo.detached && repo.branch !== repo.base && (
+            <span className="shrink-0 whitespace-nowrap">
+              into <span className="font-mono text-[12px]">{repo.base}</span>
+            </span>
+          )}
+        </p>
+        <div className="ml-auto flex items-center gap-2">
           <Button
             onClick={() => ask('terminal')}
             title="Show or hide the terminal, in this repository's folder (Ctrl+`)"
@@ -173,109 +243,120 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
           }}
         />
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-        {branchPull && (
-          <a
-            href={`#/pull/${branchPull.host}/${branchPull.repo}/${branchPull.number}`}
-            title={`Open the pull request from ${repo.branch}: ${branchPull.title}`}
-            className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-acc hover:underline"
-          >
-            <GitPullRequest size={14} className="shrink-0" />
-            <span className="shrink-0">#{branchPull.number}</span>
-            <span className="max-w-[24rem] truncate">{branchPull.title}</span>
-            {branchPull.draft && <span className="shrink-0 text-ink3">(draft)</span>}
-          </a>
-        )}
-        {canPull && !branchPull && (
-          <button
-            onClick={() => setNewPull(true)}
-            className="inline-flex items-center gap-1.5 text-[13px] text-acc hover:underline"
-          >
-            <GitPullRequestCreate size={14} /> New pull request
-          </button>
-        )}
-        {pulls > 0 && (
-          <a
-            href={`#/pulls?repo=${encodeURIComponent(repo.remote ?? '')}`}
-            className="inline-flex items-center gap-1.5 text-[13px] text-acc hover:underline"
-          >
-            <GitPullRequest size={14} /> {pulls} open pull {pulls === 1 ? 'request' : 'requests'} for you
-          </a>
-        )}
-        {repo.remote && <DeployedLine repoId={repo.id} />}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div
+          role="tablist"
+          aria-label="Repository"
+          onKeyDown={(e) => {
+            // ← → move between tabs, Home / End to the first / last
+            const i = TABS.indexOf(tab)
+            const to =
+              e.key === 'ArrowRight'
+                ? (i + 1) % TABS.length
+                : e.key === 'ArrowLeft'
+                  ? (i - 1 + TABS.length) % TABS.length
+                  : e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? TABS.length - 1
+                      : -1
+            if (to < 0) return
+            e.preventDefault()
+            setTab(TABS[to])
+            e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus()
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {GROUPS.map((group, g) => (
+            <div key={g} className="flex gap-0.5 rounded-lg bg-sunken p-[3px]">
+              {group.map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  id={`tab-${t}`}
+                  aria-selected={tab === t}
+                  aria-controls="repo-panel"
+                  aria-keyshortcuts={String(TABS.indexOf(t) + 1)}
+                  tabIndex={tab === t ? 0 : -1}
+                  onClick={() => setTab(t)}
+                  title={`${t === 'stash' ? 'Stashes and worktrees' : LABEL[t]} (${TABS.indexOf(t) + 1})`}
+                  className={cx(
+                    'h-7 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap',
+                    tab === t ? 'bg-surface text-ink ring-1 ring-line2' : 'text-ink3 hover:text-ink2',
+                  )}
+                >
+                  {LABEL[t]}
+                  {t === 'changes' && repo.changed > 0 && <span className="ml-1 text-warn">{repo.changed}</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+          {branchPull && (
+            <a
+              href={`#/pull/${branchPull.host}/${branchPull.repo}/${branchPull.number}`}
+              title={`Open the pull request from ${repo.branch}: ${branchPull.title}`}
+              className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-acc hover:underline"
+            >
+              <GitPullRequest size={14} className="shrink-0" />
+              <span className="shrink-0">#{branchPull.number}</span>
+              <span className="max-w-[16rem] truncate">{branchPull.title}</span>
+              {branchPull.draft && <span className="shrink-0 text-ink3">(draft)</span>}
+            </a>
+          )}
+          {canPull && !branchPull && (
+            <button
+              onClick={() => setNewPull(true)}
+              className="inline-flex items-center gap-1.5 text-[13px] text-acc hover:underline"
+            >
+              <GitPullRequestCreate size={14} /> New pull request
+            </button>
+          )}
+          <IssueChip text={repo.detached ? null : repo.branch} withSummary />
+          {repo.remote && <DeployedLine repoId={repo.id} />}
+        </div>
       </div>
-
+      <div className="mt-3 border-t border-line" />
       <BisectBar repo={repo} desk={desk} />
       {repo.error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{repo.error}</div>}
 
-      <div
-        role="tablist"
-        aria-label="Repository"
-        onKeyDown={(e) => {
-          // ← → move between tabs, Home / End to the first / last
-          const i = TABS.indexOf(tab)
-          const to =
-            e.key === 'ArrowRight'
-              ? (i + 1) % TABS.length
-              : e.key === 'ArrowLeft'
-                ? (i - 1 + TABS.length) % TABS.length
-                : e.key === 'Home'
-                  ? 0
-                  : e.key === 'End'
-                    ? TABS.length - 1
-                    : -1
-          if (to < 0) return
-          e.preventDefault()
-          setTab(TABS[to])
-          e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus()
-        }}
-        className="quiet-scroll mt-6 flex gap-5 overflow-x-auto border-b border-line whitespace-nowrap"
-      >
-        {TABS.map((t, i) => (
-          <button
-            key={t}
-            role="tab"
-            id={`tab-${t}`}
-            aria-selected={tab === t}
-            aria-controls="repo-panel"
-            aria-keyshortcuts={String(i + 1)}
-            tabIndex={tab === t ? 0 : -1}
-            onClick={() => setTab(t)}
-            // In a narrow window the row scrolls: keep the open tab in view.
-            ref={(el) => {
-              const box = el?.parentElement
-              if (!el || !box || tab !== t) return
-              const left = el.offsetLeft - box.offsetLeft
-              if (left < box.scrollLeft || left + el.offsetWidth > box.scrollLeft + box.clientWidth)
-                box.scrollLeft = left - 16
-            }}
-            title={t === 'stash' ? 'Stashes and worktrees' : undefined}
-            className={cx(
-              '-mb-px border-b-2 pb-2.5 text-[14px] font-medium',
-              tab === t ? 'border-ink text-ink' : 'border-transparent text-ink3 hover:text-ink2',
-            )}
-          >
-            {t === 'changes' ? `Changes · ${repo.changed}` : LABEL[t]}
-          </button>
-        ))}
-      </div>
-
-      <div id="repo-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-6">
-        {tab === 'changes' && <Changes repo={repo} desk={desk} onBack={onBack} />}
+      <div id="repo-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-5">
+        {tab === 'changes' && <Changes repo={repo} desk={desk} onBack={onBack} backLabel={backLabel} />}
         {tab === 'commits' && <Commits repo={repo} desk={desk} />}
         {tab === 'branches' && <Branches repo={repo} desk={desk} />}
-        {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} />}
+        {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} backLabel={backLabel} />}
         {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
         {tab === 'scripts' && <Scripts repo={repo} />}
         {tab === 'copilot' && <Copilot repo={repo} />}
         {tab === 'deployments' && <RepoDeployments repo={repo} />}
       </div>
+      <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink3">
+        <span className="truncate font-mono" title={repo.path}>
+          {repo.path.replace(/^\/(Users|home)\/[^/]+/, '~')}
+        </span>
+        {pulls > 0 && (
+          <a href={`#/pulls?repo=${encodeURIComponent(repo.remote ?? '')}`} className="text-acc hover:underline">
+            {pulls} open pull {pulls === 1 ? 'request' : 'requests'} for you
+          </a>
+        )}
+      </p>
       <TerminalDock repo={repo} onError={pullError} />
     </>
   )
 }
 
-function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack: () => void }) {
+function Changes({
+  repo,
+  desk,
+  onBack,
+  backLabel,
+}: {
+  repo: RepoSummary
+  desk: Desk
+  onBack: () => void
+  backLabel: string
+}) {
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [committing, setCommitting] = useState(false)
   useAsk('commit', () => setCommitting(true))
@@ -403,7 +484,7 @@ function Changes({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk; onBack
                   ),
               }
         }
-        back={{ label: 'All repositories', onClick: onBack }}
+        back={{ label: backLabel, onClick: onBack }}
         barActions={
           <>
             {cp.controls}

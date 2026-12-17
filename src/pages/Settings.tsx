@@ -32,7 +32,15 @@ import { Button } from '../ui'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
-export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
+export function Settings({
+  desk,
+  onBack,
+  backLabel = 'Your work',
+}: {
+  desk: Desk
+  onBack: () => void
+  backLabel?: string
+}) {
   usePageKeys({ u: onBack })
   const [folders, setFolders] = useState<{ path: string; repos: number }[] | null>(null)
 
@@ -46,7 +54,7 @@ export function Settings({ desk, onBack }: { desk: Desk; onBack: () => void }) {
   return (
     <>
       <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> All repositories
+        <ArrowLeft size={14} /> {backLabel}
       </button>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">Settings</h1>
 

@@ -27,7 +27,15 @@ const WORD: Record<Deployment['state'], string> = {
 
 const when = (iso: string) => new Date(iso).toLocaleString()
 
-export function Deployments({ repoFilter, onBack }: { repoFilter?: string; onBack: () => void }) {
+export function Deployments({
+  repoFilter,
+  onBack,
+  backLabel = 'Your work',
+}: {
+  repoFilter?: string
+  onBack: () => void
+  backLabel?: string
+}) {
   usePageKeys({ u: onBack })
   const [list, setList] = useState<RepoDeploys[] | null>(() => cachedDeployments())
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +58,7 @@ export function Deployments({ repoFilter, onBack }: { repoFilter?: string; onBac
   return (
     <>
       <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> All repositories
+        <ArrowLeft size={14} /> {backLabel}
       </button>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div>

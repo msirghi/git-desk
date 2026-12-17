@@ -56,7 +56,17 @@ function threadsOf(comments: PullComment[]): PullComment[][] {
   return [...groups.values()].map((g) => g.toSorted((a, b) => Number(!!a.replyTo) - Number(!!b.replyTo)))
 }
 
-export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack: () => void }) {
+export function PullPage({
+  pr,
+  desk,
+  onBack,
+  backLabel = 'Pull requests',
+}: {
+  pr: PullKey
+  desk: Desk
+  onBack: () => void
+  backLabel?: string
+}) {
   usePageKeys({ u: onBack })
   const [detail, setDetail] = useState<PullDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -87,14 +97,14 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
   if (error)
     return (
       <>
-        <Back onBack={onBack} />
+        <Back onBack={onBack} label={backLabel} />
         <div className="mt-6 rounded-lg bg-del-soft px-4 py-3 text-[13px] text-del">{error}</div>
       </>
     )
   if (!detail)
     return (
       <>
-        <Back onBack={onBack} />
+        <Back onBack={onBack} label={backLabel} />
         <div className="mt-6 flex items-center gap-2 text-ink2">
           <Loader2 size={16} className="animate-spin" /> Reading {pr.repo}#{pr.number}…
         </div>
@@ -279,7 +289,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
 
   return (
     <>
-      <Back onBack={onBack} />
+      <Back onBack={onBack} label={backLabel} />
       <div className="mt-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-[min(100%,20rem)] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -400,7 +410,7 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
             baseSha: detail.baseSha,
             localRepoId: detail.localRepoId,
           }}
-          back={{ label: 'Pull requests', onClick: onBack }}
+          back={{ label: backLabel, onClick: onBack }}
           barActions={
             detail.state === 'open' && (
               <Button
@@ -430,10 +440,10 @@ export function PullPage({ pr, desk, onBack }: { pr: PullKey; desk: Desk; onBack
   )
 }
 
-function Back({ onBack }: { onBack: () => void }) {
+function Back({ onBack, label }: { onBack: () => void; label: string }) {
   return (
     <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-      <ArrowLeft size={14} /> Pull requests
+      <ArrowLeft size={14} /> {label}
     </button>
   )
 }

@@ -83,6 +83,7 @@ export function commandsFor(desk: Desk, repo: RepoSummary | null): Command[] {
       { id: 'tab-stash', label: 'Go to Stash and worktrees', run: tab(repo, 'stash') },
       { id: 'tab-scripts', label: 'Run a script…', run: tab(repo, 'scripts') },
       { id: 'tab-copilot', label: 'Give Copilot a task…', run: tab(repo, 'copilot') },
+      { id: 'tab-deployments', label: 'Go to Deployments: what is deployed where', run: tab(repo, 'deployments') },
       {
         id: 'test-branch',
         label: 'Test this branch with Copilot…',

@@ -59,7 +59,7 @@ import {
   rerunFailed,
   setPullState,
 } from './pullMore.ts'
-import { deployments } from './deployments.ts'
+import { deployments, deploymentsOf } from './deployments.ts'
 import { timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -293,8 +293,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     return send(res, 200, c)
   }
   if (method === 'GET' && pathname === '/api/issues') return send(res, 200, await myIssues())
-  if (method === 'GET' && pathname === '/api/deployments')
-    return send(res, 200, await deployments(url.searchParams.has('refresh')))
+  if (method === 'GET' && pathname === '/api/deployments') {
+    const refresh = url.searchParams.has('refresh')
+    const repo = url.searchParams.get('repo')
+    return send(res, 200, repo ? await deploymentsOf(repo, refresh) : await deployments(refresh))
+  }
   if (method === 'POST' && pathname === '/api/issues') {
     const b = await body(req)
     const url = await createIssue(

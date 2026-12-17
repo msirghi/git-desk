@@ -2,7 +2,8 @@
 // Clicking it opens the issue.
 import type { JiraIssue, JiraStatus } from '../../../shared/types.ts'
 import { cx } from '../../lib/format'
-import { openIssue, useIssue, useIssueKey } from '../../lib/jira'
+import { ExternalLink } from 'lucide-react'
+import { jiraOn, keyIn, openIssue, useIssue, useIssueKey, useJiraSettings } from '../../lib/jira'
 
 const TONE: Record<JiraStatus['category'], string> = {
   new: 'bg-sunken text-ink2',
@@ -99,5 +100,40 @@ export function IssueLine({ issueKey }: { issueKey: string }) {
       </span>
       {issue && <StatusPill status={issue.status} />}
     </>
+  )
+}
+
+/**
+ * The issue key found in a text (a commit message), opening the issue in Jira in the browser.
+ * Not an <a>: it often sits inside a row that is itself a button or a link.
+ */
+export function JiraLink({ text }: { text: string | null | undefined }) {
+  const s = useJiraSettings()
+  const site = s?.site.replace(/\/+$/, '')
+  // the link needs only the site; the status needs Jira connected (a token)
+  const key = site ? keyIn(text, s!.projects) : null
+  const issue = useIssue(jiraOn(s) ? key : null)
+  if (!key || !site) return null
+  const url = issue?.url ?? `${site}/browse/${key}`
+  const go = (e: React.SyntheticEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+  return (
+    <span
+      role="link"
+      tabIndex={0}
+      onClick={go}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)}
+      title={issue ? `Open ${key} in Jira: ${issue.summary}` : `Open ${key} in Jira`}
+      className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line2 px-1.5 py-px text-[11px] hover:border-acc hover:text-acc"
+    >
+      <span className="font-mono text-ink2" data-no-translate>
+        {key}
+      </span>
+      {issue && <StatusPill status={issue.status} />}
+      <ExternalLink size={11} className="text-ink3" />
+    </span>
   )
 }

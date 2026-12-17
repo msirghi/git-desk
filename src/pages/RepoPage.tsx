@@ -38,10 +38,10 @@ import { ChecksButton } from '../components/Checks'
 import { Copilot } from './copilot/Copilot'
 import { MarkdownButton } from '../components/markdown/MarkdownViewer'
 import { TerminalDock } from '../components/terminal/TerminalDock'
-import { DeployedLine } from './Deployments'
+import { DeployedLine, RepoDeployments } from './Deployments'
 
-type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot'
-const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot']
+type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot' | 'deployments'
+const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot', 'deployments']
 const tabInHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
   return TABS.includes(t as Tab) ? (t as Tab) : null
@@ -54,6 +54,7 @@ const LABEL: Record<Tab, string> = {
   stash: 'Stash',
   scripts: 'Scripts',
   copilot: 'Copilot',
+  deployments: 'Deployments',
 }
 
 /** Open pull requests in this repository that involve you. */
@@ -86,7 +87,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  // 1–7 open a tab, u goes back to all repositories
+  // 1–8 open a tab, u goes back to all repositories
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
     u: onBack,
@@ -267,6 +268,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
         {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
         {tab === 'scripts' && <Scripts repo={repo} />}
         {tab === 'copilot' && <Copilot repo={repo} />}
+        {tab === 'deployments' && <RepoDeployments repo={repo} />}
       </div>
       <TerminalDock repo={repo} onError={pullError} />
     </>

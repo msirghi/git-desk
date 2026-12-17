@@ -51,8 +51,8 @@ curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | 
 It puts the app in `~/.git-desk/app` and a `git-desk` command in `~/.local/bin` (it tells you if that
 folder is not on your `PATH` yet).
 
-No access to GitHub from that machine? Copy `git-desk.tgz` from a release over and run
-`sh install.sh ./git-desk.tgz`.
+No access to GitHub from that machine? Copy `git-desk.tgz` and `git-desk.tgz.sha256` from a release over and
+run `sh install.sh ./git-desk.tgz` (the checksum is checked when it lies next to the archive).
 
 ### Run
 
@@ -92,7 +92,8 @@ git-desk update
 
 Or press **Update** in the app — on the start page or in **Settings → About**. It checks GitHub once a day.
 Updating replaces only `~/.git-desk/app` and restarts the server; your folders, "Viewed" marks and sign-in
-stay. `git-desk update --from ./git-desk.tgz` installs an archive from disk.
+stay. `git-desk update --from ./git-desk.tgz` installs an archive from disk (checked against
+`git-desk.tgz.sha256` when that lies next to it).
 
 ## Features
 
@@ -476,6 +477,10 @@ Git Desk is meant to be safe on a work laptop.
   checked to stay inside the repository before a file is read or opened.
 - **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`.
   Delete `token` to sign every browser out.
+- **Checked updates.** Every release carries `git-desk.tgz.sha256`. The installer and `git-desk update` take
+  both files from the same tag and install nothing whose SHA-256 does not match, or that has no checksum. This
+  catches a broken or swapped download; it does not stand in for a signature, since both files live in the
+  same GitHub release.
 - **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered;
   the daily update check against this repository's GitHub releases; and whatever your own `git`, `gh` and
   `copilot` do. No telemetry, no analytics, no account.

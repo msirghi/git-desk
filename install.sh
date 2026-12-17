@@ -10,6 +10,22 @@ BIN_DIR="${GIT_DESK_BIN:-$HOME/.local/bin}"
 
 fail() { echo "git-desk: $1" >&2; exit 1; }
 
+# SHA-256 of a file: shasum on macOS, sha256sum on Linux.
+sha256() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  else fail "shasum or sha256sum is required to check the download."
+  fi
+}
+
+# Checks $1 against the first word of the checksum file $2.
+verify() {
+  expected=$(cut -d' ' -f1 < "$2" | tr 'A-F' 'a-f')
+  printf '%s' "$expected" | grep -Eq '^[0-9a-f]{64}$' || fail "The checksum file is not a SHA-256."
+  actual=$(sha256 "$1")
+  [ "$actual" = "$expected" ] || fail "The archive does not match its checksum (expected $expected, got $actual). Nothing was installed."
+}
+
 command -v node >/dev/null 2>&1 || fail "Node.js 22 or newer is required (https://nodejs.org)."
 major=$(node -p 'process.versions.node.split(".")[0]')
 [ "$major" -ge 22 ] || fail "Node.js 22 or newer is required (found $(node -v))."
@@ -22,10 +38,21 @@ trap 'rm -rf "$work"' EXIT
 
 if [ $# -gt 0 ]; then
   cp "$1" "$work/git-desk.tgz"
+  # Checked when the release's .sha256 was copied over with it.
+  if [ -f "$1.sha256" ]; then verify "$work/git-desk.tgz" "$1.sha256"; fi
 else
   echo "Downloading the latest Git Desk…"
-  curl -fsSL "https://github.com/$REPO/releases/latest/download/git-desk.tgz" -o "$work/git-desk.tgz" \
+  # Both files from one tag: "latest" could move between two requests.
+  latest=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") \
     || fail "Download failed. Can this machine reach github.com?"
+  tag=${latest##*/}
+  case "$tag" in v[0-9]*) ;; *) fail "Could not find the latest release." ;; esac
+  base="https://github.com/$REPO/releases/download/$tag"
+  curl -fsSL "$base/git-desk.tgz.sha256" -o "$work/git-desk.tgz.sha256" \
+    || fail "Release $tag has no checksum, so it was not installed."
+  curl -fsSL "$base/git-desk.tgz" -o "$work/git-desk.tgz" \
+    || fail "Download failed. Can this machine reach github.com?"
+  verify "$work/git-desk.tgz" "$work/git-desk.tgz.sha256"
 fi
 
 tar -xzf "$work/git-desk.tgz" -C "$work"

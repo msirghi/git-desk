@@ -1,7 +1,10 @@
 // Versions and self-update. A release is one archive on GitHub (git-desk.tgz) holding
 // git-desk/git-desk.mjs (the whole server) and git-desk/ui (the built UI). Installing
 // unpacks it into ~/.git-desk/app; settings next to it are never touched.
+// Next to the archive is git-desk.tgz.sha256: an archive whose SHA-256 does not match is
+// never unpacked.
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -69,15 +72,54 @@ function run(cmd: string, args: string[]): Promise<void> {
   )
 }
 
-async function download(url: string, to: string) {
+async function download(url: string): Promise<Buffer> {
   const res = await fetch(url, { headers: { 'user-agent': 'git-desk' }, signal: AbortSignal.timeout(60_000) })
   if (!res.ok) throw new Error(`Download failed (${res.status}) from ${url}`)
-  writeFileSync(to, Buffer.from(await res.arrayBuffer()))
+  return Buffer.from(await res.arrayBuffer())
+}
+
+/** The hash in a `shasum -a 256` line ("<hex>  git-desk.tgz"). */
+export function parseChecksum(text: string): string {
+  const m = /^([0-9a-f]{64})\b/i.exec(text.trim())
+  if (!m) throw new Error('The release checksum file is not a SHA-256')
+  return m[1].toLowerCase()
+}
+
+/** Throws unless the archive's SHA-256 is the expected one. */
+export function verifyChecksum(archive: Buffer, expected: string) {
+  const actual = createHash('sha256').update(archive).digest('hex')
+  if (actual !== expected)
+    throw new Error(
+      `The archive does not match its checksum (expected ${expected}, got ${actual}). Nothing was installed.`,
+    )
+}
+
+/** The latest release's archive, checked against its checksum. */
+async function downloadLatest(): Promise<Buffer> {
+  // Both files from one tag: "latest" could move between two requests.
+  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'git-desk' },
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!res.ok) throw new Error(`Could not find the latest release (${res.status})`)
+  const { tag_name: tag } = (await res.json()) as { tag_name: string }
+  const base = `https://github.com/${REPO}/releases/download/${encodeURIComponent(tag)}`
+  let expected: string
+  try {
+    expected = parseChecksum((await download(`${base}/git-desk.tgz.sha256`)).toString('utf8'))
+  } catch (e) {
+    throw new Error(`Release ${tag} has no usable checksum, so it was not installed: ${(e as Error).message}`)
+  }
+  const archive = await download(`${base}/git-desk.tgz`)
+  verifyChecksum(archive, expected)
+  return archive
 }
 
 /**
  * Install a release archive into ~/.git-desk/app. `source` is a local .tgz path, or
  * omitted for the latest release on GitHub. Returns the installed version.
+ * The latest release is always checked against its checksum; a local archive is when a
+ * `<archive>.sha256` lies next to it.
  */
 export async function install(source?: string): Promise<string> {
   // Unpack next to the app (same disk), so the final rename is atomic.
@@ -85,9 +127,12 @@ export async function install(source?: string): Promise<string> {
   const work = mkdtempSync(join(HOME_DIR, 'tmp-'))
   try {
     let archive = source
-    if (!archive) {
+    if (archive) {
+      const sidecar = `${archive}.sha256`
+      if (existsSync(sidecar)) verifyChecksum(readFileSync(archive), parseChecksum(readFileSync(sidecar, 'utf8')))
+    } else {
       archive = join(work, 'git-desk.tgz')
-      await download(`https://github.com/${REPO}/releases/latest/download/git-desk.tgz`, archive)
+      writeFileSync(archive, await downloadLatest())
     }
     await run('tar', ['-xzf', archive, '-C', work])
     const unpacked = join(work, 'git-desk')

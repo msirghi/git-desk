@@ -1,8 +1,9 @@
-// Build the release archive: release/git-desk.tgz
+// Build the release archive: release/git-desk.tgz, and its SHA-256 in release/git-desk.tgz.sha256
 //   git-desk/git-desk.mjs  the whole server in one file (Node built-ins only)
 //   git-desk/ui/           the built UI
 //   git-desk/VERSION
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
 
@@ -26,4 +27,7 @@ await build({
 cpSync('dist', `${out}/ui`, { recursive: true })
 writeFileSync(`${out}/VERSION`, version + '\n')
 execFileSync('tar', ['-czf', 'release/git-desk.tgz', '-C', 'release', 'git-desk'])
+// The `shasum -a 256` / `sha256sum` format, so `shasum -a 256 -c` can check it by hand too.
+const sum = createHash('sha256').update(readFileSync('release/git-desk.tgz')).digest('hex')
+writeFileSync('release/git-desk.tgz.sha256', `${sum}  git-desk.tgz\n`)
 console.log(`Built release/git-desk.tgz (${version})`)

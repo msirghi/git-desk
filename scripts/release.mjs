@@ -1,6 +1,7 @@
 // pnpm release [patch|minor|major]
 // Bumps the version, builds the archive, commits, tags vX.Y.Z, pushes, and publishes a
-// GitHub release with git-desk.tgz. Notes list the commits since the previous release.
+// GitHub release with git-desk.tgz and git-desk.tgz.sha256 (install.sh and git-desk update
+// check it). Notes list the commits since the previous release.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -40,7 +41,11 @@ execFileSync('node', ['scripts/bundle.mjs'], { stdio: 'inherit' })
 sh('git', ['commit', '-am', `chore: release ${tag}`])
 sh('git', ['tag', '-a', tag, '-m', tag])
 execFileSync('git', ['push', 'origin', 'main', tag], { stdio: 'inherit' })
-execFileSync('gh', ['release', 'create', tag, 'release/git-desk.tgz', '--title', tag, '--notes', notes], {
-  stdio: 'inherit',
-})
+execFileSync(
+  'gh',
+  ['release', 'create', tag, 'release/git-desk.tgz', 'release/git-desk.tgz.sha256', '--title', tag, '--notes', notes],
+  {
+    stdio: 'inherit',
+  },
+)
 console.log(`\nReleased ${tag}`)

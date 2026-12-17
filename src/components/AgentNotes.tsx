@@ -118,12 +118,13 @@ export function useAgentNotes(repo: RepoSummary) {
 
   const button: ReactNode = (
     <Button
-      kind="secondary"
-      className="h-7 px-2.5 text-[12px]"
+      kind="ghost"
+      className="h-7 gap-1 px-1.5 text-[12px] text-ink3 hover:text-ink"
       onClick={() => setPanel(true)}
+      aria-label="Notes for the agent"
       title="Notes for the agent: comment on lines as you review, then copy them all for the agent in one go"
     >
-      <MessageSquareText size={13} /> Notes
+      <MessageSquareText size={15} />
       {notes.length > 0 && <span className="rounded-full bg-acc px-1.5 text-[11px] text-white">{notes.length}</span>}
     </Button>
   )

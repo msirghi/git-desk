@@ -57,13 +57,14 @@ export function ImpactButton({ repoId, path }: { repoId: string; path?: string }
             ? 'What uses this file, and the tests to run for it'
             : 'What these changes can break: the files that use them, and the tests to run'
         }
+        aria-label="What these changes affect"
         className={
           path
             ? 'flex h-7 w-7 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
-            : 'inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink'
+            : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
         }
       >
-        <Network size={path ? 15 : 13} /> {!path && <span className="hidden md:inline">Affected</span>}
+        <Network size={15} />
       </button>
       {open &&
         createPortal(

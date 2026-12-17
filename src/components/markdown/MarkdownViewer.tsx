@@ -20,9 +20,10 @@ export function MarkdownButton({ repo }: { repo: RepoSummary }) {
       <button
         onClick={() => setOpen(true)}
         title="Markdown: read the repository's .md files rendered, TASK.md and agents' notes included"
-        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
+        aria-label="Markdown files"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
       >
-        <BookOpen size={13} /> <span className="hidden md:inline">Markdown</span>
+        <BookOpen size={15} />
       </button>
       {open && <MarkdownViewer repo={repo} onClose={() => setOpen(false)} />}
     </>

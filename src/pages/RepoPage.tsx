@@ -6,7 +6,14 @@ import { SnapshotsButton } from '../components/snapshots/Snapshots'
 import { ImpactButton } from '../components/impact/Impact'
 import { usePageKeys } from '../lib/usePageKeys'
 import {
+  Archive,
   ArrowLeft,
+  Bot,
+  FileDiff,
+  GitBranch,
+  GitCompare,
+  Play,
+  Rocket,
   Check,
   ChevronDown,
   FlaskConical,
@@ -52,6 +59,16 @@ const GROUPS: Tab[][] = [
   ['changes', 'commits', 'branches', 'compare', 'stash'],
   ['scripts', 'copilot', 'deployments'],
 ]
+const ICON: Record<Tab, typeof FileDiff> = {
+  changes: FileDiff,
+  commits: GitCommitHorizontal,
+  branches: GitBranch,
+  compare: GitCompare,
+  stash: Archive,
+  scripts: Play,
+  copilot: Bot,
+  deployments: Rocket,
+}
 const LABEL: Record<Tab, string> = {
   changes: 'Changes',
   commits: 'Commits',
@@ -61,6 +78,11 @@ const LABEL: Record<Tab, string> = {
   scripts: 'Scripts',
   copilot: 'Copilot',
   deployments: 'Deployments',
+}
+
+function TabIcon({ tab }: { tab: Tab }) {
+  const Icon = ICON[tab]
+  return <Icon size={14} className="shrink-0 opacity-80" />
 }
 
 /** The repository's name; opens a short list to jump to another one. */
@@ -90,18 +112,21 @@ function RepoSwitch({ repo, repos }: { repo: RepoSummary; repos: RepoSummary[] }
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-haspopup="menu"
-          title={`${repo.name}: switch to another repository`}
+          title={`${repo.path}\nSwitch to another repository`}
           className="flex min-w-0 items-center gap-1.5 rounded-md px-1 text-xl font-semibold tracking-tight hover:bg-sunken"
         >
           <span className="truncate">{repo.name}</span>
           <ChevronDown size={15} className="shrink-0 text-ink3" />
         </button>
       </h1>
-      {open && others.length > 0 && (
+      {open && (
         <div
           role="menu"
-          className="quiet-scroll absolute top-full left-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-lg"
+          className="quiet-scroll absolute top-full left-0 z-30 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-lg"
         >
+          <p className="truncate px-2.5 pt-1 pb-1.5 font-mono text-[11px] text-ink3" title={repo.path}>
+            {repo.path.replace(/^\/(Users|home)\/[^/]+/, '~')}
+          </p>
           {others.map((r) => (
             <a
               key={r.id}
@@ -201,6 +226,7 @@ export function RepoPage({
         <RepoSwitch repo={repo} repos={desk.repos ?? []} />
         <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink2">
           <BranchName name={repo.branch} className="min-w-[6rem] shrink text-ink" />
+          <IssueChip text={repo.detached ? null : repo.branch} statusOnly />
           {repo.detached && <span className="shrink-0 text-warn">(detached)</span>}
           {!repo.detached && repo.branch !== repo.base && (
             <span className="shrink-0 whitespace-nowrap">
@@ -281,10 +307,11 @@ export function RepoPage({
                   onClick={() => setTab(t)}
                   title={`${t === 'stash' ? 'Stashes and worktrees' : LABEL[t]} (${TABS.indexOf(t) + 1})`}
                   className={cx(
-                    'h-7 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap',
+                    'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap',
                     tab === t ? 'bg-surface text-ink ring-1 ring-line2' : 'text-ink3 hover:text-ink2',
                   )}
                 >
+                  <TabIcon tab={t} />
                   {LABEL[t]}
                   {t === 'changes' && repo.changed > 0 && <span className="ml-1 text-warn">{repo.changed}</span>}
                 </button>
@@ -301,7 +328,7 @@ export function RepoPage({
             >
               <GitPullRequest size={14} className="shrink-0" />
               <span className="shrink-0">#{branchPull.number}</span>
-              <span className="max-w-[16rem] truncate">{branchPull.title}</span>
+              <span className="max-w-[12rem] truncate">{branchPull.title}</span>
               {branchPull.draft && <span className="shrink-0 text-ink3">(draft)</span>}
             </a>
           )}
@@ -310,11 +337,19 @@ export function RepoPage({
               onClick={() => setNewPull(true)}
               className="inline-flex items-center gap-1.5 text-[13px] text-acc hover:underline"
             >
-              <GitPullRequestCreate size={14} /> New pull request
+              <GitPullRequestCreate size={14} /> New PR
             </button>
           )}
-          <IssueChip text={repo.detached ? null : repo.branch} withSummary />
-          {repo.remote && <DeployedLine repoId={repo.id} />}
+          {repo.remote && <DeployedLine repoId={repo.id} compact />}
+          {pulls > 0 && (
+            <a
+              href={`#/pulls?repo=${encodeURIComponent(repo.remote ?? '')}`}
+              title={`${pulls} open pull ${pulls === 1 ? 'request' : 'requests'} in this repository that involve you`}
+              className="inline-flex shrink-0 items-center gap-1 text-[13px] whitespace-nowrap text-ink2 hover:text-ink"
+            >
+              <GitPullRequest size={14} /> {pulls} for you
+            </a>
+          )}
         </div>
       </div>
       <div className="mt-3 border-t border-line" />
@@ -331,16 +366,6 @@ export function RepoPage({
         {tab === 'copilot' && <Copilot repo={repo} />}
         {tab === 'deployments' && <RepoDeployments repo={repo} />}
       </div>
-      <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink3">
-        <span className="truncate font-mono" title={repo.path}>
-          {repo.path.replace(/^\/(Users|home)\/[^/]+/, '~')}
-        </span>
-        {pulls > 0 && (
-          <a href={`#/pulls?repo=${encodeURIComponent(repo.remote ?? '')}`} className="text-acc hover:underline">
-            {pulls} open pull {pulls === 1 ? 'request' : 'requests'} for you
-          </a>
-        )}
-      </p>
       <TerminalDock repo={repo} onError={pullError} />
     </>
   )
@@ -487,21 +512,24 @@ function Changes({
         back={{ label: backLabel, onClick: onBack }}
         barActions={
           <>
-            {cp.controls}
-            <SnapshotsButton repo={repo} />
-            <ImpactButton repoId={repo.id} />
-            <button
-              onClick={() => {
-                location.hash = `/repo/${repo.id}?tab=copilot`
-                ask('test-branch')
-              }}
-              title="Test this branch: Copilot tries what it changed in a browser and reports"
-              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
-            >
-              <FlaskConical size={13} /> <span className="hidden md:inline">Test</span>
-            </button>
-            <MarkdownButton repo={repo} />
-            <ChecksButton repo={repo} />
+            <div className="flex items-center gap-0.5">
+              {cp.controls}
+              <SnapshotsButton repo={repo} />
+              <ImpactButton repoId={repo.id} />
+              <button
+                onClick={() => {
+                  location.hash = `/repo/${repo.id}?tab=copilot`
+                  ask('test-branch')
+                }}
+                title="Test this branch: Copilot tries what it changed in a browser and reports"
+                aria-label="Test this branch"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
+              >
+                <FlaskConical size={15} />
+              </button>
+              <MarkdownButton repo={repo} />
+              <ChecksButton repo={repo} />
+            </div>
             {notes.button}
             <Button
               kind="primary"

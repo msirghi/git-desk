@@ -217,15 +217,16 @@ export function Review({
           {/* Stays at the top while you scroll; each file's header sticks just below it. */}
           <div
             ref={barRef}
-            className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 bg-bg py-1.5"
+            className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1.5 bg-bg py-1.5"
           >
             {back && (
               <button
                 onClick={back.onClick}
-                title={back.label}
-                className="-ml-1 flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[13px] text-ink2 hover:bg-sunken hover:text-ink"
+                title={`Back to ${back.label}`}
+                aria-label={`Back to ${back.label}`}
+                className="-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
               >
-                <ArrowLeft size={14} /> <span className="hidden xl:inline">{back.label}</span>
+                <ArrowLeft size={15} />
               </button>
             )}
             <button
@@ -263,12 +264,13 @@ export function Review({
                   />
                 </div>
                 <span
+                  title={`${done} of ${files.length} files marked as viewed`}
                   className={cx(
                     'hidden text-[13px] whitespace-nowrap tabular-nums md:inline',
                     all ? 'text-add' : 'text-ink2',
                   )}
                 >
-                  {all ? 'All reviewed' : `${done} of ${files.length} reviewed`}
+                  {all ? 'All reviewed' : `${done}/${files.length}`}
                 </span>
                 {!all && (
                   <Button
@@ -342,7 +344,7 @@ export function Review({
                 </div>
               )}
             </div>
-            {barActions && <div className="flex flex-wrap items-center gap-2">{barActions}</div>}
+            {barActions && <div className="ml-auto flex flex-wrap items-center gap-2">{barActions}</div>}
           </div>
 
           {ws && (

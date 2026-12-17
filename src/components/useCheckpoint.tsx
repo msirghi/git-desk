@@ -83,9 +83,10 @@ export function useCheckpoint(repo: RepoSummary, tick: number) {
     <button
       onClick={() => void set()}
       title="Checkpoint: remember the files as they are now. Later, “Since” shows only what changed after it — handy between an agent’s steps"
-      className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink"
+      aria-label="Set a checkpoint"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
     >
-      <Flag size={13} /> Checkpoint
+      <Flag size={15} />
     </button>
   )
   return { active, files: active ? files : null, controls, hash: checkpoint?.hash }

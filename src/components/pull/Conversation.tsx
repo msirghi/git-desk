@@ -10,6 +10,7 @@ import { ago } from '../../lib/time'
 import { Button, Confirm } from '../../ui'
 import { CommentBody } from './CommentBody'
 import { Markdown } from '../markdown/Markdown'
+import { keys } from '../../lib/keyLabel'
 
 const box =
   'w-full rounded-md border border-line2 bg-surface px-3 py-2 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
@@ -143,7 +144,7 @@ export function Conversation({ pr, open }: { pr: PullKey; open: boolean }) {
             rows={3}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && void post()}
-            placeholder="Comment on the whole pull request (⌘↵ to post)"
+            placeholder={keys('Comment on the whole pull request (⌘↵ to post)')}
             className={box}
           />
           <div className="mt-2 flex justify-end">

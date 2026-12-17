@@ -8,6 +8,7 @@ import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
 import { Button } from '../../ui'
 import { CommentBody } from './CommentBody'
+import { keys } from '../../lib/keyLabel'
 
 export function Thread({
   pr,
@@ -103,7 +104,7 @@ export function Thread({
                 <Button kind="ghost" className="h-7 px-2.5 text-[12px]" onClick={() => setReplying(false)}>
                   Cancel
                 </Button>
-                <span className="text-[11px] text-ink3">⌘↵ to post</span>
+                <span className="text-[11px] text-ink3">{keys('⌘↵ to post')}</span>
               </div>
             </>
           ) : (

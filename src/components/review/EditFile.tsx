@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
 import { Dialog } from '../Dialog'
+import { keys } from '../../lib/keyLabel'
 
 export function EditFile({
   repoId,
@@ -69,7 +70,9 @@ export function EditFile({
     >
       <div className="flex items-center gap-3">
         <h2 className="min-w-0 flex-1 truncate font-mono text-[13px]">{path}</h2>
-        <span className="text-[12px] text-ink3">⌘S to save · Esc to close{dirty && ' without saving'}</span>
+        <span className="text-[12px] text-ink3">
+          {keys('⌘S')} to save · Esc to close{dirty && ' without saving'}
+        </span>
         <Button kind="ghost" onClick={onClose}>
           Cancel
         </Button>

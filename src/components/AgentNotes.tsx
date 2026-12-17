@@ -8,6 +8,7 @@ import { NotesPanel } from './NotesPanel'
 import { Button, type Annotations } from '../ui'
 import { errorText, notify } from '../lib/notify'
 import { api } from '../lib/api'
+import { keys } from '../lib/keyLabel'
 
 const keyOf = (path: string, side: Note['side'], line: number) => `${side}:${line}:${path}`
 const where = (l: DiffLine) =>
@@ -107,7 +108,7 @@ export function useAgentNotes(repo: RepoSummary) {
                 <Button kind="ghost" className="h-7 px-2.5 text-[12px]" onClick={() => setEditing(null)}>
                   Cancel
                 </Button>
-                <span className="text-[11px] text-ink3">⌘↵ to add · copy them all with Notes in the bar</span>
+                <span className="text-[11px] text-ink3">{keys('⌘↵ to add · copy them all with Notes in the bar')}</span>
               </div>
             </div>
           )}

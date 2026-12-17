@@ -10,6 +10,7 @@ import { FileRow } from './commit/FileRow'
 import { UndoCommit } from './commit/UndoCommit'
 import { useCommitForm } from './commit/useCommitForm'
 import { ChecksLine } from './Checks'
+import { keys } from '../lib/keyLabel'
 
 export function CommitDialog({
   repo,
@@ -135,7 +136,7 @@ export function CommitDialog({
           {f.last && !f.last.root && !f.last.merge && (
             <UndoCommit repo={repo} pushed={f.last.pushed} onDone={onClose} />
           )}
-          <span className="text-[11px] text-ink3">⌘↵ to commit</span>
+          <span className="text-[11px] text-ink3">{keys('⌘↵ to commit')}</span>
         </span>
         <Button kind="ghost" onClick={onClose}>
           Cancel

@@ -20,6 +20,7 @@ import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { PullStatus } from './Pulls'
 import { ForAgentButton } from '../components/pull/ForAgent'
+import { keys } from '../lib/keyLabel'
 
 const sideOf = (l: DiffLine): DraftComment['side'] => (l.type === 'del' ? 'LEFT' : 'RIGHT')
 const lineOf = (l: DiffLine) => (l.type === 'del' ? l.oldNo : l.newNo) ?? 0
@@ -226,7 +227,7 @@ export function PullPage({
                   <Wand2 size={13} /> Suggest a change
                 </Button>
               )}
-              <span className="text-[11px] text-ink3">⌘↵ to add · posted when you submit the review</span>
+              <span className="text-[11px] text-ink3">{keys('⌘↵ to add · posted when you submit the review')}</span>
             </div>
           </div>
         )}

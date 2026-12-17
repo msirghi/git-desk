@@ -41,6 +41,7 @@ import { FileFilter, FileTree } from './FileTree'
 import { sinceText, useLatest } from './review/useLatest'
 import { recordFile } from '../lib/recentFiles'
 import { Deps } from './review/Deps'
+import { keys } from '../lib/keyLabel'
 
 const WIDTH_KEY = 'git-desk:tree-width'
 const HIDDEN_KEY = 'git-desk:tree-hidden'
@@ -551,7 +552,7 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
           {SHORTCUTS.map(([key, what]) => (
             <li key={key} className="flex items-center justify-between gap-3 text-[12px] text-ink2">
               <span>{what}</span>
-              <Kbd>{key}</Kbd>
+              <Kbd>{keys(key)}</Kbd>
             </li>
           ))}
         </ul>

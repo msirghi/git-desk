@@ -274,7 +274,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
     })
   if (method === 'POST' && pathname === '/api/terminals') {
     const b = await body(req)
-    if (b.op === 'open') return send(res, 200, openTerminal(findRepo(str(b.repoId, 'repoId')), b.cols, b.rows))
+    if (b.op === 'open') return send(res, 200, openTerminal(findRepo(str(b.repoId, 'repoId')), b.cols, b.rows, b.run))
     if (b.op === 'ticket') return send(res, 200, { ticket: terminalTicket(str(b.id, 'id')) })
     if (b.op === 'close') {
       closeTerminal(str(b.id, 'id'))

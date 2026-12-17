@@ -22,6 +22,7 @@ import { editor, editorName } from '../lib/editor'
 import { usePageKeys } from '../lib/usePageKeys'
 import { notify } from '../lib/notify'
 import { isImage } from '../lib/raw'
+import { keys } from '../lib/keyLabel'
 
 type Mode = 'files' | 'search'
 interface Open {
@@ -143,8 +144,8 @@ export function Files({ repo }: { repo: RepoSummary }) {
               <FileText size={28} className="mx-auto mb-2 opacity-60" />
               Pick a file on the left.
               <div className="mt-1 text-[12px]">
-                <kbd className="font-mono">t</kbd> finds a file by name, <kbd className="font-mono">⇧F</kbd> searches
-                the text of every file.
+                <kbd className="font-mono">t</kbd> finds a file by name, <kbd className="font-mono">{keys('⇧F')}</kbd>{' '}
+                searches the text of every file.
               </div>
             </div>
           </div>

@@ -13,6 +13,7 @@ import { api } from '../lib/api'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { Refs } from '../ui'
+import { JiraLink } from '../components/jira/IssueChip'
 import { cx, short } from '../lib/format'
 
 export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
@@ -115,6 +116,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="max-w-full truncate font-medium">{c.message}</span>
+                    <JiraLink text={c.message} />
                     <Refs refs={c.refs} />
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-[12px] text-ink3">

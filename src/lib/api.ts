@@ -103,6 +103,8 @@ export const api = {
     call<{ snapshotEvery: number }>('/api/config/snapshots', { body: { minutes } }),
   issues: () => call<Issue[]>('/api/issues'),
   deployments: (refresh = false) => call<RepoDeploys[]>(`/api/deployments${refresh ? '?refresh' : ''}`),
+  repoDeployments: (repoId: string, refresh = false) =>
+    call<RepoDeploys>(`/api/deployments?repo=${encodeURIComponent(repoId)}${refresh ? '&refresh' : ''}`),
   createIssue: (o: { host: string; repo: string; title: string; body: string }) =>
     call<{ url: string }>('/api/issues', { body: o }),
   cleanup: () => call<CleanupRepo[]>('/api/cleanup'),

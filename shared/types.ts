@@ -761,6 +761,8 @@ export interface EnvDeploys {
   behind: number | null
   /** The branch it is compared with: the one it was deployed from, else origin's base. */
   against: string
+  /** The latest deployments to this environment, newest first (the current one included). */
+  history: Deployment[]
 }
 
 export interface RepoDeploys {

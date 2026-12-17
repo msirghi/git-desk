@@ -1,9 +1,9 @@
 // What is deployed where: GitHub deployments of every local repository, by environment.
 // One GraphQL call per host (the repositories as aliases), through the signed-in `gh`.
 import type { DeployState, Deployment, EnvDeploys, RepoDeploys } from '../shared/types.ts'
-import { gh, withHost } from './github.ts'
+import { GhError, gh, withHost } from './github.ts'
 import { gitMaybe } from './git.ts'
-import { baseBranch, listRepos, remoteOf, type RepoRef } from './repos.ts'
+import { baseBranch, findRepo, listRepos, remoteOf, type RepoRef } from './repos.ts'
 
 const SLUG = /^[\w.-]+\/[\w.-]+$/
 /** Repositories in one query: keeps each call well under GitHub's time limit. */
@@ -68,27 +68,34 @@ function rank(name: string): number {
   return 3
 }
 
+/** Deployments kept per environment for its history. */
+const HISTORY = 15
+
 /** Newest first in, one entry per environment out. */
 export function byEnvironment(
   nodes: RawDeployment[],
-): { name: string; current: Deployment | null; latest: Deployment | null }[] {
-  const envs = new Map<string, { current: Deployment | null; latest: Deployment | null; newest: string }>()
+): { name: string; current: Deployment | null; latest: Deployment | null; history: Deployment[] }[] {
+  const envs = new Map<
+    string,
+    { current: Deployment | null; latest: Deployment | null; newest: string; history: Deployment[] }
+  >()
   for (const raw of nodes) {
     const name = raw.environment || 'default'
     const d = toDeployment(raw)
     let e = envs.get(name)
     if (!e) {
-      e = { current: null, latest: null, newest: d.at }
+      e = { current: null, latest: null, newest: d.at, history: [] }
       envs.set(name, e)
       // a newer attempt that has not (yet) succeeded is worth showing next to what runs
       if (d.state === 'pending' || d.state === 'failure') e.latest = d
     }
     if (!e.current && d.state === 'success') e.current = d
+    if (e.history.length < HISTORY) e.history.push(d)
   }
   return [...envs]
     .filter(([, e]) => e.current || e.latest)
     .sort(([a, x], [b, y]) => rank(a) - rank(b) || y.newest.localeCompare(x.newest))
-    .map(([name, e]) => ({ name, current: e.current, latest: e.latest }))
+    .map(([name, e]) => ({ name, current: e.current, latest: e.latest, history: e.history }))
 }
 
 /** Commits on origin's copy of the branch it was deployed from (else the base) that it lacks. */
@@ -182,4 +189,16 @@ export async function deployments(refresh = false): Promise<RepoDeploys[]> {
   const data = (await Promise.all(jobs)).flat().sort((a, b) => a.name.localeCompare(b.name))
   cache = { at: Date.now(), data }
   return data
+}
+
+/** One repository's deployments: from the list when it is fresh, else asked for on its own. */
+export async function deploymentsOf(repoId: string, refresh = false): Promise<RepoDeploys> {
+  const hit = cache?.data.find((r) => r.repoId === repoId)
+  if (!refresh && hit && cache && Date.now() - cache.at < FRESH_MS) return hit
+  const repo = findRepo(repoId)
+  const r = remoteOf(repo)
+  if (!r || !SLUG.test(r.slug)) throw new GhError('This repository has no GitHub remote')
+  const [one] = await askHost(r.host, [{ repo, slug: r.slug }])
+  if (cache) cache.data = cache.data.map((x) => (x.repoId === repoId ? one : x))
+  return one
 }

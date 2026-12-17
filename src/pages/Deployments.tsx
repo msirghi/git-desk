@@ -1,14 +1,15 @@
 // What is deployed where: every repository's GitHub environments, with the commit that runs
 // there now, when and by whom it went out, and how far the base branch has moved on since.
-import { useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, Loader2, RefreshCw, Rocket, ScrollText } from 'lucide-react'
-import type { Deployment, EnvDeploys, RepoDeploys } from '../../shared/types.ts'
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, ChevronRight, ExternalLink, Loader2, RefreshCw, Rocket, ScrollText } from 'lucide-react'
+import type { Deployment, EnvDeploys, RepoDeploys, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { cx, short } from '../lib/format'
 import { errorText } from '../lib/notify'
 import { ago } from '../lib/time'
 import { usePageKeys } from '../lib/usePageKeys'
 import { Button, Empty } from '../ui'
+import { JiraLink } from '../components/jira/IssueChip'
 
 const DOT: Record<Deployment['state'], string> = {
   success: 'bg-add',
@@ -128,8 +129,9 @@ export function Deployments({ repoFilter, onBack }: { repoFilter?: string; onBac
   )
 }
 
-function EnvRow({ env, repo }: { env: EnvDeploys; repo: RepoDeploys }) {
+function EnvRow({ env, repo, withHistory }: { env: EnvDeploys; repo: RepoDeploys; withHistory?: boolean }) {
   const d = env.current ?? env.latest!
+  const [open, setOpen] = useState(false)
   return (
     <li className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[11rem_1fr_auto]">
       <div className="flex min-w-0 items-center gap-2">
@@ -210,7 +212,136 @@ function EnvRow({ env, repo }: { env: EnvDeploys; repo: RepoDeploys }) {
           </a>
         )}
       </div>
+      {withHistory && env.history.length > 1 && (
+        <div className="sm:col-start-2 sm:col-end-4">
+          <button
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            className="inline-flex items-center gap-1 text-[12px] text-ink2 hover:text-ink"
+          >
+            <ChevronRight size={13} className={cx('transition-transform', open && 'rotate-90')} />
+            History · {env.history.length}
+          </button>
+          {open && (
+            <ol aria-label={`Deployments to ${env.name}`} className="mt-1.5 space-y-1 border-l border-line pl-3">
+              {env.history.map((h) => (
+                <HistoryRow
+                  key={`${h.sha}-${h.at}`}
+                  d={h}
+                  repo={repo}
+                  current={!!env.current && h.sha === env.current.sha && h.at === env.current.at}
+                />
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
     </li>
+  )
+}
+
+function HistoryRow({ d, repo, current }: { d: Deployment; repo: RepoDeploys; current: boolean }) {
+  return (
+    <li className="flex min-w-0 items-center gap-2 text-[12px]">
+      <span className={cx('size-1.5 shrink-0 rounded-full', DOT[d.state])} title={WORD[d.state]} />
+      <a
+        href={`${repo.url}/commit/${d.sha}`}
+        target="_blank"
+        rel="noreferrer"
+        className="shrink-0 font-mono text-acc hover:underline"
+      >
+        {short(d.sha)}
+      </a>
+      <span className="min-w-0 truncate" title={d.title ?? undefined}>
+        {d.title ?? '—'}
+      </span>
+      <JiraLink text={d.title} />
+      <span className="shrink-0 text-ink3" title={when(d.at)}>
+        {d.ref && <span className="font-mono">{d.ref}</span>}
+        {d.ref && ' · '}
+        {ago(d.at)}
+        {d.by && ` · ${d.by}`}
+      </span>
+      {current && <span className="shrink-0 rounded bg-add-soft px-1 text-[11px] text-add">running</span>}
+      {d.state === 'failure' && <span className="shrink-0 text-del">failed</span>}
+      {d.logUrl && (
+        <a href={d.logUrl} target="_blank" rel="noreferrer" className="shrink-0 text-ink3 hover:text-acc">
+          log
+        </a>
+      )}
+    </li>
+  )
+}
+
+/** The repository page's tab: its environments, what runs in each, and their history. */
+export function RepoDeployments({ repo }: { repo: RepoSummary }) {
+  const [data, setData] = useState<RepoDeploys | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(true)
+  const fetchOne = useCallback(
+    (refresh: boolean) =>
+      api.repoDeployments(repo.id, refresh).then(
+        (d) => (setData(d), setError(d.error ?? null), setBusy(false)),
+        (e) => (setError(errorText(e)), setBusy(false)),
+      ),
+    [repo.id],
+  )
+  useEffect(() => void fetchOne(false), [fetchOne])
+
+  if (!repo.remote)
+    return (
+      <Empty
+        icon={<Rocket size={18} />}
+        title="No GitHub remote"
+        text="Deployments come from GitHub: this repository has no origin there."
+      />
+    )
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-ink2">
+          What runs in each environment, from GitHub deployments
+          {data && (
+            <>
+              {' · '}
+              <a href={`${data.url}/deployments`} target="_blank" rel="noreferrer" className="text-acc hover:underline">
+                on GitHub
+              </a>
+            </>
+          )}
+        </p>
+        <Button
+          kind="ghost"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true)
+            void fetchOne(true)
+          }}
+        >
+          <RefreshCw size={14} className={cx(busy && 'animate-spin')} /> Refresh
+        </Button>
+      </div>
+      {error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{error}</div>}
+      {!data && !error && (
+        <div className="mt-6 flex items-center gap-2 text-ink2">
+          <Loader2 size={16} className="animate-spin" /> Asking GitHub…
+        </div>
+      )}
+      {data && !data.envs.length && !error && (
+        <Empty
+          icon={<Rocket size={18} />}
+          title="Nothing deployed"
+          text="This repository has no GitHub deployments. A workflow job with environment: creates them, and so do Vercel, Netlify and the like when linked to GitHub."
+        />
+      )}
+      {data && data.envs.length > 0 && (
+        <ul aria-label="Environments" className="mt-4 divide-y divide-line border-y border-line">
+          {data.envs.map((e) => (
+            <EnvRow key={e.name} env={e} repo={data} withHistory />
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 
@@ -229,6 +360,7 @@ function Line({ d, repo }: { d: Deployment; repo: RepoDeploys }) {
       <span className="truncate" title={d.title ?? undefined}>
         {d.title ?? <span className="text-ink3">commit not on GitHub any more</span>}
       </span>
+      <JiraLink text={d.title} />
     </p>
   )
 }
@@ -238,8 +370,8 @@ export function DeployedLine({ repoId }: { repoId: string }) {
   const [repo, setRepo] = useState<RepoDeploys | null>(null)
   useEffect(() => {
     let stale = false
-    api.deployments().then(
-      (l) => !stale && setRepo(l.find((r) => r.repoId === repoId) ?? null),
+    api.repoDeployments(repoId).then(
+      (r) => !stale && setRepo(r),
       () => {},
     )
     return () => {
@@ -250,7 +382,7 @@ export function DeployedLine({ repoId }: { repoId: string }) {
   if (!repo || !envs.length) return null
   return (
     <a
-      href={`#/deployments?repo=${encodeURIComponent(repo.repo)}`}
+      href={`#/repo/${repoId}?tab=deployments`}
       title="What is deployed where"
       className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-ink2 hover:text-ink"
     >

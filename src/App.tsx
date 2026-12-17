@@ -4,6 +4,7 @@ import { useTooltips } from './lib/tooltips'
 import { useGlobalKeys } from './lib/globalKeys'
 import { useCloseKey } from './lib/closeKey'
 import { TabBar } from './components/TabBar'
+import { Sidebar } from './components/Sidebar'
 import { TabSwitcher } from './components/TabSwitcher'
 import { RecentFiles } from './components/RecentFiles'
 import { IssueHost } from './components/jira/IssuePanel'
@@ -125,8 +126,11 @@ export function App() {
     )
 
   return (
-    <div className="min-h-full">
-      <TabBar desk={desk} />
+    <div className="min-h-full md:pl-[var(--side-w)]">
+      <Sidebar desk={desk} onSearch={() => setSearching(true)} />
+      <div className="md:hidden">
+        <TabBar desk={desk} />
+      </div>
       <TabSwitcher desk={desk} />
       <main
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}

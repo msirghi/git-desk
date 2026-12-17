@@ -31,6 +31,8 @@ export interface RepoSummary {
   remoteHost?: string | null
   /** When the oldest uncommitted change was made (ISO), if any. */
   changedSince?: string | null
+  /** A linked worktree: the id of the repository it belongs to. */
+  worktreeOf?: string
   error?: string
 }
 

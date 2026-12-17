@@ -1,7 +1,7 @@
 // What the UI asks for, answered from the real repositories.
 import { changedSince } from './housekeeping.ts'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { open, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type {
@@ -119,8 +119,27 @@ function lastFetched(path: string): string | null {
   }
 }
 
+/** A linked worktree's .git is a file, "gitdir: <main>/.git/worktrees/<name>": the main repository's id. */
+function worktreeOf(path: string): string | undefined {
+  try {
+    const git = join(path, '.git')
+    if (statSync(git).isDirectory()) return undefined
+    const dir = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(git, 'utf8'))?.[1]
+    const main = dir && /^(.*)[/\\]\.git[/\\]worktrees[/\\][^/\\]+$/.exec(dir)?.[1]
+    return main ? repoId(main) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function summarize(repo: RepoRef): Promise<RepoSummary> {
-  const base = { id: repo.id, name: repo.name, path: repo.path, lastFetched: lastFetched(repo.path) }
+  const base = {
+    id: repo.id,
+    name: repo.name,
+    path: repo.path,
+    lastFetched: lastFetched(repo.path),
+    worktreeOf: worktreeOf(repo.path),
+  }
   try {
     const [status, baseName, changes] = await Promise.all([
       git(repo.path, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all']).then(parseStatus),

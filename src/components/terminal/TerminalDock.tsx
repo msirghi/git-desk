@@ -235,7 +235,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
       <div aria-hidden style={{ height: shown }} />
       <section
         aria-label="Terminal"
-        className="fixed inset-x-0 bottom-0 z-30 flex flex-col border-t border-line2 bg-surface shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+        className="fixed right-0 bottom-0 left-[var(--side-w)] z-30 flex flex-col border-t border-line2 bg-surface shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
         style={{ height: shown }}
       >
         <div

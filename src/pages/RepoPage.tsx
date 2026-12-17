@@ -38,6 +38,7 @@ import { ChecksButton } from '../components/Checks'
 import { Copilot } from './copilot/Copilot'
 import { MarkdownButton } from '../components/markdown/MarkdownViewer'
 import { TerminalDock } from '../components/terminal/TerminalDock'
+import { DeployedLine } from './Deployments'
 
 type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot'
 const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot']
@@ -200,6 +201,7 @@ export function RepoPage({ repo, desk, onBack }: { repo: RepoSummary; desk: Desk
             <GitPullRequest size={14} /> {pulls} open pull {pulls === 1 ? 'request' : 'requests'} for you
           </a>
         )}
+        {repo.remote && <DeployedLine repoId={repo.id} />}
       </div>
 
       <BisectBar repo={repo} desk={desk} />

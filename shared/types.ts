@@ -732,3 +732,45 @@ export interface TerminalInfo {
   title: string
   started: string
 }
+
+/** How a GitHub deployment ended (or where it is). */
+export type DeployState = 'success' | 'failure' | 'pending' | 'inactive'
+
+export interface Deployment {
+  sha: string
+  /** Branch or tag it was made from. */
+  ref: string | null
+  /** First line of the commit message, when GitHub still has the commit. */
+  title: string | null
+  at: string
+  by: string | null
+  state: DeployState
+  /** The address of what was deployed (environment_url), if the workflow set it. */
+  url: string | null
+  /** The run that deployed it. */
+  logUrl: string | null
+}
+
+export interface EnvDeploys {
+  name: string
+  /** What runs there now: the newest deployment that succeeded. */
+  current: Deployment | null
+  /** A newer deployment that did not succeed (yet): running, waiting or failed. */
+  latest: Deployment | null
+  /** Commits on `against` after the deployed commit (null: the commit is not in the local copy). */
+  behind: number | null
+  /** The branch it is compared with: the one it was deployed from, else origin's base. */
+  against: string
+}
+
+export interface RepoDeploys {
+  repoId: string
+  name: string
+  host: string
+  /** "owner/name" as GitHub writes it. */
+  repo: string
+  url: string
+  base: string
+  envs: EnvDeploys[]
+  error?: string
+}

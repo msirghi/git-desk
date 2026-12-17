@@ -12,7 +12,15 @@ export class GhError extends Error {}
 
 const SIGN_IN = 'Pull requests need the GitHub CLI: install gh, then run “gh auth login” in a terminal.'
 
-export function gh(args: string[], opts: { input?: string; cwd?: string; timeoutMs?: number } = {}): Promise<string> {
+export function gh(
+  args: string[],
+  opts: {
+    input?: string
+    cwd?: string
+    timeoutMs?: number
+    /** resolve with stdout even on failure (GraphQL partial data) */ partial?: boolean
+  } = {},
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn('gh', args, {
       cwd: opts.cwd,
@@ -29,7 +37,7 @@ export function gh(args: string[], opts: { input?: string; cwd?: string; timeout
     })
     child.on('close', (code) => {
       clearTimeout(timer)
-      if (code === 0) return resolve(out)
+      if (code === 0 || (opts.partial && out.trim().startsWith('{'))) return resolve(out)
       if (/auth login|not logged|authentication/i.test(err)) return reject(new GhError(SIGN_IN))
       const message = /"message":\s*"([^"]+)"/.exec(err + out)?.[1] ?? err.trim().split('\n').pop() ?? 'gh failed'
       reject(new GhError(message))

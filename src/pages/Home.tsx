@@ -7,6 +7,7 @@ import {
   GitPullRequest,
   Loader2,
   RefreshCw,
+  Rocket,
   Settings,
   Star,
 } from 'lucide-react'
@@ -265,6 +266,13 @@ export function Home({
             className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
           >
             <CircleDot size={16} /> <span className="hidden sm:inline">Issues</span>
+          </a>
+          <a
+            href="#/deployments"
+            title="What is deployed where, in every repository"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
+          >
+            <Rocket size={16} /> <span className="hidden sm:inline">Deployments</span>
           </a>
           <Button
             kind="ghost"

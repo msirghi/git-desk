@@ -9,7 +9,7 @@ import { ago } from '../lib/time'
 import { useListNav } from '../lib/useListNav'
 import { usePageKeys } from '../lib/usePageKeys'
 import type { Desk } from '../useDesk'
-import { Button, Empty } from '../ui'
+import { Button, Empty, Skeleton } from '../ui'
 
 const field =
   'h-9 w-full rounded-md border border-line2 bg-surface px-3 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
@@ -56,8 +56,8 @@ export function Issues({ desk, onBack }: { desk: Desk; onBack: () => void }) {
       {adding && <NewIssue desk={desk} onDone={() => (setAdding(false), load())} />}
       {error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{error}</div>}
       {!list && (
-        <div className="mt-6 flex items-center gap-2 text-ink2">
-          <Loader2 size={16} className="animate-spin" /> Asking GitHub…
+        <div className="mt-6">
+          <Skeleton rows={4} label="Asking GitHub" />
         </div>
       )}
       {list && !list.length && !error && (

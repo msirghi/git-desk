@@ -15,8 +15,27 @@ export interface Toast {
 const VERB: Record<SyncOp, string> = { fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }
 const POLL_MS = 60_000
 
+// The last answers, kept in this browser: the page shows them at once, then the fresh ones.
+const CACHE = 'git-desk:cache:'
+function cached<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE + key) ?? 'null') as T | null
+  } catch {
+    return null
+  }
+}
+function keep(key: string, value: unknown) {
+  try {
+    localStorage.setItem(CACHE + key, JSON.stringify(value))
+  } catch {
+    /* full: the cache is only a head start */
+  }
+}
+
 export interface Desk {
   repos: RepoSummary[] | null
+  /** The repositories shown are the last session's, until the first fresh answer. */
+  stale: boolean
   roots: string[]
   locked: boolean
   busy: Record<string, SyncOp | undefined>
@@ -42,14 +61,15 @@ export interface Desk {
 }
 
 export function useDesk(): Desk {
-  const [repos, setRepos] = useState<RepoSummary[] | null>(null)
-  const [roots, setRoots] = useState<string[]>([])
+  const [repos, setRepos] = useState<RepoSummary[] | null>(() => cached('repos'))
+  const [stale, setStale] = useState(() => cached('repos') !== null)
+  const [roots, setRoots] = useState<string[]>(() => cached('roots') ?? [])
   const [locked, setLocked] = useState(false)
   const [busy, setBusy] = useState<Record<string, SyncOp | undefined>>({})
   const [toasts, setToasts] = useState<Toast[]>([])
   const [version, setVersion] = useState(0)
   const nextToast = useRef(1)
-  const [pulls, setPulls] = useState<PullLists | null>(null)
+  const [pulls, setPulls] = useState<PullLists | null>(() => cached('pulls'))
   const [pullsError, setPullsError] = useState<string | null>(null)
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
@@ -71,6 +91,9 @@ export function useDesk(): Desk {
     try {
       const [list, config] = await Promise.all([api.repos(), api.config()])
       setRepos(list)
+      setStale(false)
+      keep('repos', list)
+      keep('roots', config.roots)
       notifyRepos(list, toast)
       setRoots(config.roots)
       setLocked(false)
@@ -84,6 +107,7 @@ export function useDesk(): Desk {
       try {
         const lists = await api.pulls(refresh)
         setPulls(lists)
+        keep('pulls', lists)
         notifyPulls(lists, toast)
         setPullsError(null)
       } catch (e) {
@@ -234,6 +258,7 @@ export function useDesk(): Desk {
 
   return {
     repos,
+    stale,
     roots,
     locked,
     busy,

@@ -51,9 +51,11 @@ export function Todos({ version }: { version: number }) {
       created: () => t.reload(),
     })
 
+  // Nothing at all yet: one line, the title and the field side by side.
+  const bare = !!t.list && !open.length && !code.length && !done.length
   return (
-    <section aria-label="To do">
-      <div className="flex items-center justify-between gap-3">
+    <section aria-label="To do" className={cx(bare && 'flex items-center gap-4')}>
+      <div className="flex shrink-0 items-center justify-between gap-3">
         <h2 className="text-[17px] font-semibold">To do</h2>
         {done.length > 0 && (
           <button onClick={() => setShowDone(!showDone)} className="text-[12px] text-ink3 hover:text-ink2">
@@ -62,7 +64,7 @@ export function Todos({ version }: { version: number }) {
         )}
       </div>
       <form
-        className="mt-3 flex items-center gap-2"
+        className={cx('flex items-center gap-2', bare ? 'flex-1' : 'mt-3')}
         onSubmit={(e) => {
           e.preventDefault()
           if (!text.trim()) return
@@ -77,6 +79,7 @@ export function Todos({ version }: { version: number }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Add a to-do and press Enter"
+            title="To-do comments you add in code show up here too"
             aria-label="New to-do"
             className="h-8 w-full rounded-md border border-line2 bg-surface pr-2.5 pl-8 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20"
           />
@@ -97,7 +100,7 @@ export function Todos({ version }: { version: number }) {
             ))}
           </ul>
         )}
-        {t.list && !open.length && !code.length && (
+        {t.list && !open.length && !code.length && !bare && (
           <p className="mt-3 text-[13px] text-ink3">Nothing to do. TODO comments you add in code show up here too.</p>
         )}
 

@@ -151,5 +151,6 @@ export const SHORTCUTS: [string, string][] = [
   ['g t', 'Your to-dos: write a new one'],
   ['g p', 'Pull requests'],
   ['g i', 'Issues'],
+  ['g d', 'Deployments'],
   ['g s', 'Settings'],
 ]

@@ -12,6 +12,8 @@ import {
   Star,
 } from 'lucide-react'
 import { Tickets } from '../components/jira/Tickets'
+import { DeployDot } from './Deployments'
+import { useAllDeployments } from '../lib/deployments'
 import { Todos } from '../components/todos/Todos'
 import { MyPulls } from '../components/home/MyPulls'
 import { CopilotRuns } from '../components/home/CopilotRuns'
@@ -22,7 +24,7 @@ import { jiraOn, useJiraSettings } from '../lib/jira'
 import type { CommitHit } from '../../shared/types.ts'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
-import { BranchName, Button, RepoStatus, SyncButtons } from '../ui'
+import { BranchName, Button, RepoStatus, Skeleton, SyncButtons } from '../ui'
 import { GlobalSearch } from './Search'
 import { commandsFor } from '../lib/commands'
 import { useListNav } from '../lib/useListNav'
@@ -57,6 +59,7 @@ export function Home({
   const favs = useFavorites()
   const layout = useHomeLayout()
   const [arranging, setArranging] = useState(false)
+  const deploys = useAllDeployments()
   const repos = favoritesFirst(desk.repos ?? [], favs)
   // favorites keep the order you drag them into (or ⌥↑ / ⌥↓ on one)
   const shownFavs = repos.filter((r) => favs.includes(r.id)).map((r) => r.id)
@@ -81,6 +84,14 @@ export function Home({
   const counts = (
     <p className="mt-1 text-ink2">
       {desk.repos ? `${repos.length} repositories` : 'Reading repositories…'}
+      {desk.stale && (
+        <span
+          className="ml-2 inline-flex items-center gap-1 text-[12px] text-ink3"
+          title="Showing the last known state"
+        >
+          <Loader2 size={12} className="animate-spin" /> updating
+        </span>
+      )}
       {forgotten > 0 && (
         <>
           {' · '}
@@ -113,11 +124,7 @@ export function Home({
         </Button>
       </div>
 
-      {!desk.repos && (
-        <div className="flex items-center gap-2 py-6 text-ink2">
-          <Loader2 size={16} className="animate-spin" /> Loading…
-        </div>
-      )}
+      {!desk.repos && <Skeleton rows={6} label="Reading repositories" />}
 
       <ul ref={list} aria-label="Repositories" className="mt-2 divide-y divide-line border-y border-line">
         {repos.map((r) => (
@@ -147,7 +154,7 @@ export function Home({
               <Star size={14} fill={favs.includes(r.id) ? 'currentColor' : 'none'} />
             </button>
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
                 {/* The whole row opens the repository; f / p / P fetch, pull, push it; s stars it. */}
                 <a
                   href={`#/repo/${r.id}`}
@@ -180,8 +187,9 @@ export function Home({
                   {r.name}
                 </a>
                 <RepoStatus repo={r} busy={desk.busy[r.id]} />
+                <DeployDot repo={deploys?.find((d) => d.repoId === r.id)} />
               </div>
-              <div className="mt-1 flex min-w-0 items-center gap-3 text-ink3">
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ink3">
                 <BranchName name={r.branch} className="min-w-[7rem] shrink" />
                 <IssueChip text={r.branch} statusOnly />
                 {r.changed > 0 && (r.added > 0 || r.removed > 0) && (

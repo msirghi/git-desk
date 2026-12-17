@@ -7,6 +7,7 @@ import {
   moveSection,
   nudgeSection,
   resetLayout,
+  setCompact,
   setHidden,
   switchColumn,
   useHomeLayout,
@@ -50,7 +51,16 @@ export function Customize({ onDone }: { onDone: () => void }) {
           onChange={(e) => setHidden('morning', !e.target.checked)}
           className="accent-acc"
         />
-        {SECTIONS.morning.name}, above both columns
+        {SECTIONS.morning.name}, above both columns, after a few hours away
+      </label>
+      <label className="mt-2 flex w-fit items-center gap-2 text-[13px] text-ink2">
+        <input
+          type="checkbox"
+          checked={layout.compact}
+          onChange={(e) => setCompact(e.target.checked)}
+          className="accent-acc"
+        />
+        Compact: lower rows, more on one screen
       </label>
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         {layout.columns.map((ids, col) => (

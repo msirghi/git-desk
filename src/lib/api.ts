@@ -14,6 +14,7 @@ import type {
   ReflogEntry,
   RepoSettings,
   CodeHit,
+  GrepHit,
   CommitPull,
   MarkdownFile,
   MergePreview,
@@ -245,6 +246,11 @@ export const api = {
     ).then((r) => r.text),
   commitPull: (id: string, hash: string, subject: string) =>
     call<CommitPull | null>(`${repo(id)}/commit-pull?${qs({ hash, subject })}`),
+  tree: (id: string) => call<{ files: string[]; cut: boolean }>(`${repo(id)}/tree`),
+  grep: (id: string, o: { q: string; caseSensitive: boolean; word: boolean; regex: boolean; path: string }) =>
+    call<{ hits: GrepHit[]; cut: boolean }>(
+      `${repo(id)}/grep?${qs({ q: o.q, case: o.caseSensitive ? '1' : '', word: o.word ? '1' : '', regex: o.regex ? '1' : '', path: o.path })}`,
+    ),
   blame: (id: string, path: string, rev = '') => call<BlameLine[]>(`${repo(id)}/blame?${qs({ path, rev })}`),
   branches: (id: string) => call<Branch[]>(`${repo(id)}/branches`),
   switchBranch: (id: string, name: string, remote: boolean) =>

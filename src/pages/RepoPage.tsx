@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   Bot,
   FileDiff,
+  FolderTree,
   GitBranch,
   GitCompare,
   Play,
@@ -39,6 +40,7 @@ import { UndoCommit } from '../components/commit/UndoCommit'
 import { Commits } from './Commits'
 import { Compare } from './Compare'
 import { Stashes } from './Stashes'
+import { Files } from './Files'
 import { Branches } from './Branches'
 import { Scripts } from './Scripts'
 import { PullDialog } from '../components/PullDialog'
@@ -48,15 +50,15 @@ import { MarkdownButton } from '../components/markdown/MarkdownViewer'
 import { TerminalDock } from '../components/terminal/TerminalDock'
 import { DeployedLine, RepoDeployments } from './Deployments'
 
-type Tab = 'changes' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot' | 'deployments'
-const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot', 'deployments']
+type Tab = 'changes' | 'files' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot' | 'deployments'
+const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'files', 'scripts', 'copilot', 'deployments']
 const tabInHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
   return TABS.includes(t as Tab) ? (t as Tab) : null
 }
 /** Work on the code, then things about the project. */
 const GROUPS: Tab[][] = [
-  ['changes', 'commits', 'branches', 'compare', 'stash'],
+  ['changes', 'commits', 'branches', 'compare', 'stash', 'files'],
   ['scripts', 'copilot', 'deployments'],
 ]
 const ICON: Record<Tab, typeof FileDiff> = {
@@ -65,6 +67,7 @@ const ICON: Record<Tab, typeof FileDiff> = {
   branches: GitBranch,
   compare: GitCompare,
   stash: Archive,
+  files: FolderTree,
   scripts: Play,
   copilot: Bot,
   deployments: Rocket,
@@ -75,6 +78,7 @@ const LABEL: Record<Tab, string> = {
   branches: 'Branches',
   compare: 'Compare',
   stash: 'Stash',
+  files: 'Files',
   scripts: 'Scripts',
   copilot: 'Copilot',
   deployments: 'Deployments',
@@ -186,7 +190,7 @@ export function RepoPage({
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  // 1–8 open a tab, u goes back to all repositories
+  // 1–9 open a tab, u goes back to all repositories
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
     u: onBack,
@@ -362,6 +366,7 @@ export function RepoPage({
         {tab === 'branches' && <Branches repo={repo} desk={desk} />}
         {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} backLabel={backLabel} />}
         {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
+        {tab === 'files' && <Files repo={repo} />}
         {tab === 'scripts' && <Scripts repo={repo} />}
         {tab === 'copilot' && <Copilot repo={repo} />}
         {tab === 'deployments' && <RepoDeployments repo={repo} />}

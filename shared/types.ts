@@ -358,6 +358,14 @@ export interface ReflogEntry {
 }
 
 /** A copy of the files Git Desk took while you (or an agent) worked. */
+/** One matching line in a repository's files. */
+export interface GrepHit {
+  path: string
+  line: number
+  column: number
+  text: string
+}
+
 export interface CodeHit {
   repoId: string
   repoName: string

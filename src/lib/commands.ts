@@ -105,6 +105,13 @@ export function commandsFor(desk: Desk, repo: RepoSummary | null): Command[] {
       },
     },
     {
+      id: 'deployments',
+      label: 'Deployments: what is deployed where',
+      run: () => {
+        location.hash = '/deployments'
+      },
+    },
+    {
       id: 'settings',
       label: 'Settings',
       run: () => {

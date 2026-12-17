@@ -15,6 +15,7 @@ import { Settings } from './pages/Settings'
 import { PullPage } from './pages/PullPage'
 import { Pulls } from './pages/Pulls'
 import { Issues } from './pages/Issues'
+import { Deployments } from './pages/Deployments'
 import { TicketPage } from './pages/Ticket'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
@@ -29,6 +30,7 @@ type Route =
   | { page: 'settings' }
   | { page: 'pulls'; repo?: string }
   | { page: 'issues' }
+  | { page: 'deployments'; repo?: string }
   | { page: 'ticket'; key: string }
   | { page: 'pull'; host: string; repo: string; number: number }
 
@@ -39,6 +41,11 @@ function useRoute(): [Route, (to: Route) => void] {
     if (repo) return { page: 'repo', id: repo }
     if (location.hash === '#/settings') return { page: 'settings' }
     if (location.hash === '#/issues') return { page: 'issues' }
+    if (location.hash.startsWith('#/deployments'))
+      return {
+        page: 'deployments',
+        repo: new URLSearchParams(location.hash.split('?')[1] ?? '').get('repo') ?? undefined,
+      }
     const ticket = /^#\/ticket\/([A-Za-z][\w]*-\d+)$/.exec(location.hash)?.[1]
     if (ticket) return { page: 'ticket', key: ticket.toUpperCase() }
     const pull = /^#\/pull\/([\w.-]+)\/([\w.-]+\/[\w.-]+)\/(\d+)$/.exec(location.hash)
@@ -63,9 +70,11 @@ function useRoute(): [Route, (to: Route) => void] {
             ? '/pulls'
             : to.page === 'issues'
               ? '/issues'
-              : to.page === 'pull'
-                ? `/pull/${to.host}/${to.repo}/${to.number}`
-                : ''
+              : to.page === 'deployments'
+                ? '/deployments'
+                : to.page === 'pull'
+                  ? `/pull/${to.host}/${to.repo}/${to.number}`
+                  : ''
     window.scrollTo(0, 0)
   }
   return [route, go]
@@ -132,6 +141,8 @@ export function App() {
           <Pulls desk={desk} repoFilter={route.repo} onBack={home} />
         ) : route.page === 'issues' ? (
           <Issues desk={desk} onBack={home} />
+        ) : route.page === 'deployments' ? (
+          <Deployments repoFilter={route.repo} onBack={home} />
         ) : route.page === 'ticket' ? (
           <TicketPage key={route.key} ticketKey={route.key} desk={desk} onBack={home} />
         ) : route.page === 'settings' ? (

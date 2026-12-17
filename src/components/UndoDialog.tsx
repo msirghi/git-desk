@@ -75,7 +75,11 @@ export function UndoDialog({ repo, desk, onClose }: { repo: RepoSummary; desk: D
               aria-label={`${e.action}: ${e.message}, ${ago(e.date)}`}
               className="flex items-center gap-3 px-3 py-2"
             >
-              <span className="w-24 shrink-0 text-[12px] text-ink3" title={new Date(e.date).toLocaleString()}>
+              <span
+                className="w-24 shrink-0 text-[12px] text-ink3"
+                title={new Date(e.date).toLocaleString()}
+                data-tip-info
+              >
                 {ago(e.date)}
               </span>
               <div className="min-w-0 flex-1">

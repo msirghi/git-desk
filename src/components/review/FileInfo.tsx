@@ -150,7 +150,11 @@ function BlameCell({ repoId, line, first }: { repoId: string; line: BlameLine; f
   return (
     <td className="w-72 max-w-72 border-r border-line px-3 align-top font-sans text-[12px] text-ink2">
       {first && (
-        <div className="flex items-baseline gap-2 overflow-hidden" title={`${line.summary}\n${line.author}`}>
+        <div
+          className="flex items-baseline gap-2 overflow-hidden"
+          title={`${line.summary}\n${line.author}`}
+          data-tip-info
+        >
           <span className="shrink-0 font-mono text-[11px] text-ink3">
             {line.hash ? line.hash.slice(0, 7) : '·······'}
           </span>

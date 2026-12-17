@@ -1,10 +1,25 @@
-// Tooltips that show at once. Any element with a `title` gets one when the mouse is over it
-// or it gets keyboard focus: the browser's own tooltip waits a second or more, which reads
-// as "nothing happens". The title moves to `data-tip` so the two never show together; an
-// icon-only button keeps its name for screen readers as `aria-label`.
+// Tooltips that show quickly, but only where they add something: on an icon with no words,
+// on text cut short (the whole of it), and where the element is marked `data-tip-info`
+// (an exact date, a ticket's summary, details of a pull request). A button that already says
+// what it does shows nothing. The title moves to `data-tip` so the browser's own tooltip
+// never shows; an icon-only button keeps its name for screen readers as `aria-label`.
 import { useEffect } from 'react'
 
-const DELAY = 120
+const DELAY = 200
+
+/** Words you can see on the element; hidden labels (sm:inline on a narrow window) don't count. */
+const visibleText = (el: HTMLElement) => el.innerText.trim()
+
+/** Some text in it is cut off with an ellipsis or by its box. */
+function cut(el: HTMLElement): boolean {
+  if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') return true
+  for (const c of el.querySelectorAll<HTMLElement>('*')) {
+    if (c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).textOverflow === 'ellipsis') return true
+  }
+  return false
+}
+
+const worthShowing = (el: HTMLElement) => el.hasAttribute('data-tip-info') || !visibleText(el) || cut(el)
 
 export function useTooltips() {
   useEffect(() => {
@@ -38,7 +53,7 @@ export function useTooltips() {
     const show = (el: HTMLElement) => {
       clearTimeout(timer)
       const text = textOf(el)
-      if (!text) return hide()
+      if (!text || !worthShowing(el)) return hide()
       target = el
       timer = window.setTimeout(() => {
         if (target !== el || !el.isConnected) return

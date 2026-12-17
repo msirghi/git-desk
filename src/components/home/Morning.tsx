@@ -85,7 +85,7 @@ export function Morning({ desk, m }: { desk: Desk; m: ReturnType<typeof useMorni
         {m.tickets.slice(0, 4).map((t, i) => (
           <span key={t.key}>
             {i > 0 && ', '}
-            <button className={link} onClick={() => openIssue(t.key)} title={t.summary}>
+            <button className={link} onClick={() => openIssue(t.key)} title={t.summary} data-tip-info>
               {t.key}
             </button>
           </span>

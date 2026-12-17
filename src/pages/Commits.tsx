@@ -126,7 +126,9 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                   <div className="mt-1 flex items-center gap-2 text-[12px] text-ink3">
                     <GitCommitHorizontal size={13} />
                     <span className="font-mono text-acc">{short(c.hash)}</span>·<span>{c.author}</span>·
-                    <span title={new Date(c.date).toLocaleString()}>{ago(c.date)}</span>
+                    <span title={new Date(c.date).toLocaleString()} data-tip-info>
+                      {ago(c.date)}
+                    </span>
                   </div>
                 </button>
                 {picked === c.hash && (

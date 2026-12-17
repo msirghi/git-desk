@@ -140,3 +140,14 @@ export function highlightHunk(path: string, lines: DiffLine[]): string[] | null 
     return null
   }
 }
+
+/** Highlighted HTML for each line of a whole file, or null for unknown languages and big files. */
+export function highlightFile(path: string, text: string): string[] | null {
+  const lang = languageOf(path)
+  if (!lang || text.length > 400_000) return null
+  try {
+    return splitLines(hljs.highlight(text, { language: lang, ignoreIllegals: true }).value)
+  } catch {
+    return null
+  }
+}

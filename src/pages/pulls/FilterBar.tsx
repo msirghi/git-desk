@@ -3,7 +3,7 @@ import type { PullRequest } from '../../../shared/types.ts'
 import type { ChecksFilter, PullFilters } from './usePullFilters'
 
 const select =
-  'h-8 rounded-md border border-line2 bg-surface px-2 text-[13px] outline-none focus:border-acc disabled:opacity-60'
+  'h-7 max-w-[9rem] rounded-md border-0 bg-transparent px-1.5 text-[13px] text-ink2 outline-none hover:bg-sunken hover:text-ink focus-visible:ring-1 focus-visible:ring-acc disabled:opacity-60'
 
 export function FilterBar({
   all,
@@ -23,7 +23,7 @@ export function FilterBar({
   const repos = [...new Set(all.map((p) => p.repo))].sort()
   const authors = [...new Set(all.map((p) => p.author))].sort()
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2">
+    <div className="ml-auto flex flex-wrap items-center gap-1">
       <select
         value={repoFixed ?? f.repo}
         disabled={!!repoFixed}
@@ -53,11 +53,11 @@ export function FilterBar({
         className={select}
       >
         <option value="any">Any checks</option>
-        <option value="failure">Checks failed</option>
-        <option value="pending">Checks running</option>
-        <option value="success">Checks passed</option>
+        <option value="failure">Failing</option>
+        <option value="pending">Running</option>
+        <option value="success">Passing</option>
       </select>
-      <label className="flex cursor-pointer items-center gap-2 px-1 text-[13px] text-ink2">
+      <label className="flex cursor-pointer items-center gap-1.5 px-1.5 text-[13px] text-ink2">
         <input
           type="checkbox"
           className="accent-acc"
@@ -67,8 +67,8 @@ export function FilterBar({
         Drafts
       </label>
       {active && (
-        <button onClick={reset} className="flex items-center gap-1 text-[12px] text-ink2 hover:text-ink">
-          <X size={12} /> Clear filters
+        <button onClick={reset} className="flex items-center gap-1 px-1 text-[12px] text-ink2 hover:text-ink">
+          <X size={12} /> Clear
         </button>
       )}
     </div>

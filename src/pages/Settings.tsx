@@ -1,7 +1,20 @@
 // Settings: which folders are scanned (change them any time), and the app's version.
 import { usePageKeys } from '../lib/usePageKeys'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Download, Folder, Loader2, RefreshCw, X } from 'lucide-react'
+import {
+  AppWindow,
+  ArrowLeft,
+  BellRing,
+  Code2,
+  Download,
+  Folder,
+  FolderGit2,
+  Loader2,
+  Palette,
+  RefreshCw,
+  Ticket,
+  X,
+} from 'lucide-react'
 import { useInstall } from '../lib/install'
 import { Look } from './settings/Look'
 import { JiraSection } from './settings/Jira'
@@ -32,6 +45,39 @@ import { Button } from '../ui'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
+type SettingsTab = 'repos' | 'jira' | 'editor' | 'look' | 'background' | 'app'
+const TABS: SettingsTab[] = ['repos', 'jira', 'editor', 'look', 'background', 'app']
+/** What you work with, then how the app itself behaves. */
+const GROUPS: SettingsTab[][] = [
+  ['repos', 'jira', 'editor'],
+  ['look', 'background', 'app'],
+]
+const TAB_KEY = 'git-desk:settings-tab'
+const TAB_LABEL: Record<SettingsTab, string> = {
+  repos: 'Repositories',
+  jira: 'Jira',
+  editor: 'Editor',
+  look: 'Appearance',
+  background: 'Background',
+  app: 'App',
+}
+const TAB_HINT: Record<SettingsTab, string> = {
+  repos: 'The folders Git Desk scans for repositories',
+  jira: 'Links from branches and commits to Jira tickets',
+  editor: 'Where “Open in editor” opens files',
+  look: 'Theme and text size',
+  background: 'Notifications, background fetch and snapshots',
+  app: 'Install, start with the computer, version and updates',
+}
+const TAB_ICON: Record<SettingsTab, typeof Folder> = {
+  repos: FolderGit2,
+  jira: Ticket,
+  editor: Code2,
+  look: Palette,
+  background: BellRing,
+  app: AppWindow,
+}
+
 export function Settings({
   desk,
   onBack,
@@ -41,7 +87,123 @@ export function Settings({
   onBack: () => void
   backLabel?: string
 }) {
-  usePageKeys({ u: onBack })
+  const [tab, setTabState] = useState<SettingsTab>(() => {
+    const t = localStorage.getItem(TAB_KEY) as SettingsTab | null
+    return t && TABS.includes(t) ? t : 'repos'
+  })
+  const setTab = (t: SettingsTab) => {
+    localStorage.setItem(TAB_KEY, t)
+    setTabState(t)
+  }
+  // 1–6 open a tab, u goes back
+  usePageKeys({
+    ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
+    u: onBack,
+  })
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <button
+          onClick={onBack}
+          className="-ml-1 flex shrink-0 items-center gap-1 text-[13px] text-ink2 hover:text-ink"
+        >
+          <ArrowLeft size={14} /> {backLabel}
+        </button>
+        <span aria-hidden="true" className="text-ink3">
+          /
+        </span>
+        <h1 className="px-1 text-xl font-semibold tracking-tight">Settings</h1>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Settings"
+        onKeyDown={(e) => {
+          // ← → move between tabs, Home / End to the first / last
+          const i = TABS.indexOf(tab)
+          const to =
+            e.key === 'ArrowRight'
+              ? (i + 1) % TABS.length
+              : e.key === 'ArrowLeft'
+                ? (i - 1 + TABS.length) % TABS.length
+                : e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? TABS.length - 1
+                    : -1
+          if (to < 0) return
+          e.preventDefault()
+          setTab(TABS[to])
+          e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus()
+        }}
+        className="mt-4 flex flex-wrap items-center gap-2"
+      >
+        {GROUPS.map((group, g) => (
+          <div key={g} className="flex gap-0.5 rounded-lg bg-sunken p-[3px]">
+            {group.map((t) => {
+              const Icon = TAB_ICON[t]
+              return (
+                <button
+                  key={t}
+                  role="tab"
+                  id={`settings-tab-${t}`}
+                  aria-selected={tab === t}
+                  aria-controls="settings-panel"
+                  aria-keyshortcuts={String(TABS.indexOf(t) + 1)}
+                  tabIndex={tab === t ? 0 : -1}
+                  onClick={() => setTab(t)}
+                  title={`${TAB_HINT[t]} (${TABS.indexOf(t) + 1})`}
+                  className={cx(
+                    'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap',
+                    tab === t ? 'bg-surface text-ink ring-1 ring-line2' : 'text-ink3 hover:text-ink2',
+                  )}
+                >
+                  <Icon size={14} className="shrink-0 opacity-80" />
+                  {TAB_LABEL[t]}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 border-t border-line" />
+
+      {/* Each tab is a column of sections; the first one needs no rule above it. */}
+      <div
+        id="settings-panel"
+        role="tabpanel"
+        aria-labelledby={`settings-tab-${tab}`}
+        className="mt-6 max-w-3xl [&>section]:mt-8 [&>section]:border-t [&>section]:border-line [&>section]:pt-6 [&>section:first-child]:mt-0 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0"
+      >
+        {tab === 'repos' && <Folders desk={desk} />}
+        {tab === 'jira' && <JiraSection />}
+        {tab === 'editor' && <Editor />}
+        {tab === 'look' && (
+          <>
+            <Look />
+            <TextSize />
+          </>
+        )}
+        {tab === 'background' && (
+          <>
+            <Notifications />
+            <BackgroundFetch />
+            <AutoSnapshots />
+          </>
+        )}
+        {tab === 'app' && (
+          <>
+            <InstallApp />
+            <About />
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+function Folders({ desk }: { desk: Desk }) {
   const [folders, setFolders] = useState<{ path: string; repos: number }[] | null>(null)
 
   useEffect(() => {
@@ -52,72 +214,46 @@ export function Settings({
   }, [desk.roots])
 
   return (
-    <>
-      <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> {backLabel}
-      </button>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">Settings</h1>
+    <section>
+      <h2 className="text-[15px] font-semibold">Repository folders</h2>
+      <p className="mt-1 text-[13px] text-ink2">
+        Git Desk shows every repository in these folders, up to two levels deep. They are saved, so you set them once.
+      </p>
 
-      <section className="mt-8">
-        <h2 className="text-[15px] font-semibold">Repository folders</h2>
-        <p className="mt-1 text-[13px] text-ink2">
-          Git Desk shows every repository in these folders, up to two levels deep. They are saved, so you set them once.
-        </p>
-
-        <ul className="mt-4 divide-y divide-line border-y border-line">
-          {!folders && (
-            <li className="flex items-center gap-2 py-3 text-[13px] text-ink2">
-              <Loader2 size={14} className="animate-spin" /> Reading…
-            </li>
-          )}
-          {folders?.length === 0 && <li className="py-3 text-[13px] text-ink2">No folders yet.</li>}
-          {folders?.map((f) => (
-            <li key={f.path} className="flex items-center gap-3 py-3">
-              <Folder size={16} className="shrink-0 text-ink3" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-mono text-[13px]" title={f.path}>
-                  {tilde(f.path)}
-                </div>
-                <div className={f.repos ? 'text-[12px] text-ink3' : 'text-[12px] text-del'}>
-                  {f.repos
-                    ? `${f.repos} ${f.repos === 1 ? 'repository' : 'repositories'}`
-                    : 'No repositories found here'}
-                </div>
+      <ul className="mt-4 divide-y divide-line border-y border-line">
+        {!folders && (
+          <li className="flex items-center gap-2 py-3 text-[13px] text-ink2">
+            <Loader2 size={14} className="animate-spin" /> Reading…
+          </li>
+        )}
+        {folders?.length === 0 && <li className="py-3 text-[13px] text-ink2">No folders yet.</li>}
+        {folders?.map((f) => (
+          <li key={f.path} className="flex items-center gap-3 py-3">
+            <Folder size={16} className="shrink-0 text-ink3" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-mono text-[13px]" title={f.path}>
+                {tilde(f.path)}
               </div>
-              <Button
-                kind="ghost"
-                className="h-8 px-2.5 text-[12px]"
-                title="Stop showing this folder"
-                onClick={() => void desk.removeRoot(f.path)}
-              >
-                <X size={14} /> Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
+              <div className={f.repos ? 'text-[12px] text-ink3' : 'text-[12px] text-del'}>
+                {f.repos ? `${f.repos} ${f.repos === 1 ? 'repository' : 'repositories'}` : 'No repositories found here'}
+              </div>
+            </div>
+            <Button
+              kind="ghost"
+              className="h-8 px-2.5 text-[12px]"
+              title="Stop showing this folder"
+              onClick={() => void desk.removeRoot(f.path)}
+            >
+              <X size={14} /> Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
 
-        <div className="mt-5">
-          <FolderPicker desk={desk} />
-        </div>
-      </section>
-
-      <JiraSection />
-
-      <Look />
-
-      <TextSize />
-
-      <Editor />
-
-      <Notifications />
-
-      <BackgroundFetch />
-      <AutoSnapshots />
-
-      <InstallApp />
-
-      <About />
-    </>
+      <div className="mt-5">
+        <FolderPicker desk={desk} />
+      </div>
+    </section>
   )
 }
 

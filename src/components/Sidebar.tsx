@@ -191,7 +191,6 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
     <nav
       aria-label="Git Desk"
       className="thin-scroll fixed inset-y-0 left-0 z-30 hidden w-[var(--side-w)] flex-col gap-0.5 overflow-y-auto border-r border-line bg-bg px-2.5 py-3 md:flex"
-      style={{ paddingBottom: 'calc(var(--dock-h, 0px) + 12px)' }}
     >
       {tabs.length > 0 && (
         <>

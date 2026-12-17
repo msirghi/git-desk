@@ -51,7 +51,6 @@ type SettingsTab = 'repos' | 'jira' | 'editor' | 'look' | 'background' | 'app' |
 const TABS: SettingsTab[] = ['repos', 'jira', 'editor', 'look', 'background', 'app', 'info']
 /** What you work with, then how the app itself behaves. */
 const GROUPS: SettingsTab[][] = [['repos', 'jira', 'editor'], ['look', 'background', 'app'], ['info']]
-const TAB_KEY = 'git-desk:settings-tab'
 const TAB_LABEL: Record<SettingsTab, string> = {
   repos: 'Repositories',
   jira: 'Jira',
@@ -89,14 +88,8 @@ export function Settings({
   onBack: () => void
   backLabel?: string
 }) {
-  const [tab, setTabState] = useState<SettingsTab>(() => {
-    const t = localStorage.getItem(TAB_KEY) as SettingsTab | null
-    return t && TABS.includes(t) ? t : 'repos'
-  })
-  const setTab = (t: SettingsTab) => {
-    localStorage.setItem(TAB_KEY, t)
-    setTabState(t)
-  }
+  // always opens on the first tab
+  const [tab, setTab] = useState<SettingsTab>('repos')
   // 1–7 open a tab, u goes back
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),

@@ -39,7 +39,7 @@ export function CopilotRuns({ desk }: { desk: Desk }) {
   const running = runs.filter((r) => r.status === 'running').length
   return (
     <section aria-label="Copilot">
-      <h2 className="text-[17px] font-semibold">
+      <h2 className="text-[15px] font-semibold">
         Copilot{' '}
         <span className="text-[13px] font-normal text-ink3">{running ? `${running} working` : 'all finished'}</span>
       </h2>

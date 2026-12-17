@@ -43,7 +43,16 @@ export function Customize({ onDone }: { onDone: () => void }) {
         Drag a section within or across the columns, or focus it and press ⌥↑ ⌥↓ to move, ⌥← ⌥→ for the other column, h
         to hide or show. Kept in this browser.
       </p>
-      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+      <label className="mt-5 flex w-fit items-center gap-2 text-[13px] text-ink2">
+        <input
+          type="checkbox"
+          checked={!layout.hidden.includes('morning')}
+          onChange={(e) => setHidden('morning', !e.target.checked)}
+          className="accent-acc"
+        />
+        {SECTIONS.morning.name}, above both columns
+      </label>
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         {layout.columns.map((ids, col) => (
           <ul
             key={col}

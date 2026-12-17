@@ -56,7 +56,7 @@ export function Todos({ version }: { version: number }) {
   return (
     <section aria-label="To do" className={cx(bare && 'flex items-center gap-4')}>
       <div className="flex shrink-0 items-center justify-between gap-3">
-        <h2 className="text-[17px] font-semibold">To do</h2>
+        <h2 className="text-[15px] font-semibold">To do</h2>
         {done.length > 0 && (
           <button onClick={() => setShowDone(!showDone)} className="text-[12px] text-ink3 hover:text-ink2">
             {showDone ? 'Hide done' : `Done · ${done.length}`}

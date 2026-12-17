@@ -1,4 +1,4 @@
-// Settings: which folders are scanned (change them any time), and the app's version.
+// Settings: which folders are scanned (change them any time), the app's version, and how it all works.
 import { usePageKeys } from '../lib/usePageKeys'
 import { useEffect, useState } from 'react'
 import {
@@ -12,11 +12,13 @@ import {
   Loader2,
   Palette,
   RefreshCw,
+  ShieldCheck,
   Ticket,
   X,
 } from 'lucide-react'
 import { useInstall } from '../lib/install'
 import { Look } from './settings/Look'
+import { Info } from './settings/Info'
 import { JiraSection } from './settings/Jira'
 import { quietOn, setQuiet } from '../lib/agentQuiet'
 import { Autostart } from './settings/Autostart'
@@ -45,13 +47,10 @@ import { Button } from '../ui'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
-type SettingsTab = 'repos' | 'jira' | 'editor' | 'look' | 'background' | 'app'
-const TABS: SettingsTab[] = ['repos', 'jira', 'editor', 'look', 'background', 'app']
+type SettingsTab = 'repos' | 'jira' | 'editor' | 'look' | 'background' | 'app' | 'info'
+const TABS: SettingsTab[] = ['repos', 'jira', 'editor', 'look', 'background', 'app', 'info']
 /** What you work with, then how the app itself behaves. */
-const GROUPS: SettingsTab[][] = [
-  ['repos', 'jira', 'editor'],
-  ['look', 'background', 'app'],
-]
+const GROUPS: SettingsTab[][] = [['repos', 'jira', 'editor'], ['look', 'background', 'app'], ['info']]
 const TAB_KEY = 'git-desk:settings-tab'
 const TAB_LABEL: Record<SettingsTab, string> = {
   repos: 'Repositories',
@@ -60,6 +59,7 @@ const TAB_LABEL: Record<SettingsTab, string> = {
   look: 'Appearance',
   background: 'Background',
   app: 'App',
+  info: 'Info',
 }
 const TAB_HINT: Record<SettingsTab, string> = {
   repos: 'The folders Git Desk scans for repositories',
@@ -68,6 +68,7 @@ const TAB_HINT: Record<SettingsTab, string> = {
   look: 'Theme and text size',
   background: 'Notifications, background fetch and snapshots',
   app: 'Install, start with the computer, version and updates',
+  info: 'How Git Desk works, what leaves your computer and why it is safe',
 }
 const TAB_ICON: Record<SettingsTab, typeof Folder> = {
   repos: FolderGit2,
@@ -76,6 +77,7 @@ const TAB_ICON: Record<SettingsTab, typeof Folder> = {
   look: Palette,
   background: BellRing,
   app: AppWindow,
+  info: ShieldCheck,
 }
 
 export function Settings({
@@ -95,7 +97,7 @@ export function Settings({
     localStorage.setItem(TAB_KEY, t)
     setTabState(t)
   }
-  // 1–6 open a tab, u goes back
+  // 1–7 open a tab, u goes back
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
     u: onBack,
@@ -198,6 +200,7 @@ export function Settings({
             <About />
           </>
         )}
+        {tab === 'info' && <Info />}
       </div>
     </>
   )

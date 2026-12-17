@@ -2,27 +2,31 @@
 // Kept in this browser, like favorites.
 import { useSyncExternalStore } from 'react'
 
-export type SectionId = 'morning' | 'copilot' | 'todos' | 'waiting' | 'mine' | 'tickets' | 'repos'
+export type SectionId = 'morning' | 'copilot' | 'todos' | 'pulls' | 'tickets' | 'repos'
 
 export const SECTIONS: Record<SectionId, { name: string; hint: string }> = {
   morning: { name: 'While you were away', hint: 'What happened since you were last here' },
   copilot: { name: 'Copilot', hint: 'Tasks given to Copilot CLI, in every folder' },
   todos: { name: 'To do', hint: 'Your to-dos and TODO comments from the code' },
-  waiting: { name: 'Waiting for your review', hint: 'Pull requests where your review is asked' },
-  mine: { name: 'Your pull requests', hint: 'Your open pull requests with their checks' },
+  pulls: { name: 'Pull requests', hint: 'Waiting for your review, and your own with their checks' },
   tickets: { name: 'Tickets', hint: 'Jira issues (when Jira is set up)' },
   repos: { name: 'Repositories', hint: 'Every repository with its status; it cannot be hidden' },
 }
 
 export interface HomeLayout {
+  /** The wide column and the narrow one. "While you were away" is above both, never in a column. */
   columns: [SectionId[], SectionId[]]
   hidden: SectionId[]
 }
 
-const STORE = 'git-desk:home-layout'
+const STORE = 'git-desk:home-layout-v2'
 const ALL = Object.keys(SECTIONS) as SectionId[]
+const IN_COLUMNS: SectionId[] = ALL.filter((x) => x !== 'morning')
 export const DEFAULT_LAYOUT: HomeLayout = {
-  columns: [['morning', 'copilot', 'todos', 'waiting', 'mine', 'tickets'], ['repos']],
+  columns: [
+    ['pulls', 'repos'],
+    ['tickets', 'todos', 'copilot'],
+  ],
   hidden: [],
 }
 const listeners = new Set<() => void>()
@@ -33,7 +37,7 @@ function clean(v: unknown): HomeLayout {
   const seen = new Set<SectionId>()
   const pick = (list: unknown): SectionId[] =>
     (Array.isArray(list) ? list : []).filter((x): x is SectionId => {
-      if (!ALL.includes(x as SectionId) || seen.has(x as SectionId)) return false
+      if (!IN_COLUMNS.includes(x as SectionId) || seen.has(x as SectionId)) return false
       seen.add(x as SectionId)
       return true
     })

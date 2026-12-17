@@ -18,10 +18,12 @@ import type { PullRequest, RepoSummary } from '../../shared/types.ts'
 import { useAllDeployments } from '../lib/deployments'
 import { favoritesFirst, useFavorites } from '../lib/favorites'
 import { cx } from '../lib/format'
+import { useHiddenRepos } from '../lib/hiddenRepos'
 import { closeTab, currentTab, tabLabel, useTabs, type Tab } from '../lib/tabs'
 import type { Desk } from '../useDesk'
 
 const FOLDED = 'git-desk:sidebar-open-groups'
+const REPOS_OPEN = 'git-desk:sidebar-repos-open'
 
 const item = 'flex h-7 min-w-0 items-center gap-2 rounded-md px-2 text-[13px] text-ink2 hover:bg-sunken hover:text-ink'
 const here = 'bg-sunken text-ink'
@@ -160,9 +162,19 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
     localStorage.setItem(FOLDED, JSON.stringify(next))
   }
 
+  const [reposOpen, setReposOpen] = useState(() => localStorage.getItem(REPOS_OPEN) !== 'false')
+  const toggleRepos = () => {
+    setReposOpen(!reposOpen)
+    localStorage.setItem(REPOS_OPEN, String(!reposOpen))
+  }
+  const hidden = useHiddenRepos()
+  const [showHidden, setShowHidden] = useState(false)
+
   const hash = location.hash
   const repoHere = /^#\/repo\/(\w+)/.exec(hash)?.[1]
-  const all = desk.repos ?? []
+  // repositories you hid stay out, unless you open one or ask to see them
+  const all = (desk.repos ?? []).filter((r) => showHidden || !hidden.includes(r.id) || r.id === repoHere)
+  const hiddenCount = (desk.repos ?? []).filter((r) => hidden.includes(r.id)).length
   const ids = new Set(all.map((r) => r.id))
   // a worktree folds under its repository when that one is listed too
   const under = (r: RepoSummary) => (r.worktreeOf && ids.has(r.worktreeOf) ? r.worktreeOf : null)
@@ -231,46 +243,71 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
         )}
       </a>
 
-      <h2 className="mx-2 mt-4 mb-1 text-[11px] font-semibold tracking-wide text-ink3 uppercase">Repositories</h2>
-      <ul aria-label="Repositories" className="flex flex-col gap-0.5">
-        {top.map((r) => {
-          const wt = worktrees(r.id)
-          const open = shown.includes(r.id) || wt.some((w) => w.id === repoHere)
-          return (
-            <li key={r.id} className="flex flex-col gap-0.5">
-              <RepoItem
-                r={r}
-                active={r.id === repoHere}
-                open={open}
-                onToggle={wt.length ? () => toggle(r.id) : undefined}
-              />
-              {wt.length > 0 && !open && (
-                <span className="-mt-0.5 mb-0.5 ml-[1.375rem] text-[11px] text-ink3">+{wt.length} worktrees</span>
-              )}
-              {wt.length > 0 && open && (
-                <ul
-                  aria-label={`Worktrees of ${r.name}`}
-                  className="ml-3 flex flex-col gap-0.5 border-l border-line pl-1.5"
-                >
-                  {wt.map((w) => (
-                    <li key={w.id}>
-                      <RepoItem r={w} sub active={w.id === repoHere} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          )
-        })}
-        {!desk.repos &&
-          Array.from({ length: 5 }, (_, i) => (
-            <li
-              key={i}
-              className="mx-2 my-1.5 h-3 animate-pulse rounded bg-sunken"
-              style={{ width: `${70 - i * 8}%` }}
-            />
-          ))}
-      </ul>
+      <h2 className="mt-4 mb-1">
+        <button
+          onClick={toggleRepos}
+          aria-expanded={reposOpen}
+          title={reposOpen ? 'Fold the repositories away' : 'Show the repositories'}
+          className="flex w-full items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase hover:bg-sunken hover:text-ink2"
+        >
+          {reposOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+          Repositories
+          {!reposOpen && desk.repos && (
+            <span className="ml-auto font-normal tracking-normal tabular-nums">{all.length}</span>
+          )}
+        </button>
+      </h2>
+      {reposOpen && (
+        <>
+          <ul aria-label="Repositories" className="flex flex-col gap-0.5">
+            {top.map((r) => {
+              const wt = worktrees(r.id)
+              const open = shown.includes(r.id) || wt.some((w) => w.id === repoHere)
+              return (
+                <li key={r.id} className="flex flex-col gap-0.5">
+                  <RepoItem
+                    r={r}
+                    active={r.id === repoHere}
+                    open={open}
+                    onToggle={wt.length ? () => toggle(r.id) : undefined}
+                  />
+                  {wt.length > 0 && !open && (
+                    <span className="-mt-0.5 mb-0.5 ml-[1.375rem] text-[11px] text-ink3">+{wt.length} worktrees</span>
+                  )}
+                  {wt.length > 0 && open && (
+                    <ul
+                      aria-label={`Worktrees of ${r.name}`}
+                      className="ml-3 flex flex-col gap-0.5 border-l border-line pl-1.5"
+                    >
+                      {wt.map((w) => (
+                        <li key={w.id}>
+                          <RepoItem r={w} sub active={w.id === repoHere} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            })}
+            {!desk.repos &&
+              Array.from({ length: 5 }, (_, i) => (
+                <li
+                  key={i}
+                  className="mx-2 my-1.5 h-3 animate-pulse rounded bg-sunken"
+                  style={{ width: `${70 - i * 8}%` }}
+                />
+              ))}
+          </ul>
+          {hiddenCount > 0 && (
+            <button
+              onClick={() => setShowHidden(!showHidden)}
+              className="mx-2 mt-1 self-start text-[11px] text-ink3 hover:text-ink2"
+            >
+              {showHidden ? 'Leave the hidden ones out' : `${hiddenCount} hidden · show`}
+            </button>
+          )}
+        </>
+      )}
 
       <div className="flex-1" />
       <button

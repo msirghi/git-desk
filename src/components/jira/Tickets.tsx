@@ -111,7 +111,7 @@ export function Tickets({ version }: { version: number }) {
   return (
     <section aria-label="Jira issues">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-[17px] font-semibold">Tickets</h2>
+        <h2 className="text-[15px] font-semibold">Tickets</h2>
         <div className="flex flex-wrap items-center gap-1">
           <select
             aria-label="Order"

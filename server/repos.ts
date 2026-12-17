@@ -281,7 +281,7 @@ function matches(c: Commit, q: string): boolean {
   return c.hash.startsWith(q) || c.message.toLowerCase().includes(q)
 }
 
-/** Branches, tags and remotes; not stashes or Git Desk's own checkpoints. */
+/** Branches, tags and remotes; not stashes or Reef's own checkpoints. */
 const EVERY_BRANCH = ['--exclude=refs/stash', '--exclude=refs/git-desk/*', '--all']
 
 /** Current branch history, or — with a query — search across all branches. */

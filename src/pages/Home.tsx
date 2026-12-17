@@ -649,7 +649,7 @@ function FirstRun({ desk }: { desk: Desk }) {
     <div className="mx-auto mt-16 max-w-md">
       <h1 className="text-2xl font-semibold tracking-tight">Where are your repositories?</h1>
       <p className="mt-2 text-ink2">
-        Add the folder that holds them. Git Desk finds every repository in it, up to two levels deep.
+        Add the folder that holds them. Reef finds every repository in it, up to two levels deep.
       </p>
       <div className="mt-6">
         <FolderPicker desk={desk} big />

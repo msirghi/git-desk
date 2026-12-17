@@ -14,9 +14,9 @@ import { join } from 'node:path'
 const REF = 'refs/git-desk/snapshots'
 const KEEP = 200
 const WHO = {
-  GIT_AUTHOR_NAME: 'Git Desk',
+  GIT_AUTHOR_NAME: 'Reef',
   GIT_AUTHOR_EMAIL: 'git-desk@localhost',
-  GIT_COMMITTER_NAME: 'Git Desk',
+  GIT_COMMITTER_NAME: 'Reef',
   GIT_COMMITTER_EMAIL: 'git-desk@localhost',
 }
 const HASH = /^[0-9a-f]{40}$/
@@ -35,7 +35,7 @@ export async function takeSnapshot(repo: RepoRef): Promise<Snapshot | null> {
   // past KEEP, start a new chain: the old snapshots are dropped
   const parent = last && count < KEEP ? ['-p', last] : []
   const commit = (
-    await git(repo.path, ['commit-tree', tree, ...parent, '-m', `Git Desk snapshot\n\nfiles: ${files}`], 60_000, WHO)
+    await git(repo.path, ['commit-tree', tree, ...parent, '-m', `Reef snapshot\n\nfiles: ${files}`], 60_000, WHO)
   ).trim()
   await git(repo.path, ['update-ref', REF, commit])
   return (await snapshotsOf(repo, 1))[0] ?? null

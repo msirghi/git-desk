@@ -105,7 +105,7 @@ export function useCopilot(repo: RepoSummary) {
     }
     const { path } = await api.addTask(repo.id, folder)
     const made = (await api.repos()).find((r) => r.path === path)
-    if (!made) throw new Error(`Made ${path}, but it is outside the folders Git Desk shows`)
+    if (!made) throw new Error(`Made ${path}, but it is outside the folders Reef shows`)
     return made.id
   }
 

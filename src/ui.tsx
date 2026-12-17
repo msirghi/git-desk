@@ -1,4 +1,4 @@
-// Small shared pieces of the Git Desk UI.
+// Small shared pieces of the Reef UI.
 import { Dialog } from './components/Dialog'
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FindContext, findRanges } from './lib/find'

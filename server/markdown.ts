@@ -1,5 +1,5 @@
 // The Markdown files of a repository, for the Markdown viewer: tracked and new ones, plus
-// the files Git Desk and agents keep beside the code that git ignores (TASK.md,
+// the files Reef and agents keep beside the code that git ignores (TASK.md,
 // REVIEW_NOTES.md, REVIEW.md, and any other .md at the top of the folder).
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

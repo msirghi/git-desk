@@ -4,7 +4,7 @@
 // itself in many windows: the page never gets the key, only "about to close". Then, when
 // ⌘ was held and no other key was pressed with it (so not ⌘R or ⌘Q, whose keys do reach
 // the page), the tab closes and the browser asks whether to leave: Esc or Cancel keeps
-// Git Desk open.
+// Reef open.
 import { useEffect } from 'react'
 import { closeTab, currentTab } from './tabs'
 

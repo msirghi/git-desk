@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs Git Desk: the latest release from GitHub, or an archive you pass.
+# Installs Reef: the latest release from GitHub, or an archive you pass.
 #   curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | sh
 #   sh install.sh ./git-desk.tgz
 set -eu
@@ -41,7 +41,7 @@ if [ $# -gt 0 ]; then
   # Checked when the release's .sha256 was copied over with it.
   if [ -f "$1.sha256" ]; then verify "$work/git-desk.tgz" "$1.sha256"; fi
 else
-  echo "Downloading the latest Git Desk…"
+  echo "Downloading the latest Reef…"
   # Both files from one tag: "latest" could move between two requests.
   latest=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") \
     || fail "Download failed. Can this machine reach github.com?"
@@ -56,7 +56,7 @@ else
 fi
 
 tar -xzf "$work/git-desk.tgz" -C "$work"
-[ -f "$work/git-desk/git-desk.mjs" ] || fail "This archive is not a Git Desk release."
+[ -f "$work/git-desk/git-desk.mjs" ] || fail "This archive is not a Reef release."
 
 rm -rf "$HOME_DIR/app.old"
 [ -d "$HOME_DIR/app" ] && mv "$HOME_DIR/app" "$HOME_DIR/app.old"
@@ -70,7 +70,7 @@ exec node "$HOME_DIR/app/git-desk.mjs" "\$@"
 WRAPPER
 chmod +x "$BIN_DIR/git-desk"
 
-echo "Git Desk $(cat "$HOME_DIR/app/VERSION") installed."
+echo "Reef $(cat "$HOME_DIR/app/VERSION") installed."
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *) echo "Add $BIN_DIR to your PATH:  echo 'export PATH=\"$BIN_DIR:\$PATH\"' >> ~/.zshrc" ;;

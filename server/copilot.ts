@@ -61,7 +61,7 @@ export function permissions(mode: CopilotMode): string[] {
   ]
 }
 
-/** Git Desk's test browser: one Chrome profile kept between runs, so a login stays. */
+/** Reef's test browser: one Chrome profile kept between runs, so a login stays. */
 export const TEST_PROFILE = join(HOME_DIR, 'test-browser')
 
 /**

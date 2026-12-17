@@ -23,7 +23,7 @@ export function BackgroundFetch() {
     <section className="mt-12 border-t border-line pt-6">
       <h2 className="text-[15px] font-semibold">Background fetch</h2>
       <p className="mt-1 text-[13px] text-ink2">
-        Fetch every repository on a schedule while Git Desk runs. It only downloads: your branches and files don’t
+        Fetch every repository on a schedule while Reef runs. It only downloads: your branches and files don’t
         change.
       </p>
       <div

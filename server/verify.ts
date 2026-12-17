@@ -1,5 +1,5 @@
 // "Test this branch": Copilot goes through what the branch changed in a browser and reports.
-// Git Desk gathers what to test (the changes since the base, the ticket from the branch name,
+// Reef gathers what to test (the changes since the base, the ticket from the branch name,
 // what imports the changed files) into one task; the run itself is a Copilot run in test mode.
 import { execFile, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readlinkSync } from 'node:fs'
@@ -489,16 +489,16 @@ export async function runBranchTest(repo: RepoRef, raw: TestOptions): Promise<Jo
 
 const VERDICT_MARK: Record<string, string> = { passed: '✅ passed', failed: '❌ failed' }
 
-/** A run's report as a comment: screenshots stay in Git Desk, so their lines become a note. */
+/** A run's report as a comment: screenshots stay in Reef, so their lines become a note. */
 function commentBody(id: string): { text: string; repo: RepoRef; branch: string; ticket: string | null } {
   const { run, report } = testRun(id)
   const repo = listRepos().find((r) => r.path === run.repoPath)
   if (!repo) throw new GitError(`${run.repoName} is no longer in your folders`)
   if (!report.trim()) throw new GitError('This run has no report to post')
-  const body = report.replace(/!\[([^\]]*)\]\([^)]+\)/g, '_(screenshot in Git Desk: $1)_')
+  const body = report.replace(/!\[([^\]]*)\]\([^)]+\)/g, '_(screenshot in Reef: $1)_')
   const head = `**Test of \`${run.branch}\`**: ${VERDICT_MARK[run.verdict] ?? run.verdict} · ✅ ${run.passed} ❌ ${run.failed} · ${run.url}`
   return {
-    text: `${head}\n\n${body}\n\n_Tested by GitHub Copilot from Git Desk._\n`,
+    text: `${head}\n\n${body}\n\n_Tested by GitHub Copilot from Reef._\n`,
     repo,
     branch: run.branch,
     ticket: run.ticket,

@@ -1,4 +1,4 @@
-// Everything Git Desk keeps on disk, in ~/.git-desk: which folders to scan, which diffs
+// Everything Reef keeps on disk, in ~/.git-desk: which folders to scan, which diffs
 // were marked as viewed, and the access token. Nothing leaves this machine.
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'

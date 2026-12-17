@@ -1,6 +1,6 @@
 <div align="center">
 
-# Git Desk
+# Reef
 
 **A light, local Git client for many repositories, built for reviewing what agents change.**
 
@@ -19,7 +19,7 @@ hand tasks to GitHub Copilot and test the branch in a browser
 
 </div>
 
-## Why Git Desk
+## Why Reef
 
 - **Everything on your machine.** A small Node server on `127.0.0.1` calls your own `git`, so your SSH keys,
   credential helper and company config just work. Nothing is deployed, nothing leaves the laptop.
@@ -78,7 +78,7 @@ each folder and up to two levels below it.
 
 Other commands: `git-desk version`, `git-desk stop`, `git-desk update`.
 
-**Keep it running.** Tick **Start Git Desk when I log in** in Settings: a LaunchAgent on macOS
+**Keep it running.** Tick **Start Reef when I log in** in Settings: a LaunchAgent on macOS
 (`~/Library/LaunchAgents/dev.git-desk.plist`), an autostart entry on Linux. It runs with `--no-open`.
 
 **Install as an app.** In Chrome or Edge, the install icon in the address bar, or the button in Settings.
@@ -166,7 +166,7 @@ more lines or all of them; the unfold button in a file's header shows the whole 
 Cursor or Zed, chosen in Settings. The clock button shows blame (who changed each line, uncommitted lines
 included) and the file's history, each commit's change to it one click away.
 
-**Worth a second look.** Above any list of changes (yours, a pull request, a comparison), Git Desk flags what
+**Worth a second look.** Above any list of changes (yours, a pull request, a comparison), Reef flags what
 deserves a closer read: tests or test cases removed, checks silenced (`eslint-disable`, `@ts-ignore`,
 `noqa`…), tests skipped or focused, dependencies, build or CI changed, something that looks like a secret,
 and very large files. The **?** on a file copies its diff — or only the lines you selected — with a question
@@ -222,7 +222,7 @@ branches already merged.
 **Review comments for the agent.** On a pull request, **For the agent** turns the unresolved review comments,
 with their code, into one text to copy or save as `REVIEW.md`.
 
-**The agent went quiet.** With notifications on (Settings → Notifications), Git Desk tells you when files in a
+**The agent went quiet.** With notifications on (Settings → Notifications), Reef tells you when files in a
 repository changed for a while and then stopped for 2 minutes: the agent has finished or is waiting for you.
 
 </details>
@@ -251,7 +251,7 @@ window in that folder for working with it by hand. The tab also lists the rule f
 `GIT_DESK_COPILOT` points to another `copilot` command.
 
 **Test this branch** (on the Copilot tab, **Test** in Changes, or ⌘K) has Copilot try the branch in a browser
-and report. Git Desk writes the task: the files changed since the base branch (uncommitted ones too), the
+and report. Reef writes the task: the files changed since the base branch (uncommitted ones too), the
 commits, the Jira ticket named in the branch, and the files that import the changed ones. **Uncommitted
 changes only** narrows it to the files you have not committed yet. Read or change it, give the address where
 the app runs (start it first), choose the browser, and start; the address and the browser are remembered per
@@ -259,12 +259,12 @@ repository. Copilot gets the browser for this run only (`--additional-mcp-config
 [Playwright MCP](https://github.com/microsoft/playwright-mcp), fetched with `npx` the first time) and may run
 commands, but writing files, `rm`, and git commands that change the branch are refused.
 
-- **Test browser** (default): a Chrome profile of Git Desk's own (`~/.git-desk/test-browser`), kept between
+- **Test browser** (default): a Chrome profile of Reef's own (`~/.git-desk/test-browser`), kept between
   runs. **Open it to log in** opens it at the app: log in once, close the window, and every test is logged
   in. A profile is used by one Chrome at a time, so a test does not start while it is open.
 - **Test browser, no MCP**: the same profile, for where MCP servers are not allowed. Copilot drives it with
   Playwright's command line ([`@playwright/cli`](https://github.com/microsoft/playwright-cli), through `npx`)
-  in the terminal; its screenshots and logs go to the run's folder (`--add-dir`), and Git Desk closes the
+  in the terminal; its screenshots and logs go to the run's folder (`--add-dir`), and Reef closes the
   browser when the run ends.
 - **My Chrome**: your own Chrome, with your sessions, through the
   [Playwright Extension](https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm)
@@ -274,7 +274,7 @@ commands, but writing files, `rm`, and git commands that change the branch are r
 More in the dialog, all kept per repository:
 
 - **Where the app runs**: save addresses by name (Local, Dev, Staging) and pick one with a click. **If nothing
-  answers there, start it with** a script (`dev`, say): Git Desk starts it, waits up to two minutes for the
+  answers there, start it with** a script (`dev`, say): Reef starts it, waits up to two minutes for the
   address to answer, and stops it when the test ends.
 - **Screen sizes**: desktop, phone (375×812) or both.
 - **When it fails**: report and stop, or **fix and test again** up to 1–5 times. Each fix is an ordinary
@@ -331,7 +331,7 @@ pull — newest first. **Go back** returns there and keeps your uncommitted chan
 
 **Before the merge.** Compare opens with what merging into the base would do: how far the branch and the base
 moved apart, the files changed on both sides and the ones that would conflict (worked out in memory, nothing
-is touched). When new commits land on your upstream or on the base, Git Desk says so, on the desktop too with
+is touched). When new commits land on your upstream or on the base, Reef says so, on the desktop too with
 notifications on; the base's lead shows next to the repository (`main +3`).
 
 **Branches** lists local branches (how far ahead or behind, merged or not) and the ones only on the remote:
@@ -352,7 +352,7 @@ answer Works / Broken on each commit, or let a script decide.
 <summary><b>Pull requests</b> — review, comment, merge, without leaving the app</summary>
 
 Needs the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`; works with GitHub Enterprise
-too. Git Desk never stores a GitHub token: it asks `gh`.
+too. Reef never stores a GitHub token: it asks `gh`.
 
 The list shows the ones waiting for your review, the ones you reviewed that are still open, and yours, with
 checks, approvals and conflicts; filter it by repository, author, checks and drafts. Open one to review it on
@@ -371,7 +371,7 @@ branch is checked out here.
 - **Issues** (home page) lists the issues assigned to you and opens new ones.
 
 **Your pull requests, as they move.** Checks failing or passing, an approval, a request for changes, a new
-comment from someone else, a review asked of you: Git Desk says so in the app, and on the desktop with
+comment from someone else, a review asked of you: Reef says so in the app, and on the desktop with
 notifications on (Settings). Your pull requests show how many review threads are still unresolved.
 
 </details>
@@ -467,7 +467,7 @@ Lists are repositories, pull requests, commits, branches, stashes, scripts and f
 
 ## Safety
 
-Git Desk is meant to be safe on a work laptop.
+Reef is meant to be safe on a work laptop.
 
 - **Local only.** Listens on `127.0.0.1` only and accepts only `localhost` / `127.0.0.1` as the Host (blocks
   DNS-rebinding pages).

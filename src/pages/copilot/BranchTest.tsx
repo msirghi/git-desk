@@ -254,7 +254,7 @@ export function TestBranchDialog({
             </p>
           )}
 
-          <Label htmlFor="test-notes">My instructions for every test here (kept in Git Desk, not in git)</Label>
+          <Label htmlFor="test-notes">My instructions for every test here (kept in Reef, not in git)</Label>
           <textarea
             id="test-notes"
             value={notes}
@@ -389,7 +389,7 @@ function Envs({
 
 const EXTENSION = 'https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm'
 
-/** Which browser Copilot drives: Git Desk's test browser (log in once), or your own Chrome. */
+/** Which browser Copilot drives: Reef's test browser (log in once), or your own Chrome. */
 function BrowserChoice({
   repoId,
   url,

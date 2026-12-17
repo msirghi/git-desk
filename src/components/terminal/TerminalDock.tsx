@@ -1,8 +1,8 @@
 // The terminal panel at the bottom of a repository's page: tabs of shells that run in its
 // folder, and in a tab, terminals side by side or stacked, with borders you drag.
-// Ctrl+` shows or hides it, ⌘\ splits. The shells live in Git Desk, not in the page: hide
+// Ctrl+` shows or hides it, ⌘\ splits. The shells live in Reef, not in the page: hide
 // the panel, go to another repository or reload, and they are still there when you come
-// back. They end when you close them, type `exit`, or Git Desk stops.
+// back. They end when you close them, type `exit`, or Reef stops.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Columns2, Maximize2, Minimize2, Plus, Rows2, SquareTerminal, X } from 'lucide-react'
 import type { RepoSummary, TerminalInfo } from '../../../shared/types.ts'

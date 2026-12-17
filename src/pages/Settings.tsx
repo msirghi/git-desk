@@ -61,13 +61,13 @@ const TAB_LABEL: Record<SettingsTab, string> = {
   info: 'Info',
 }
 const TAB_HINT: Record<SettingsTab, string> = {
-  repos: 'The folders Git Desk scans for repositories',
+  repos: 'The folders Reef scans for repositories',
   jira: 'Links from branches and commits to Jira tickets',
   editor: 'Where “Open in editor” opens files',
   look: 'Theme and text size',
   background: 'Notifications, background fetch and snapshots',
   app: 'Install, start with the computer, version and updates',
-  info: 'How Git Desk works, what leaves your computer and why it is safe',
+  info: 'How Reef works, what leaves your computer and why it is safe',
 }
 const TAB_ICON: Record<SettingsTab, typeof Folder> = {
   repos: FolderGit2,
@@ -213,7 +213,7 @@ function Folders({ desk }: { desk: Desk }) {
     <section>
       <h2 className="text-[15px] font-semibold">Repository folders</h2>
       <p className="mt-1 text-[13px] text-ink2">
-        Git Desk shows every repository in these folders, up to two levels deep. They are saved, so you set them once.
+        Reef shows every repository in these folders, up to two levels deep. They are saved, so you set them once.
       </p>
 
       <ul className="mt-4 divide-y divide-line border-y border-line">
@@ -312,7 +312,7 @@ function Notifications() {
         />
         When an agent goes quiet: files in a repository changed for a while, then nothing for 2 minutes
       </label>
-      <p className="mt-1 text-[12px] text-ink3">They come while Git Desk is open in a tab or as the installed app.</p>
+      <p className="mt-1 text-[12px] text-ink3">They come while Reef is open in a tab or as the installed app.</p>
       {denied && (
         <p className="mt-2 text-[12px] text-del">The browser blocked notifications: allow them in the site settings.</p>
       )}
@@ -415,12 +415,12 @@ function InstallApp() {
       ) : (
         <>
           <p className="mt-1 text-[13px] text-ink2">
-            Install Git Desk as an app: its own window and Dock / taskbar icon, no browser tabs. It still needs{' '}
+            Install Reef as an app: its own window and Dock / taskbar icon, no browser tabs. It still needs{' '}
             <code className="font-mono">git-desk</code> running.
           </p>
           {state === 'available' ? (
             <Button kind="primary" className="mt-3" onClick={() => void install()}>
-              <Download size={14} /> Install Git Desk
+              <Download size={14} /> Install Reef
             </Button>
           ) : (
             <p className="mt-2 text-[13px] text-ink3">
@@ -457,7 +457,7 @@ function About() {
     <section className="mt-12 border-t border-line pt-6">
       <h2 className="text-[15px] font-semibold">About</h2>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-ink2">
-        <span>Git Desk {info?.current ?? '…'}</span>
+        <span>Reef {info?.current ?? '…'}</span>
         {info &&
           (info.updateAvailable ? (
             <span className="flex flex-wrap items-center gap-2 text-acc">

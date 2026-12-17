@@ -36,10 +36,10 @@ export async function removeTask(repo: RepoRef, path: string, force: boolean): P
 async function folderCommit(repo: RepoRef, path: string): Promise<string> {
   const tree = await snapshot({ ...repo, path })
   return (
-    await git(repo.path, ['commit-tree', tree, '-m', 'Git Desk: compare folders'], 60_000, {
-      GIT_AUTHOR_NAME: 'Git Desk',
+    await git(repo.path, ['commit-tree', tree, '-m', 'Reef: compare folders'], 60_000, {
+      GIT_AUTHOR_NAME: 'Reef',
       GIT_AUTHOR_EMAIL: 'git-desk@localhost',
-      GIT_COMMITTER_NAME: 'Git Desk',
+      GIT_COMMITTER_NAME: 'Reef',
       GIT_COMMITTER_EMAIL: 'git-desk@localhost',
     })
   ).trim()

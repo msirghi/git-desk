@@ -1,4 +1,4 @@
-// Info: how Git Desk works and what it does with your data, for people who want to know
+// Info: how Reef works and what it does with your data, for people who want to know
 // what runs on their laptop before they trust it. Keep it in step with the server: every
 // claim here is checked in server/http.ts, server/git.ts, server/store.ts and server/update.ts.
 import type { ReactNode } from 'react'
@@ -66,13 +66,13 @@ export function Info() {
   return (
     <>
       <Section
-        title="How Git Desk works"
-        lead="Everything runs on this computer. There is no Git Desk cloud, no account and no database somewhere else."
+        title="How Reef works"
+        lead="Everything runs on this computer. There is no Reef cloud, no account and no database somewhere else."
       >
         <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[12px] text-ink2">
           <span className="rounded-md border border-line2 px-2 py-1">this page</span>
           <span aria-hidden="true">⇄</span>
-          <span className="rounded-md border border-line2 px-2 py-1">Git Desk server on 127.0.0.1:{port}</span>
+          <span className="rounded-md border border-line2 px-2 py-1">Reef server on 127.0.0.1:{port}</span>
           <span aria-hidden="true">⇄</span>
           <span className="rounded-md border border-line2 px-2 py-1">your git, gh, copilot</span>
           <span aria-hidden="true">⇄</span>
@@ -95,7 +95,7 @@ export function Info() {
               'Your own tools',
               <>
                 Pull requests come from the GitHub CLI ({code('gh')}), tasks for an agent go to the Copilot CLI. Both
-                are already signed in as you; Git Desk only starts them.
+                are already signed in as you; Reef only starts them.
               </>,
             ],
           ]}
@@ -125,7 +125,7 @@ export function Info() {
               'Other sites cannot act for you',
               <>
                 Every change also needs an {code('X-Git-Desk')} header and a JSON body. A page on another site cannot
-                send those without asking the browser first, and Git Desk never says yes.
+                send those without asking the browser first, and Reef never says yes.
               </>,
             ],
             [
@@ -134,7 +134,7 @@ export function Info() {
             ],
             [
               'Sign everyone out',
-              <>Delete {code('~/.git-desk/token')} and restart Git Desk: every browser has to open a new link again.</>,
+              <>Delete {code('~/.git-desk/token')} and restart Reef: every browser has to open a new link again.</>,
             ],
           ]}
         />
@@ -145,7 +145,7 @@ export function Info() {
           items={[
             [
               'Your keys stay with git',
-              'Fetch, pull and push use your SSH keys, credential helper and Git config, exactly as in a terminal. Git Desk never sees or stores your Git passwords or keys.',
+              'Fetch, pull and push use your SSH keys, credential helper and Git config, exactly as in a terminal. Reef never sees or stores your Git passwords or keys.',
             ],
             [
               'No password prompts',
@@ -175,7 +175,7 @@ export function Info() {
             ['GitHub CLI (gh)', 'GitHub, as you', 'When you open pull requests, issues, checks or deployments'],
             ['Copilot CLI', 'GitHub Copilot, as you', 'Only when you give Copilot a task'],
             ['Jira', 'Only the *.atlassian.net site you entered', 'Only if you set Jira up'],
-            ['Update check', 'GitHub releases of Git Desk', 'Once a day, and when you press Check for updates'],
+            ['Update check', 'GitHub releases of Reef', 'Once a day, and when you press Check for updates'],
           ]}
         />
       </Section>
@@ -184,7 +184,7 @@ export function Info() {
         title="What it keeps"
         lead={
           <>
-            Everything Git Desk saves is in {code('~/.git-desk')}. Settings files are readable only by you (
+            Everything Reef saves is in {code('~/.git-desk')}. Settings files are readable only by you (
             {code('0600')}).
           </>
         }
@@ -197,7 +197,7 @@ export function Info() {
             [code('todos.json'), 'Your to-dos'],
             [code('jira.json'), 'Jira site, email and API token, if you set Jira up'],
             [code('token'), 'The sign-in token for your browsers'],
-            [code('app/'), 'Git Desk itself'],
+            [code('app/'), 'Reef itself'],
             [code('test-browser/, test-runs/'), 'The test browser’s profile and test results, if you use them'],
           ]}
         />
@@ -214,7 +214,7 @@ export function Info() {
           items={[
             [
               'Terminal',
-              'is your own login shell in the repository’s folder, shown in the page. It ends when Git Desk stops.',
+              'is your own login shell in the repository’s folder, shown in the page. It ends when Reef stops.',
             ],
             ['Scripts and tests', 'run the commands from the repository’s package.json, as you would in a terminal.'],
             [
@@ -235,7 +235,7 @@ export function Info() {
       <Section title="Updates">
         <Points
           items={[
-            ['Only when you say so', 'Git Desk checks for a new version once a day but never installs one by itself.'],
+            ['Only when you say so', 'Reef checks for a new version once a day but never installs one by itself.'],
             [
               'Checked downloads',
               <>

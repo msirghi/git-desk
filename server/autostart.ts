@@ -1,4 +1,4 @@
-// Start Git Desk at login, in the background (no browser tab): a LaunchAgent on macOS,
+// Start Reef at login, in the background (no browser tab): a LaunchAgent on macOS,
 // an autostart entry on Linux. It takes effect at the next login; nothing starts now.
 import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -59,7 +59,7 @@ ${Object.entries(env)
       FILE,
       `[Desktop Entry]
 Type=Application
-Name=Git Desk
+Name=Reef
 Comment=Local Git client in the browser
 Exec=env ${Object.entries(env)
         .map(([k, v]) => `${k}=${sh(v)}`)

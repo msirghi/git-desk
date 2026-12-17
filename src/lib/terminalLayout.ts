@@ -1,6 +1,6 @@
 // How the terminal panel is laid out: tabs ("groups"), each with one or more terminals
 // side by side or stacked, every one with its share of the space. Kept per repository in
-// this browser. The shells themselves live in Git Desk: a layout is checked against the
+// this browser. The shells themselves live in Reef: a layout is checked against the
 // ones still running each time it is read.
 
 export type Direction = 'row' | 'column'

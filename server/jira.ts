@@ -79,7 +79,7 @@ export const jiraReady = () => {
 /** Only Jira Cloud addresses: the token must never go anywhere else. */
 function checkSite(site: string): string {
   const s = site.trim().replace(/\/+$/, '')
-  // Tests point Git Desk at a fake Jira on this machine.
+  // Tests point Reef at a fake Jira on this machine.
   const test = process.env.GIT_DESK_JIRA_TEST_SITE
   if (test && s === test) return s
   const host = /^https:\/\/([a-z0-9][a-z0-9-]*)\.atlassian\.net$/i.exec(s.startsWith('http') ? s : `https://${s}`)

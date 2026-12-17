@@ -827,7 +827,7 @@ function serveStatic(res: ServerResponse, root: string, pathname: string) {
   res.end(readFileSync(file))
 }
 
-const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Git Desk</title>
+const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Reef</title>
 <body style="font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0;color:#555">
 <p>Open the link that <b>git-desk</b> printed in the terminal.</p></body>`
 

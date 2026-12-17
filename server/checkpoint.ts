@@ -11,9 +11,9 @@ import type { RepoRef } from './repos.ts'
 
 const REF = 'refs/git-desk/checkpoint'
 const WHO = {
-  GIT_AUTHOR_NAME: 'Git Desk',
+  GIT_AUTHOR_NAME: 'Reef',
   GIT_AUTHOR_EMAIL: 'git-desk@localhost',
-  GIT_COMMITTER_NAME: 'Git Desk',
+  GIT_COMMITTER_NAME: 'Reef',
   GIT_COMMITTER_EMAIL: 'git-desk@localhost',
 }
 
@@ -40,7 +40,7 @@ export async function getCheckpoint(repo: RepoRef): Promise<Checkpoint | null> {
 
 export async function setCheckpoint(repo: RepoRef): Promise<Checkpoint> {
   const tree = await snapshot(repo)
-  const commit = (await git(repo.path, ['commit-tree', tree, '-m', 'Git Desk checkpoint'], 60_000, WHO)).trim()
+  const commit = (await git(repo.path, ['commit-tree', tree, '-m', 'Reef checkpoint'], 60_000, WHO)).trim()
   await git(repo.path, ['update-ref', REF, commit])
   return (await getCheckpoint(repo))!
 }

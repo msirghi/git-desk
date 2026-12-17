@@ -65,17 +65,17 @@ git-desk stop`)
 } else if (command === 'version') {
   const latest = await latestVersion(true)
   console.log(
-    `Git Desk ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: git-desk update` : ''}`,
+    `Reef ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: git-desk update` : ''}`,
   )
 } else if (command === 'stop') {
-  console.log((await stop()) ? 'Stopped.' : 'Git Desk is not running.')
+  console.log((await stop()) ? 'Stopped.' : 'Reef is not running.')
 } else if (command === 'update') {
   const from = value('--from')
   console.log(from ? `Installing ${from}…` : 'Downloading the latest release…')
   const version = await install(from)
   const wasRunning = await stop()
   if (wasRunning) startInstalled(['--no-open'])
-  console.log(`Git Desk ${version} installed${wasRunning ? ' and restarted' : ''}.`)
+  console.log(`Reef ${version} installed${wasRunning ? ' and restarted' : ''}.`)
 } else if (command === 'start') {
   await start()
 } else {
@@ -123,7 +123,7 @@ async function start() {
     })
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE') {
-      console.log(`Git Desk is already running on port ${port}. Opening it.`)
+      console.log(`Reef is already running on port ${port}. Opening it.`)
       openBrowser(link)
       process.exit(0)
     }
@@ -141,7 +141,7 @@ async function start() {
   }
 
   const roots = readConfig().roots
-  console.log(`\n  Git Desk ${VERSION}  →  ${link}\n`)
+  console.log(`\n  Reef ${VERSION}  →  ${link}\n`)
   console.log(
     roots.length
       ? `  Scanning: ${roots.join(', ')}\n`

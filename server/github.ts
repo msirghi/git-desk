@@ -1,4 +1,4 @@
-// Pull requests, through the GitHub CLI (`gh`): it is already signed in, so Git Desk
+// Pull requests, through the GitHub CLI (`gh`): it is already signed in, so Reef
 // never sees or stores a GitHub token. Works for github.com and GitHub Enterprise
 // (every host `gh auth status` lists).
 import { spawn } from 'node:child_process'

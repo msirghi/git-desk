@@ -207,7 +207,7 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
 
   return (
     <nav
-      aria-label="Git Desk"
+      aria-label="Reef"
       className="thin-scroll fixed inset-y-0 left-0 z-30 hidden w-[var(--side-w)] flex-col gap-0.5 overflow-y-auto border-r border-line bg-bg px-2.5 py-3 md:flex"
     >
       {tabs.length > 0 && (
@@ -397,7 +397,7 @@ function NarrowNav({
   )
   return (
     <nav
-      aria-label="Git Desk"
+      aria-label="Reef"
       className="no-scrollbar fixed inset-y-0 left-0 z-30 hidden w-[var(--side-w)] flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-bg py-3 md:flex"
     >
       {tabs.length > 0 && (

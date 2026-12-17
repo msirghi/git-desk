@@ -102,7 +102,7 @@ function Install() {
         npm install -g @github/copilot{'\n'}copilot
       </pre>
       <p className="mt-2 text-[12px] text-ink3">
-        Or <span className="font-mono">brew install copilot-cli</span>. It needs a Copilot subscription. Git Desk looks
+        Or <span className="font-mono">brew install copilot-cli</span>. It needs a Copilot subscription. Reef looks
         for the <span className="font-mono">copilot</span> command on the PATH it was started with.
       </p>
     </div>

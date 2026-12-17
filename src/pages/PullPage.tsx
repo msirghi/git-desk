@@ -254,7 +254,7 @@ export function PullPage({
     try {
       const { path, note } = await api.pullTestFolder(pr)
       const folder = (await api.repos()).find((r) => r.path === path)
-      if (!folder) throw new Error(`Made ${path}, but it is outside the folders Git Desk shows`)
+      if (!folder) throw new Error(`Made ${path}, but it is outside the folders Reef shows`)
       toast(note)
       bump()
       location.hash = `/repo/${folder.id}?tab=copilot`

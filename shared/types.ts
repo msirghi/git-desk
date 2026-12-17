@@ -114,7 +114,7 @@ export interface Worktree {
   branch: string | null
   head: string
   current: boolean
-  /** Set when the worktree is one of the repositories Git Desk shows. */
+  /** Set when the worktree is one of the repositories Reef shows. */
   repoId?: string
 }
 
@@ -367,7 +367,7 @@ export interface ReflogEntry {
   date: string
 }
 
-/** A copy of the files Git Desk took while you (or an agent) worked. */
+/** A copy of the files Reef took while you (or an agent) worked. */
 /** One matching line in a repository's files. */
 export interface GrepHit {
   path: string
@@ -478,7 +478,7 @@ export interface FinishedWorktree {
 }
 
 export interface RepoSettings {
-  /** Script that must pass before Git Desk pushes. */
+  /** Script that must pass before Reef pushes. */
   prePush?: string
   /** Scripts the Checks button runs before you commit (lint, test, typecheck…). */
   checks?: string[]
@@ -612,7 +612,7 @@ export interface CopilotInfo {
 export type CopilotMode = 'safe' | 'edit' | 'all' | 'test'
 
 /**
- * The browser a branch test uses: Git Desk's own test browser (a Chrome profile kept between
+ * The browser a branch test uses: Reef's own test browser (a Chrome profile kept between
  * runs, so a login stays) or your Chrome, through the Playwright Extension; 'terminal' is the
  * test browser driven by Playwright's command line, for where MCP servers are not allowed.
  */

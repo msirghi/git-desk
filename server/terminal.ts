@@ -10,7 +10,7 @@
 //   - resizing is `stty rows … cols …` on that tty: the kernel then sends SIGWINCH to
 //     whatever runs in it, as with any terminal app.
 //   - `kill -HUP 0` ends the whole group once the shell has gone, and also once our pipe
-//     closes: if Git Desk dies, however it dies, no shell is left behind.
+//     closes: if Reef dies, however it dies, no shell is left behind.
 //
 // Who may connect is checked in http.ts. Here: only a repository the app knows (by id,
 // never a path from the browser), at most MAX_TERMINALS, all of them ended with the app.
@@ -76,7 +76,7 @@ const clamp = (n: unknown, lo: number, hi: number, dflt: number) => {
 }
 
 /**
- * Variables that belong to how Git Desk itself was started, not to you: its own, and what
+ * Variables that belong to how Reef itself was started, not to you: its own, and what
  * a package runner (`pnpm dev`), `node --watch` or Volta add. In a shell they make npm
  * warn about unknown config, make Node try an IPC channel that isn't there, or stop
  * Volta's shims from working.
@@ -98,7 +98,7 @@ function launcherOnly(k: string, v: string | undefined): boolean {
   )
 }
 
-/** The shell's environment: yours, with a terminal type, and nothing of Git Desk's own. */
+/** The shell's environment: yours, with a terminal type, and nothing of Reef's own. */
 function shellEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {}
   for (const [k, v] of Object.entries(process.env)) if (!launcherOnly(k, v)) env[k] = v

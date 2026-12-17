@@ -1,13 +1,13 @@
 {
-  "name": "Git Desk",
-  "short_name": "Git Desk",
+  "name": "Reef",
+  "short_name": "Reef",
   "description": "Your repositories, changes and pull requests in one calm window.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0e0e11",
-  "theme_color": "#4f46e5",
+  "theme_color": "#0f766e",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },

@@ -121,7 +121,7 @@ export function App() {
     return (
       <Empty
         icon={<Lock size={18} />}
-        title="Git Desk is locked"
+        title="Reef is locked"
         text="Open the link that git-desk printed in the terminal."
       />
     )

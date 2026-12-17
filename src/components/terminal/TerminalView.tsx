@@ -178,7 +178,7 @@ export function TerminalView({
       try {
         ticket = (await api.terminalTicket(id)).ticket
       } catch {
-        // gone: Git Desk restarted, or the terminal was closed elsewhere
+        // gone: Reef restarted, or the terminal was closed elsewhere
         if (!disposed) finish()
         return
       }

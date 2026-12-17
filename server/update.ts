@@ -137,7 +137,7 @@ export async function install(source?: string): Promise<string> {
     await run('tar', ['-xzf', archive, '-C', work])
     const unpacked = join(work, 'git-desk')
     if (!existsSync(join(unpacked, 'git-desk.mjs')) || !existsSync(join(unpacked, 'ui', 'index.html')))
-      throw new Error('This archive is not a Git Desk release')
+      throw new Error('This archive is not a Reef release')
     const version = readFileSync(join(unpacked, 'VERSION'), 'utf8').trim()
 
     // Swap in one step, keeping the previous version until the new one is in place.

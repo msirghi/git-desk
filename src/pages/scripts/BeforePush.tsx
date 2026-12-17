@@ -1,4 +1,4 @@
-// A script that must pass before Git Desk pushes this repository (Push, Commit and push,
+// A script that must pass before Reef pushes this repository (Push, Commit and push,
 // a new pull request). When it fails, nothing is pushed and its output is here.
 import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'

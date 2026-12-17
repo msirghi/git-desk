@@ -25,7 +25,7 @@ export function UpdateBanner({ onError }: { onError: (message: string) => void }
     <div className="mb-8 flex items-center justify-between gap-4 rounded-xl bg-acc-soft px-4 py-3 text-[13px]">
       <span className="flex items-center gap-2 text-acc">
         <Sparkles size={15} />
-        Git Desk {info.latest} is available
+        Reef {info.latest} is available
         <span className="text-ink3">· you have {info.current}</span>
       </span>
       {info.canUpdate ? (

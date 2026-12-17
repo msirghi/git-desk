@@ -205,15 +205,15 @@ export function Home({
       {desk.repos && (
         <div
           aria-hidden
-          className="mt-2 hidden items-center gap-3 border-b border-line px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase @3xl:flex"
+          className="mt-2 hidden items-center gap-2.5 border-b border-line px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase @min-[38rem]:flex"
         >
           <span className="w-5" />
-          <span className="w-44">Name</span>
+          <span className="w-40">Name</span>
           <span className="flex-1">Branch</span>
-          <span className="w-28">Lines</span>
-          <span className="w-36">Sync</span>
+          <span className="w-24">Lines</span>
+          <span className="w-28">Sync</span>
           <span className="hidden w-24 @4xl:block">Fetched</span>
-          <span className="w-28" />
+          <span className="w-24" />
         </div>
       )}
 
@@ -257,7 +257,7 @@ export function Home({
         key={r.id}
         {...(movable(r.id) && !isHidden && !sub ? order.props(r.id) : {})}
         className={cx(
-          'group relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-2 hover:bg-surface @3xl:flex-nowrap',
+          'group relative flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line px-2 hover:bg-surface @min-[38rem]:flex-nowrap',
           compact ? 'min-h-9 py-1' : 'min-h-11 py-1.5',
           sub && 'pl-8',
           movable(r.id) && order.line(r.id),
@@ -279,7 +279,7 @@ export function Home({
         >
           <Star size={14} fill={favs.includes(r.id) ? 'currentColor' : 'none'} />
         </button>
-        <span className="flex min-w-0 flex-1 items-center gap-2 @3xl:w-44 @3xl:flex-none">
+        <span className="flex min-w-0 flex-1 items-center gap-2 @min-[38rem]:w-40 @min-[38rem]:flex-none">
           {/* The whole row opens the repository; f / p / P fetch, pull, push it; s stars it; h hides it. */}
           <a
             href={`#/repo/${r.id}`}
@@ -340,7 +340,7 @@ export function Home({
             </button>
           )}
         </span>
-        <span className="order-last flex w-full min-w-0 pl-8 @3xl:pl-0 items-center gap-2 text-ink3 @3xl:order-none @3xl:w-auto @3xl:flex-1">
+        <span className="order-last flex w-full min-w-0 pl-8 @min-[38rem]:pl-0 items-center gap-2 text-ink3 @min-[38rem]:order-none @min-[38rem]:w-auto @min-[38rem]:flex-1">
           {r.branch !== r.base && <BranchName name={r.branch} className="min-w-0 shrink" />}
           <IssueChip text={r.branch} statusOnly />
           <span className="relative z-10 ml-auto hidden shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex">
@@ -357,7 +357,7 @@ export function Home({
             </button>
           </span>
         </span>
-        <span className="shrink-0 text-[12px] tabular-nums @3xl:w-28">
+        <span className="shrink-0 text-[12px] tabular-nums @min-[38rem]:w-24">
           {r.changed > 0 && (
             <span
               className="font-mono text-[11px] text-ink3"
@@ -373,14 +373,14 @@ export function Home({
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-2 @3xl:w-36">
+        <span className="flex shrink-0 items-center gap-2 @min-[38rem]:w-28">
           <Sync r={r} busy={desk.busy[r.id]} />
           <DeployDot repo={deploys?.find((d) => d.repoId === r.id)} />
         </span>
         <span className="hidden w-24 shrink-0 truncate text-[12px] text-ink3 @4xl:block" title="Last fetch">
           {r.lastFetched && now - Date.parse(r.lastFetched) > DAY ? ago(r.lastFetched) : ''}
         </span>
-        <span className="ml-auto flex shrink-0 items-center justify-end gap-2 @3xl:ml-0 @3xl:w-28">
+        <span className="ml-auto flex shrink-0 items-center justify-end gap-2 @min-[38rem]:ml-0 @min-[38rem]:w-24">
           {isHidden ? (
             <button
               onClick={() => setRepoHidden(r.id, false)}
@@ -479,7 +479,7 @@ export function Home({
       {arranging ? (
         <Customize onDone={() => setArranging(false)} />
       ) : (
-        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
+        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
           {layout.columns.map((ids, col) => (
             <div
               key={col}

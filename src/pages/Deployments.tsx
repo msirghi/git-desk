@@ -1,14 +1,15 @@
 // What is deployed where: every repository's GitHub environments, with the commit that runs
 // there now, when and by whom it went out, and how far the base branch has moved on since.
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, ExternalLink, Loader2, RefreshCw, Rocket, ScrollText } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ExternalLink, RefreshCw, Rocket, ScrollText } from 'lucide-react'
 import type { Deployment, EnvDeploys, RepoDeploys, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
+import { cachedDeployments, keepDeployments, type EnvMark } from '../lib/deployments'
 import { cx, short } from '../lib/format'
 import { errorText } from '../lib/notify'
 import { ago } from '../lib/time'
 import { usePageKeys } from '../lib/usePageKeys'
-import { Button, Empty } from '../ui'
+import { Button, Empty, Skeleton } from '../ui'
 import { JiraLink } from '../components/jira/IssueChip'
 
 const DOT: Record<Deployment['state'], string> = {
@@ -28,11 +29,11 @@ const when = (iso: string) => new Date(iso).toLocaleString()
 
 export function Deployments({ repoFilter, onBack }: { repoFilter?: string; onBack: () => void }) {
   usePageKeys({ u: onBack })
-  const [list, setList] = useState<RepoDeploys[] | null>(null)
+  const [list, setList] = useState<RepoDeploys[] | null>(() => cachedDeployments())
   const [error, setError] = useState<string | null>(null)
   const fetchList = (refresh: boolean) =>
     api.deployments(refresh).then(
-      (l) => (setList(l), setError(null)),
+      (l) => (keepDeployments(l), setList(l), setError(null)),
       (e) => (setList([]), setError(errorText(e))),
     )
   const load = (refresh: boolean) => {
@@ -73,8 +74,8 @@ export function Deployments({ repoFilter, onBack }: { repoFilter?: string; onBac
       </div>
       {error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{error}</div>}
       {!list && (
-        <div className="mt-6 flex items-center gap-2 text-ink2">
-          <Loader2 size={16} className="animate-spin" /> Asking GitHub…
+        <div className="mt-6">
+          <Skeleton rows={3} label="Asking GitHub" />
         </div>
       )}
       {list && !deployed.length && !error && (
@@ -323,8 +324,8 @@ export function RepoDeployments({ repo }: { repo: RepoSummary }) {
       </div>
       {error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{error}</div>}
       {!data && !error && (
-        <div className="mt-6 flex items-center gap-2 text-ink2">
-          <Loader2 size={16} className="animate-spin" /> Asking GitHub…
+        <div className="mt-6">
+          <Skeleton rows={3} label="Asking GitHub" />
         </div>
       )}
       {data && !data.envs.length && !error && (
@@ -398,5 +399,82 @@ export function DeployedLine({ repoId }: { repoId: string }) {
       ))}
       {envs.length > 3 && <span className="text-ink3">+{envs.length - 3} more</span>}
     </a>
+  )
+}
+
+/** The environment that matters most (production first): a dot on the repository's row. */
+export function DeployDot({ repo }: { repo: RepoDeploys | undefined }) {
+  const env = repo?.envs.find((e) => e.current || e.latest)
+  if (!repo || !env) return null
+  const failed = env.latest?.state === 'failure'
+  const running = env.latest?.state === 'pending'
+  const behind = env.current && env.behind ? env.behind : 0
+  const title = failed
+    ? `${env.name}: the last deployment failed`
+    : running
+      ? `${env.name}: deploying now`
+      : behind
+        ? `${env.name}: ${behind} ${behind === 1 ? 'commit' : 'commits'} on ${env.against} not deployed`
+        : `${env.name}: up to date`
+  return (
+    <a
+      href={`#/repo/${repo.repoId}?tab=deployments`}
+      title={title}
+      aria-label={title}
+      onClick={(e) => e.stopPropagation()}
+      className="relative z-10 inline-flex shrink-0 items-center gap-1 rounded px-1 text-[11px] whitespace-nowrap text-ink3 hover:bg-sunken hover:text-ink"
+    >
+      <Rocket size={11} />
+      <span
+        className={cx(
+          'size-1.5 rounded-full',
+          failed ? 'bg-del' : running ? 'bg-warn animate-pulse' : behind ? 'bg-warn' : 'bg-add',
+        )}
+      />
+      {failed ? <span className="text-del">failed</span> : behind ? <span className="text-warn">+{behind}</span> : null}
+    </a>
+  )
+}
+
+/** Labels like refs next to a commit: where it runs now, or where it failed to go. */
+export function EnvRefs({ marks, repoId }: { marks: EnvMark[] | undefined; repoId: string }) {
+  if (!marks?.length) return null
+  return (
+    <>
+      {marks.map((m) => (
+        // not an <a>: the commit's row is a button
+        <span
+          key={`${m.name}:${m.current}`}
+          role="link"
+          tabIndex={0}
+          onClick={(e) => {
+            e.stopPropagation()
+            location.hash = `/repo/${repoId}?tab=deployments`
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.stopPropagation()
+            location.hash = `/repo/${repoId}?tab=deployments`
+          }}
+          title={
+            m.current
+              ? `Deployed to ${m.name}: it runs there now`
+              : `${m.state === 'failure' ? 'Failed to deploy' : 'Deploying'} to ${m.name}`
+          }
+          className={cx(
+            'relative z-10 inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-px font-mono text-[11px] whitespace-nowrap',
+            m.current
+              ? 'bg-add-soft text-add'
+              : m.state === 'failure'
+                ? 'bg-del-soft text-del'
+                : 'bg-warn-soft text-warn',
+          )}
+        >
+          <Rocket size={10} />
+          {m.name}
+          {!m.current && (m.state === 'failure' ? ' ✕' : ' …')}
+        </span>
+      ))}
+    </>
   )
 }

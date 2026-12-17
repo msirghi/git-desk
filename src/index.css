@@ -352,3 +352,34 @@ button {
   list-style: none;
   margin-left: -1.1em;
 }
+
+/* rendered Markdown inside a card (a pull request's description, a comment) */
+.md-compact {
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+.md-compact > * + * {
+  margin-top: 0.6em;
+}
+.md-compact h1,
+.md-compact h2 {
+  font-size: 1.15em;
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-top: 1em;
+}
+.md-compact h3,
+.md-compact h4 {
+  font-size: 1em;
+  margin-top: 0.9em;
+}
+.md-compact li + li {
+  margin-top: 0.2em;
+}
+.md-compact table {
+  display: block;
+  overflow-x: auto;
+  font-size: 12px;
+}

@@ -1,22 +1,13 @@
 // Pull requests that involve you, across every repository: waiting for your review,
 // ones you reviewed that are still open, and your own.
 import { usePageKeys } from '../lib/usePageKeys'
-import {
-  ArrowLeft,
-  CircleCheck,
-  CircleDot,
-  CircleX,
-  GitPullRequest,
-  Loader2,
-  MessageSquare,
-  RefreshCw,
-} from 'lucide-react'
+import { ArrowLeft, CircleCheck, CircleDot, CircleX, GitPullRequest, MessageSquare, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import type { PullRequest } from '../../shared/types.ts'
 import { cx, pullHash } from '../lib/format'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
-import { Button } from '../ui'
+import { Button, Skeleton } from '../ui'
 import { FilterBar } from './pulls/FilterBar'
 import { usePullFilters } from './pulls/usePullFilters'
 import { useListNav } from '../lib/useListNav'
@@ -70,8 +61,8 @@ export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: s
         <div className="mt-6 rounded-lg bg-warn-soft px-4 py-3 text-[13px] text-warn">{pullsError}</div>
       )}
       {!pulls && !pullsError && (
-        <div className="mt-8 flex items-center gap-2 text-ink2">
-          <Loader2 size={16} className="animate-spin" /> Asking GitHub…
+        <div className="mt-6">
+          <Skeleton rows={5} label="Asking GitHub" />
         </div>
       )}
 

@@ -14,6 +14,8 @@ import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { Refs } from '../ui'
 import { JiraLink } from '../components/jira/IssueChip'
+import { EnvRefs } from './Deployments'
+import { useEnvMarks } from '../lib/deployments'
 import { cx, short } from '../lib/format'
 
 export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
@@ -27,6 +29,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
   }
   const nav = useListNav<HTMLDivElement>({ primary: true })
   const [list, setList] = useState<Commit[] | null>(null)
+  const envMarks = useEnvMarks(repo)
   const { toast, version } = desk
   const [picked, setPicked] = useState<string | null>(null)
   const [rewrite, setRewrite] = useState<number | null>(null)
@@ -118,6 +121,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                     <span className="max-w-full truncate font-medium">{c.message}</span>
                     <JiraLink text={c.message} />
                     <Refs refs={c.refs} />
+                    <EnvRefs marks={envMarks.get(c.hash)} repoId={repo.id} />
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-[12px] text-ink3">
                     <GitCommitHorizontal size={13} />

@@ -9,6 +9,7 @@ import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
 import { Button, Confirm } from '../../ui'
 import { CommentBody } from './CommentBody'
+import { Markdown } from '../markdown/Markdown'
 
 const box =
   'w-full rounded-md border border-line2 bg-surface px-3 py-2 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
@@ -63,7 +64,12 @@ export function Description({ pr, detail, onChange }: { pr: PullKey; detail: Pul
   return (
     <div className="mt-5 rounded-xl border border-line bg-surface px-4 py-3">
       {text.trim() ? (
-        <div className={cx('text-[13px] whitespace-pre-wrap text-ink2', !open && long && 'line-clamp-6')}>{text}</div>
+        <div className={cx('relative', !open && long && 'max-h-44 overflow-hidden')}>
+          <Markdown text={text} className="text-ink2" />
+          {!open && long && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-surface" />
+          )}
+        </div>
       ) : (
         <p className="text-[13px] text-ink3">No description.</p>
       )}

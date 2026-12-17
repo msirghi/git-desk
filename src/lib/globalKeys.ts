@@ -1,13 +1,21 @@
 // Keys that work on every page: ⇧⌫ back to the start page, "g" then a letter to go
-// somewhere (g h start page, g t your to-dos, g p pull requests, g i issues, g s settings),
+// somewhere (g h start page, g t your to-dos, g p pull requests, g i issues, g d deployments,
+// g s settings), ? every shortcut on one sheet,
 // and the tabs: ⇧1…⇧9 a tab by its place, ⇧← ⇧→ the previous or next, ⇧W close it.
 // They don't fire while you type in a field or while a dialog is open.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { closeTab, currentTab, goTab, stepTab } from './tabs'
 
-export type Place = 'home' | 'todo' | 'pulls' | 'issues' | 'settings' | 'search'
+export type Place = 'home' | 'todo' | 'pulls' | 'issues' | 'deployments' | 'settings' | 'search' | 'keys'
 
-const AFTER_G: Record<string, Place> = { h: 'home', t: 'todo', p: 'pulls', i: 'issues', s: 'settings' }
+const AFTER_G: Record<string, Place> = {
+  h: 'home',
+  t: 'todo',
+  p: 'pulls',
+  i: 'issues',
+  d: 'deployments',
+  s: 'settings',
+}
 
 export function useGlobalKeys(go: (place: Place) => void) {
   const latest = useRef(go)
@@ -46,6 +54,13 @@ export function useGlobalKeys(go: (place: Place) => void) {
           act()
           return
         }
+      }
+      // ?: the sheet of shortcuts (a review shows its own list instead)
+      if (e.key === '?' && !document.querySelector('[data-review-root]')) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        latest.current('keys')
+        return
       }
       if (g && Date.now() - g < 1200 && AFTER_G[e.key]) {
         e.preventDefault()

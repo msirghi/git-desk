@@ -206,25 +206,28 @@ export function RepoStatus({ repo, busy }: { repo: Repo; busy?: SyncOp }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] whitespace-nowrap tabular-nums">
       {repo.behind > 0 && (
-        <span className="text-warn" title={`${repo.behind} commits to pull`}>
+        <span
+          className="text-warn"
+          title={`${repo.behind} ${repo.behind === 1 ? 'commit' : 'commits'} on the remote to pull`}
+        >
           ↓{repo.behind}
         </span>
       )}
       {!!repo.baseBehind && (
         <span
           className="text-ink3"
-          title={`origin/${repo.base} has ${repo.baseBehind} commits this branch doesn't have`}
+          title={`origin/${repo.base} has ${repo.baseBehind} ${repo.baseBehind === 1 ? 'commit' : 'commits'} this branch doesn't have yet: merge or rebase ${repo.base} to catch up`}
         >
-          {`${repo.base} +${repo.baseBehind}`}
+          {`${repo.baseBehind} behind ${repo.base}`}
         </span>
       )}
       {repo.ahead > 0 && (
-        <span className="text-acc" title={`${repo.ahead} commits to push`}>
+        <span className="text-acc" title={`${repo.ahead} local ${repo.ahead === 1 ? 'commit' : 'commits'} to push`}>
           ↑{repo.ahead}
         </span>
       )}
       {repo.changed > 0 && (
-        <span className="text-ink2" title="Uncommitted files">
+        <span className="text-ink2" title={`${repo.changed} uncommitted ${repo.changed === 1 ? 'file' : 'files'}`}>
           ● {repo.changed}
         </span>
       )}
@@ -839,5 +842,19 @@ export function Empty({ icon, title, text }: { icon: ReactNode; title: string; t
         <div className="mt-1 text-[13px] text-ink2">{text}</div>
       </div>
     </div>
+  )
+}
+
+/** Grey bars where a list will be, while it loads: the page keeps its shape. */
+export function Skeleton({ rows = 4, label = 'Loading' }: { rows?: number; label?: string }) {
+  return (
+    <ul aria-busy="true" aria-label={label} className="mt-2 divide-y divide-line border-y border-line">
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i} className="py-4">
+          <div className="h-3.5 animate-pulse rounded bg-sunken" style={{ width: `${55 - ((i * 13) % 25)}%` }} />
+          <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-sunken/70" />
+        </li>
+      ))}
+    </ul>
   )
 }

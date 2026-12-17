@@ -27,6 +27,8 @@ import { TerminalView } from './TerminalView'
 
 const OPEN_KEY = 'git-desk:terminal-open'
 const HEIGHT_KEY = 'git-desk:terminal-height'
+/** The panel's bar alone (h-9 and its border). */
+const BAR_H = 37
 const MIN_HEIGHT = 140
 /** The smallest a pane gets when you drag a border, in pixels. */
 const MIN_PANE = 120
@@ -63,7 +65,9 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
   const [supported, setSupported] = useState(true)
   const [focusTick, setFocusTick] = useState(0)
   const creating = useRef(false)
-  const shown = maxed ? maxHeight() : height
+  // No shell in this repository yet: only the bar shows, not an empty half of the screen.
+  const empty = loaded && supported && !layout.groups.length
+  const shown = empty ? BAR_H : maxed ? maxHeight() : height
 
   const setLayout = useCallback(
     (fn: (l: Layout) => Layout, refocus = false) => {
@@ -83,7 +87,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
       creating.current = true
       // a first guess at the size; the terminal fits itself once it is drawn
       const cols = Math.max(40, Math.floor((window.innerWidth - 40) / (how === 'split' ? 16 : 8)))
-      const rows = Math.max(8, Math.floor((shown - 50) / 17))
+      const rows = Math.max(8, Math.floor(((maxed ? maxHeight() : height) - 50) / 17))
       api
         .openTerminal(repo.id, cols, rows)
         .then((t) => {
@@ -95,7 +99,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
           creating.current = false
         })
     },
-    [repo.id, shown, onError, setLayout],
+    [repo.id, maxed, height, onError, setLayout],
   )
 
   // The shells already running here; opening the panel by hand starts one if there are none.
@@ -240,7 +244,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
           aria-label="Drag to resize the terminal"
           onPointerDown={dragHeight}
           onDoubleClick={() => setMaxed((m) => !m)}
-          className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize"
+          className={cx('absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize', empty && 'hidden')}
         />
         <div className="flex h-9 shrink-0 items-center gap-1 border-b border-line px-2">
           <div
@@ -248,6 +252,14 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
             aria-label="Terminals"
             className="quiet-scroll flex min-w-0 items-center gap-0.5 overflow-x-auto"
           >
+            {empty && (
+              <button
+                onClick={() => create('tab')}
+                className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] text-acc hover:bg-sunken"
+              >
+                <Plus size={13} /> New terminal in {repo.name}
+              </button>
+            )}
             {layout.groups.map((g) => (
               <div
                 key={g.id}
@@ -344,16 +356,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
         <div className="relative min-h-0 flex-1">
           {!supported ? (
             <p className="p-4 text-[13px] text-ink2">Terminals need macOS or Linux, with the script command.</p>
-          ) : !loaded ? null : !layout.groups.length ? (
-            <div className="grid h-full place-items-center">
-              <button
-                onClick={() => create('tab')}
-                className="flex items-center gap-1.5 text-[13px] text-acc hover:underline"
-              >
-                <Plus size={14} /> New terminal in {repo.name}
-              </button>
-            </div>
-          ) : (
+          ) : !loaded || empty ? null : (
             // Every tab stays drawn (hidden when not shown), so switching keeps each screen as it was.
             layout.groups.map((g) => (
               <div

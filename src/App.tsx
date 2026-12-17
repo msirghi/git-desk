@@ -20,6 +20,7 @@ import { TicketPage } from './pages/Ticket'
 import { BranchDialog, Empty, Toasts } from './ui'
 import { useDesk } from './useDesk'
 import { CommandPalette } from './components/CommandPalette'
+import { ShortcutSheet } from './components/ShortcutSheet'
 import { Dialog } from './components/Dialog'
 import { GlobalSearch } from './pages/Search'
 import { commandsFor } from './lib/commands'
@@ -88,6 +89,7 @@ export function App() {
   const [target, setTarget] = useState<CommitHit | null>(null)
   const [searching, setSearching] = useState(false)
   const [recent, setRecent] = useState(false)
+  const [keys, setKeys] = useState(false)
   useEffect(() => {
     // ⌘E / Ctrl+E: recent files, from anywhere (in a field too, as in an IDE)
     const onKey = (e: KeyboardEvent) => {
@@ -109,6 +111,7 @@ export function App() {
       // the start page may still be drawing
       setTimeout(() => document.getElementById('todo-input')?.focus(), 50)
     } else if (place === 'search') setSearching(true)
+    else if (place === 'keys') setKeys(true)
     else go({ page: place })
   })
 
@@ -184,6 +187,7 @@ export function App() {
         </Dialog>
       )}
       {recent && <RecentFiles desk={desk} onClose={() => setRecent(false)} />}
+      {keys && <ShortcutSheet onClose={() => setKeys(false)} />}
       <IssueHost desk={desk} />
       <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />
       <Toasts toasts={desk.toasts} />

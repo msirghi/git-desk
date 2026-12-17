@@ -2,6 +2,7 @@
 // "Apply" when the pull request branch is checked out here.
 import { Fragment } from 'react'
 import { Wand2 } from 'lucide-react'
+import { Markdown } from '../markdown/Markdown'
 
 const BLOCK = /```suggestion[^\n]*\n([\s\S]*?)```/g
 
@@ -10,12 +11,7 @@ export function CommentBody({ body, onApply }: { body: string; onApply?: (text: 
   let last = 0
   for (const m of body.matchAll(BLOCK)) {
     const before = body.slice(last, m.index).trim()
-    if (before)
-      parts.push(
-        <div key={`t${m.index}`} className="whitespace-pre-wrap">
-          {before}
-        </div>,
-      )
+    if (before) parts.push(<Markdown key={`t${m.index}`} text={before} />)
     const text = m[1]
     parts.push(
       <div key={`s${m.index}`} className="my-1.5 overflow-hidden rounded-md border border-line">
@@ -39,11 +35,6 @@ export function CommentBody({ body, onApply }: { body: string; onApply?: (text: 
     last = m.index + m[0].length
   }
   const rest = body.slice(last).trim()
-  if (rest)
-    parts.push(
-      <div key="rest" className="whitespace-pre-wrap">
-        {rest}
-      </div>,
-    )
+  if (rest) parts.push(<Markdown key="rest" text={rest} />)
   return <Fragment>{parts}</Fragment>
 }

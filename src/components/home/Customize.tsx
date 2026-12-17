@@ -62,7 +62,7 @@ export function Customize({ onDone }: { onDone: () => void }) {
         />
         Compact: lower rows, more on one screen
       </label>
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
         {layout.columns.map((ids, col) => (
           <ul
             key={col}

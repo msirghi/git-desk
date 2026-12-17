@@ -160,7 +160,6 @@ export function App() {
             onOpen={(id) => go({ page: 'repo', id })}
             onSettings={() => go({ page: 'settings' })}
             onPulls={() => go({ page: 'pulls' })}
-            onPick={setTarget}
           />
         )}
       </main>

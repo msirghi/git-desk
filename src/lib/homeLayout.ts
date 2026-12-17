@@ -17,6 +17,8 @@ export interface HomeLayout {
   /** The wide column and the narrow one. "While you were away" is above both, never in a column. */
   columns: [SectionId[], SectionId[]]
   hidden: SectionId[]
+  /** Lower rows, for more on one screen. */
+  compact: boolean
 }
 
 const STORE = 'git-desk:home-layout-v2'
@@ -28,6 +30,7 @@ export const DEFAULT_LAYOUT: HomeLayout = {
     ['tickets', 'todos', 'copilot'],
   ],
   hidden: [],
+  compact: false,
 }
 const listeners = new Set<() => void>()
 
@@ -53,7 +56,7 @@ function clean(v: unknown): HomeLayout {
   const hidden = (Array.isArray(o.hidden) ? o.hidden : []).filter(
     (x): x is SectionId => ALL.includes(x as SectionId) && x !== 'repos',
   )
-  return { columns, hidden: [...new Set(hidden)] }
+  return { columns, hidden: [...new Set(hidden)], compact: o.compact === true }
 }
 
 let layout: HomeLayout = (() => {
@@ -112,5 +115,7 @@ export function setHidden(id: SectionId, hide: boolean) {
   if (id === 'repos') return
   save({ ...layout, hidden: hide ? [...layout.hidden, id] : layout.hidden.filter((x) => x !== id) })
 }
+
+export const setCompact = (compact: boolean) => save({ ...layout, compact })
 
 export const resetLayout = () => save(DEFAULT_LAYOUT)

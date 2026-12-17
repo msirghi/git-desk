@@ -1,136 +1,154 @@
 // "Pull requests" on the start page: the ones waiting for your review (the longest waiting
-// first), then your own with how their checks and review stand. One line each.
-import { CheckCircle2, CircleDashed, Eye, GitPullRequest, Loader2, MessageSquare, XCircle } from 'lucide-react'
+// first), then your own. One quiet line each: what it is, where, and only what needs a look
+// (failed checks, changes requested, conflicts). The rest is in the line's tooltip.
+import { useState } from 'react'
+import { CheckCircle2, CircleDashed, Eye, Loader2, XCircle } from 'lucide-react'
 import type { PullRequest } from '../../../shared/types.ts'
 import { cx, pullHash } from '../../lib/format'
 import { ago, waited } from '../../lib/time'
 import type { Desk } from '../../useDesk'
 
 const DAY = 24 * 3600_000
+const FIRST = 5
 
-function Checks({ p }: { p: PullRequest }) {
-  if (p.checks === 'failure')
-    return (
-      <span className="inline-flex items-center gap-1 text-del" title="Checks failed">
-        <XCircle size={13} /> Failed
-      </span>
-    )
-  if (p.checks === 'pending')
-    return (
-      <span className="inline-flex items-center gap-1 text-ink2" title="Checks are running">
-        <Loader2 size={13} className="animate-spin" /> Running
-      </span>
-    )
-  if (p.checks === 'success')
-    return (
-      <span className="inline-flex items-center gap-1 text-add" title="Checks passed">
-        <CheckCircle2 size={13} /> Passed
-      </span>
-    )
+const CHECKS: Record<string, [typeof XCircle, string, string]> = {
+  failure: [XCircle, 'text-del', 'Checks failed'],
+  pending: [Loader2, 'text-ink3 animate-spin', 'Checks are running'],
+  success: [CheckCircle2, 'text-add', 'Checks passed'],
+  none: [CircleDashed, 'text-ink3', 'No checks'],
+}
+
+const REVIEW: Record<NonNullable<PullRequest['review']>, string> = {
+  approved: 'approved',
+  changes: 'changes requested',
+  required: 'waiting for review',
+}
+
+const ref = (p: PullRequest) => `${p.repo.split('/')[1]}#${p.number}`
+
+function Row({
+  p,
+  icon,
+  note,
+  tip,
+  compact,
+}: {
+  p: PullRequest
+  icon: React.ReactNode
+  note?: React.ReactNode
+  tip: string
+  compact: boolean
+}) {
   return (
-    <span className="inline-flex items-center gap-1 text-ink3" title="No checks on this pull request">
-      <CircleDashed size={13} /> No checks
-    </span>
+    <li>
+      <a
+        href={pullHash(p)}
+        data-nav
+        title={tip}
+        className={cx(
+          '-mx-2 flex min-w-0 items-center gap-2.5 rounded-md px-2 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none',
+          compact ? 'py-1' : 'py-1.5',
+        )}
+      >
+        {icon}
+        <span className="min-w-0 flex-1 truncate text-[13px]" data-no-translate>
+          {p.title}
+        </span>
+        {note && <span className="shrink-0 text-[12px]">{note}</span>}
+        <span className="w-36 shrink-0 truncate text-right text-[12px] text-ink3" data-no-translate>
+          {ref(p)}
+        </span>
+      </a>
+    </li>
   )
 }
 
-const REVIEW: Record<NonNullable<PullRequest['review']>, [string, string]> = {
-  approved: ['Approved', 'text-add'],
-  changes: ['Changes requested', 'text-del'],
-  required: ['Waiting for review', 'text-ink3'],
-}
-
-const row =
-  'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-line py-2 hover:bg-sunken/60 focus-visible:bg-sunken focus-visible:outline-none @2xl:flex-nowrap'
-const ref = (p: PullRequest) => `${p.repo.split('/')[1]}#${p.number}`
-
-function Group({ title, n, children }: { title: string; n: number; children: React.ReactNode }) {
+function Group({ title, items }: { title: string; items: React.ReactNode[] }) {
+  const [all, setAll] = useState(false)
+  if (!items.length) return null
   return (
     <>
       <h3 className="mt-3 mb-0.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase">
-        {title} <span className="font-normal tabular-nums">{n}</span>
+        {title} <span className="font-normal tabular-nums">{items.length}</span>
       </h3>
-      <ul>{children}</ul>
+      <ul>{all ? items : items.slice(0, FIRST)}</ul>
+      {items.length > FIRST && (
+        <button onClick={() => setAll(!all)} className="mt-0.5 text-[12px] text-ink3 hover:text-ink2">
+          {all ? 'Show fewer' : `Show ${items.length - FIRST} more`}
+        </button>
+      )}
     </>
   )
 }
 
-export function PullsSection({ desk }: { desk: Desk }) {
+export function PullsSection({ desk, compact = false }: { desk: Desk; compact?: boolean }) {
   if (!desk.pulls) return null
   const asked = desk.pulls.reviewRequested.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
   const mine = desk.pulls.mine
   // eslint-disable-next-line react-hooks/purity -- the age only needs to be right to the hour
   const now = Date.now()
+
+  const waitingRows = asked.map((p) => {
+    const long = now - Date.parse(p.createdAt) > 2 * DAY
+    return (
+      <Row
+        key={pullHash(p)}
+        p={p}
+        compact={compact}
+        icon={<Eye size={14} className="shrink-0 text-acc" />}
+        note={long && <span className="text-del">{`waiting ${waited(p.createdAt)}`}</span>}
+        tip={`${p.title}\n${ref(p)} by ${p.author} · +${p.additions} −${p.deletions} · waiting ${waited(p.createdAt)}`}
+      />
+    )
+  })
+
+  const mineRows = mine.map((p) => {
+    const [Icon, tone, said] = CHECKS[p.checks ?? 'none'] ?? CHECKS.none
+    const note = p.conflict ? (
+      <span className="text-del">conflicts</span>
+    ) : p.review === 'changes' ? (
+      <span className="text-del">changes requested</span>
+    ) : p.unresolved > 0 ? (
+      <span className="text-warn">{`${p.unresolved} unresolved`}</span>
+    ) : p.draft ? (
+      <span className="text-ink3">draft</span>
+    ) : null
+    const tip = [
+      p.title,
+      [
+        said,
+        p.review && REVIEW[p.review],
+        p.talk ? `${p.talk} ${p.talk === 1 ? 'comment' : 'comments'}` : null,
+        `updated ${ago(p.updatedAt)}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ].join('\n')
+    return (
+      <Row
+        key={pullHash(p)}
+        p={p}
+        compact={compact}
+        icon={<Icon size={14} className={cx('shrink-0', tone)} aria-label={said} />}
+        note={note}
+        tip={tip}
+      />
+    )
+  })
+
   return (
-    <section aria-label="Pull requests" className="@container">
+    <section aria-label="Pull requests">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">
-          Pull requests <span className="font-normal text-ink3 tabular-nums">{asked.length + mine.length}</span>
-        </h2>
-        <a href="#/pulls" className="text-[12px] text-acc hover:underline">
-          All pull requests →
+        <h2 className="text-[15px] font-semibold">Pull requests</h2>
+        <a href="#/pulls" className="text-[12px] text-ink3 hover:text-acc">
+          All →
         </a>
       </div>
       {!asked.length && !mine.length && (
         <p className="mt-2 text-[13px] text-ink3">Nothing waits for your review, and you have no open pull requests.</p>
       )}
-      {asked.length > 0 && (
-        <Group title="Waiting for your review" n={asked.length}>
-          {asked.map((p) => (
-            <li key={pullHash(p)}>
-              <a href={pullHash(p)} data-nav className={row}>
-                <Eye size={14} className="shrink-0 text-acc" />
-                <span className="min-w-[60%] flex-1 truncate text-[13px] @2xl:min-w-0" data-no-translate>
-                  {p.title}
-                </span>
-                <span className="flex shrink-0 items-center gap-3 text-[12px] text-ink3">
-                  <span className="font-mono text-[11px]">{ref(p)}</span>
-                  <span>{p.author}</span>
-                  <span className="tabular-nums">{`+${p.additions} −${p.deletions}`}</span>
-                  <span className={cx(now - Date.parse(p.createdAt) > 2 * DAY && 'text-del')}>
-                    {`waiting ${waited(p.createdAt)}`}
-                  </span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </Group>
-      )}
-      {mine.length > 0 && (
-        <Group title="Yours" n={mine.length}>
-          {mine.map((p) => {
-            const review = p.review && REVIEW[p.review]
-            return (
-              <li key={pullHash(p)}>
-                <a href={pullHash(p)} data-nav className={row}>
-                  <GitPullRequest size={14} className={cx('shrink-0', p.draft ? 'text-ink3' : 'text-ink2')} />
-                  <span className="min-w-[60%] flex-1 truncate text-[13px] @2xl:min-w-0" data-no-translate>
-                    {p.title}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-3 text-[12px] text-ink3">
-                    <span className="font-mono text-[11px]">{ref(p)}</span>
-                    {p.draft && <span>Draft</span>}
-                    {p.conflict && <span className="text-del">Conflicts</span>}
-                    {review && <span className={review[1]}>{review[0]}</span>}
-                    {p.unresolved > 0 && (
-                      <span className="text-warn" title="Review threads nobody resolved yet">
-                        {`${p.unresolved} unresolved`}
-                      </span>
-                    )}
-                    {p.talk > 0 && (
-                      <span className="inline-flex items-center gap-1" title="Comments">
-                        <MessageSquare size={12} /> {p.talk}
-                      </span>
-                    )}
-                    <Checks p={p} />
-                    <span className="w-20 text-right">{ago(p.updatedAt)}</span>
-                  </span>
-                </a>
-              </li>
-            )
-          })}
-        </Group>
-      )}
+      <Group title="Waiting for your review" items={waitingRows} />
+      <Group title="Yours" items={mineRows} />
     </section>
   )
 }

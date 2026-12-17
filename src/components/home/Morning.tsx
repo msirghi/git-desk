@@ -7,7 +7,7 @@ import { pullHash } from '../../lib/format'
 import { openIssue } from '../../lib/jira'
 import { ago } from '../../lib/time'
 import type { Desk } from '../../useDesk'
-import { useMorning } from './useMorning'
+import type { useMorning } from './useMorning'
 
 const DAY = 24 * 3600_000
 
@@ -25,8 +25,7 @@ function Line({ tone, children }: { tone?: 'bad' | 'good'; children: ReactNode }
 
 const link = 'text-acc hover:underline'
 
-export function Morning({ desk, jira }: { desk: Desk; jira: boolean }) {
-  const m = useMorning(jira)
+export function Morning({ desk, m }: { desk: Desk; m: ReturnType<typeof useMorning> }) {
   if (!m.since) return null
   const mine = desk.pulls?.mine ?? []
   const asked = desk.pulls?.reviewRequested ?? []

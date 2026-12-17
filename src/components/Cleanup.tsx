@@ -25,7 +25,7 @@ export function CleanupButton({ desk }: { desk: Desk }) {
   )
 }
 
-function CleanupDialog({ desk, onClose }: { desk: Desk; onClose: () => void }) {
+export function CleanupDialog({ desk, onClose }: { desk: Desk; onClose: () => void }) {
   const [list, setList] = useState<CleanupRepo[] | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [trees, setTrees] = useState<Set<string>>(new Set())

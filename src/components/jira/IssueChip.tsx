@@ -49,6 +49,7 @@ export function IssueChip({
           openIssue(key)
         }}
         title={`${key}: ${issue.summary}`}
+        data-tip-info
         aria-label={`${key}: ${issue.status.name}`}
         className="relative z-10 shrink-0 rounded hover:ring-1 hover:ring-acc"
       >
@@ -76,6 +77,7 @@ function ChipFor({
         openIssue(issueKey)
       }}
       title={issue ? `${issueKey}: ${issue.summary}` : `Open ${issueKey}`}
+      data-tip-info
       className={cx(
         'relative z-10 inline-flex max-w-full items-center gap-1.5 overflow-hidden rounded-md border border-line2 px-1.5 py-0.5 text-[12px] hover:border-acc',
         withSummary && issue ? 'min-w-0 shrink' : 'shrink-0',
@@ -127,6 +129,7 @@ export function JiraLink({ text }: { text: string | null | undefined }) {
       onClick={go}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)}
       title={issue ? `Open ${key} in Jira: ${issue.summary}` : `Open ${key} in Jira`}
+      data-tip-info
       className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line2 px-1.5 py-px text-[11px] hover:border-acc hover:text-acc"
     >
       <span className="font-mono text-ink2" data-no-translate>

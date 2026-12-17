@@ -444,6 +444,7 @@ export function Review({
                             latest.fresh(f.path) ? 'font-medium text-acc' : 'text-ink3',
                           )}
                           title={new Date(latest.at(f.path)!).toLocaleString()}
+                          data-tip-info
                         >
                           {sinceText(latest.now - latest.at(f.path)!)}
                         </span>

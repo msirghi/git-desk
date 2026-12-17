@@ -362,6 +362,7 @@ export function Home({
             <span
               className="font-mono text-[11px] text-ink3"
               title={`${r.changed} uncommitted ${r.changed === 1 ? 'file' : 'files'}`}
+              data-tip-info
             >
               {r.added > 0 || r.removed > 0 ? (
                 <>
@@ -591,7 +592,7 @@ function Sync({ r, busy }: { r: RepoSummary; busy?: SyncOp }) {
     )
   if (r.error)
     return (
-      <span className="text-[12px] text-del" title={r.error}>
+      <span className="text-[12px] text-del" title={r.error} data-tip-info>
         Can't read
       </span>
     )
@@ -602,13 +603,19 @@ function Sync({ r, busy }: { r: RepoSummary; busy?: SyncOp }) {
         key="b"
         className="text-ink2"
         title={`${r.behind} ${r.behind === 1 ? 'commit' : 'commits'} on the remote to pull`}
+        data-tip-info
       >
         ↓{r.behind}
       </span>,
     )
   if (r.ahead > 0)
     parts.push(
-      <span key="a" className="text-ink2" title={`${r.ahead} local ${r.ahead === 1 ? 'commit' : 'commits'} to push`}>
+      <span
+        key="a"
+        className="text-ink2"
+        title={`${r.ahead} local ${r.ahead === 1 ? 'commit' : 'commits'} to push`}
+        data-tip-info
+      >
         ↑{r.ahead}
       </span>,
     )
@@ -618,6 +625,7 @@ function Sync({ r, busy }: { r: RepoSummary; busy?: SyncOp }) {
         key="base"
         className="truncate text-ink3"
         title={`origin/${r.base} has ${r.baseBehind} ${r.baseBehind === 1 ? 'commit' : 'commits'} this branch doesn't have yet: merge or rebase ${r.base} to catch up`}
+        data-tip-info
       >
         {`${r.baseBehind} behind ${r.base}`}
       </span>,
@@ -628,6 +636,7 @@ function Sync({ r, busy }: { r: RepoSummary; busy?: SyncOp }) {
         key="s"
         className="truncate text-warn"
         title="Uncommitted changes lying here for a while: commit, stash or discard them"
+        data-tip-info
       >
         {`left ${ago(r.changedSince)}`}
       </span>,

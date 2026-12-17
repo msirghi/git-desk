@@ -120,7 +120,9 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
                   picked === s.hash && 'bg-acc-soft text-acc',
                 )}
               >
-                <span title={new Date(s.at).toLocaleString()}>{ago(s.at)}</span>
+                <span title={new Date(s.at).toLocaleString()} data-tip-info>
+                  {ago(s.at)}
+                </span>
                 <span className="text-[12px] text-ink3">
                   {s.files} {s.files === 1 ? 'file' : 'files'}
                 </span>

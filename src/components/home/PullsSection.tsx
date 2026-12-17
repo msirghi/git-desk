@@ -45,6 +45,7 @@ function Row({
         href={pullHash(p)}
         data-nav
         title={tip}
+        data-tip-info
         className={cx(
           '-mx-2 flex min-w-0 items-center gap-2.5 rounded-md px-2 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none',
           compact ? 'py-1' : 'py-1.5',

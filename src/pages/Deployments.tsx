@@ -154,7 +154,9 @@ function EnvRow({ env, repo, withHistory }: { env: EnvDeploys; repo: RepoDeploys
         <p className="mt-0.5 text-[12px] text-ink3">
           {d.ref && <span className="font-mono">{d.ref}</span>}
           {d.ref && ' · '}
-          <span title={when(d.at)}>{ago(d.at)}</span>
+          <span title={when(d.at)} data-tip-info>
+            {ago(d.at)}
+          </span>
           {d.by && ` · ${d.by}`}
           {!env.current && ` · ${WORD[d.state]}, nothing deployed before`}
           {env.current && env.behind !== null && (
@@ -185,7 +187,7 @@ function EnvRow({ env, repo, withHistory }: { env: EnvDeploys; repo: RepoDeploys
             >
               {short(env.latest.sha)}
             </a>
-            <span className="truncate text-ink3" title={when(env.latest.at)}>
+            <span className="truncate text-ink3" title={when(env.latest.at)} data-tip-info>
               {env.latest.ref} · {ago(env.latest.at)}
               {env.latest.by && ` · ${env.latest.by}`}
             </span>
@@ -265,7 +267,7 @@ function HistoryRow({ d, repo, current }: { d: Deployment; repo: RepoDeploys; cu
         {d.title ?? '—'}
       </span>
       <JiraLink text={d.title} />
-      <span className="shrink-0 text-ink3" title={when(d.at)}>
+      <span className="shrink-0 text-ink3" title={when(d.at)} data-tip-info>
         {d.ref && <span className="font-mono">{d.ref}</span>}
         {d.ref && ' · '}
         {ago(d.at)}
@@ -399,6 +401,7 @@ export function DeployedLine({ repoId, compact = false }: { repoId: string; comp
       <a
         href={`#/repo/${repoId}?tab=deployments`}
         title={title}
+        data-tip-info
         className="inline-flex shrink-0 items-center gap-1.5 text-[13px] whitespace-nowrap text-ink2 hover:text-ink"
       >
         <Rocket size={14} />

@@ -50,7 +50,9 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'A repository',
     keys: [
-      ['1 … 8', 'Changes, Commits, Branches, Compare, Stash, Scripts, Copilot, Deployments'],
+      [`${mod}P`, 'Go to a file by name'],
+      ['1 … 9', 'Files, Changes, Commits, Branches, Compare, Stash, Scripts, Copilot, Deployments'],
+      ['t / ⇧F', 'In Files: find a file by name / search the text of every file'],
       ['← / →', 'Previous / next tab, when the tabs have the focus'],
       ['u', 'Back to all repositories'],
       ['⌃`', 'Show or hide the terminal'],

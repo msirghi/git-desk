@@ -24,6 +24,7 @@ import { useHiddenRepos } from '../lib/hiddenRepos'
 import { closeTab, currentTab, tabLabel, useTabs, type Tab } from '../lib/tabs'
 import type { Desk } from '../useDesk'
 import { setSidebarNarrow, useSidebarNarrow } from '../lib/sidebarNarrow'
+import { keys } from '../lib/keyLabel'
 
 const FOLDED = 'git-desk:sidebar-open-groups'
 const REPOS_OPEN = 'git-desk:sidebar-repos-open'
@@ -76,7 +77,7 @@ function OpenItem({ t, i, desk }: { t: Tab; i: number; desk: Desk }) {
           aria-hidden
           className={cx('shrink-0 font-mono text-[10px] text-ink3 group-hover:hidden', active && 'hidden')}
         >
-          ⇧{i + 1}
+          {keys(`⇧${i + 1}`)}
         </span>
       )}
       <button
@@ -213,7 +214,7 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
       {tabs.length > 0 && (
         <>
           <h2 className="mx-2 mb-1 flex items-center justify-between text-[11px] font-semibold tracking-wide text-ink3 uppercase">
-            Open <span className="font-mono text-[10px] font-normal tracking-normal normal-case">⇧1…9</span>
+            Open <span className="font-mono text-[10px] font-normal tracking-normal normal-case">{keys('⇧1…9')}</span>
           </h2>
           <ul aria-label="Open" className="flex flex-col gap-0.5">
             {tabs.map((t, i) => (
@@ -334,7 +335,7 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
           className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2 text-[12px] text-ink3 hover:border-line2 hover:text-ink2"
         >
           <Search size={13} /> Search
-          <span className="ml-auto font-mono text-[11px]">⇧U</span>
+          <span className="ml-auto font-mono text-[11px]">{keys('⇧U')}</span>
         </button>
         <button
           onClick={() => setSidebarNarrow(true)}

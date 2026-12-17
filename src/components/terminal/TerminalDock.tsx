@@ -24,6 +24,7 @@ import {
   type Layout,
 } from '../../lib/terminalLayout'
 import { TerminalView } from './TerminalView'
+import { dropTerminal } from './liveTerminal'
 
 const OPEN_KEY = 'git-desk:terminal-open'
 const HEIGHT_KEY = 'git-desk:terminal-height'
@@ -82,14 +83,14 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
   )
 
   const create = useCallback(
-    (how: 'tab' | 'split') => {
+    (how: 'tab' | 'split', run?: 'copilot') => {
       if (creating.current) return
       creating.current = true
       // a first guess at the size; the terminal fits itself once it is drawn
       const cols = Math.max(40, Math.floor((window.innerWidth - 40) / (how === 'split' ? 16 : 8)))
       const rows = Math.max(8, Math.floor(((maxed ? maxHeight() : height) - 50) / 17))
       api
-        .openTerminal(repo.id, cols, rows)
+        .openTerminal(repo.id, cols, rows, run)
         .then((t) => {
           setTerms((m) => ({ ...m, [t.id]: t }))
           setLayout((l) => (how === 'split' ? split(l, t.id) : addTab(l, t.id)), true)
@@ -167,13 +168,15 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
     return () => window.removeEventListener('keydown', onKey, true)
   }, [toggle])
   useAsk('terminal', toggle)
-  useAsk('new-terminal', () => {
+  const newTab = (run?: 'copilot') => {
     if (!open) {
       localStorage.setItem(OPEN_KEY, '1')
       setOpen(true)
     }
-    create('tab')
-  })
+    create('tab', run)
+  }
+  useAsk('new-terminal', () => newTab())
+  useAsk('copilot-terminal', () => newTab('copilot'))
 
   // leave room under the page for the panel (and for sticky side lists)
   useEffect(() => {
@@ -188,6 +191,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
     setLayout((l) => removePane(l, id), true)
     setTerms(({ [id]: _gone, ...rest }) => rest)
     api.closeTerminal(id).catch(() => {})
+    dropTerminal(id)
   }
   const closeGroup = (g: Group) => g.panes.forEach(close)
 

@@ -15,6 +15,7 @@ import {
 } from '../../lib/homeLayout'
 import { cx } from '../../lib/format'
 import { Button } from '../../ui'
+import { keys } from '../../lib/keyLabel'
 
 type Drop = { column: 0 | 1; before: SectionId | null }
 
@@ -41,8 +42,8 @@ export function Customize({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
       <p className="mt-1 text-[13px] text-ink3">
-        Drag a section within or across the columns, or focus it and press ⌥↑ ⌥↓ to move, ⌥← ⌥→ for the other column, h
-        to hide or show. Kept in this browser.
+        Drag a section within or across the columns, or focus it and press {keys('⌥↑ ⌥↓')} to move, {keys('⌥← ⌥→')} for
+        the other column, h to hide or show. Kept in this browser.
       </p>
       <label className="mt-5 flex w-fit items-center gap-2 text-[13px] text-ink2">
         <input

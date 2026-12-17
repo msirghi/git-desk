@@ -19,6 +19,7 @@ import { cx } from '../../lib/format'
 import { ago } from '../../lib/time'
 import { Button } from '../../ui'
 import { Dialog } from '../../components/Dialog'
+import { keys } from '../../lib/keyLabel'
 
 /** The card on the Copilot tab. */
 export function TestBranchCard({ repo, onOpen }: { repo: RepoSummary; onOpen: () => void }) {
@@ -291,7 +292,7 @@ export function TestBranchDialog({
         <Button kind="primary" disabled={!plan || busy || !prompt.trim() || !url.trim()} onClick={() => void go()}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
           {busy && start ? 'Starting the app…' : 'Start testing'}
-          <kbd className="ml-1 text-[11px] opacity-70">⌘↵</kbd>
+          <kbd className="ml-1 text-[11px] opacity-70">{keys('⌘↵')}</kbd>
         </Button>
       </div>
     </Dialog>

@@ -187,8 +187,8 @@ export const api = {
   scripts: (id: string) => call<ProjectScripts>(`${repo(id)}/scripts`),
   terminals: (repoId: string) =>
     call<{ supported: boolean; terminals: TerminalInfo[] }>(`/api/terminals?${qs({ repo: repoId })}`),
-  openTerminal: (repoId: string, cols: number, rows: number) =>
-    call<TerminalInfo>('/api/terminals', { body: { op: 'open', repoId, cols, rows } }),
+  openTerminal: (repoId: string, cols: number, rows: number, run?: 'copilot') =>
+    call<TerminalInfo>('/api/terminals', { body: { op: 'open', repoId, cols, rows, run } }),
   terminalTicket: (id: string) => call<{ ticket: string }>('/api/terminals', { body: { op: 'ticket', id } }),
   closeTerminal: (id: string) => call<{ ok: true }>('/api/terminals', { body: { op: 'close', id } }),
   jobs: (id: string) => call<Job[]>(`${repo(id)}/jobs`),

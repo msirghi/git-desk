@@ -4,6 +4,7 @@
 // what it does shows nothing. The title moves to `data-tip` so the browser's own tooltip
 // never shows; an icon-only button keeps its name for screen readers as `aria-label`.
 import { useEffect } from 'react'
+import { keys } from './keyLabel'
 
 const DELAY = 200
 
@@ -57,7 +58,7 @@ export function useTooltips() {
       target = el
       timer = window.setTimeout(() => {
         if (target !== el || !el.isConnected) return
-        tip.textContent = text
+        tip.textContent = keys(text)
         tip.hidden = false
         place(el)
       }, DELAY)

@@ -2,16 +2,15 @@
 import { Keyboard } from 'lucide-react'
 import { SHORTCUTS } from './review/useReviewNav'
 import { Dialog } from './Dialog'
-
-const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+import { IS_MAC, keys } from '../lib/keyLabel'
 
 const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Anywhere',
     keys: [
-      [`${mod}K`, 'Command palette: actions, repositories, issues'],
+      [`⌘K`, 'Command palette: actions, repositories, issues'],
       ['⇧U', 'Search repositories, pull requests and commits'],
-      [`${mod}E`, 'Recent files, in every repository'],
+      [`⌘E`, 'Recent files, in every repository'],
       ['?', 'This sheet'],
       ['Esc', 'Close a dialog or a panel'],
     ],
@@ -50,13 +49,13 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'A repository',
     keys: [
-      [`${mod}P`, 'Go to a file by name'],
+      [`⌘P`, 'Go to a file by name'],
       ['1 … 9', 'Files, Changes, Commits, Branches, Compare, Stash, Scripts, Copilot, Deployments'],
       ['t / ⇧F', 'In Files: find a file by name / search the text of every file'],
       ['← / →', 'Previous / next tab, when the tabs have the focus'],
       ['u', 'Back to all repositories'],
       ['⌃`', 'Show or hide the terminal'],
-      [`${mod === '⌘' ? '⌘' : 'Ctrl+⇧'}\\`, 'Another terminal beside this one'],
+      [IS_MAC ? '⌘\\' : 'Ctrl+Shift+\\', 'Another terminal beside this one'],
     ],
   },
   {
@@ -83,9 +82,9 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
               <dl className="mt-2 space-y-1.5">
                 {g.keys.map(([k, what]) => (
                   <div key={k} className="flex items-baseline gap-3 text-[13px]">
-                    <dt className="w-24 shrink-0">
+                    <dt className={IS_MAC ? 'w-24 shrink-0' : 'w-32 shrink-0'}>
                       <kbd className="rounded border border-line2 bg-sunken px-1.5 py-px font-mono text-[11px] whitespace-nowrap">
-                        {k}
+                        {keys(k)}
                       </kbd>
                     </dt>
                     <dd className="text-ink2">{what}</dd>

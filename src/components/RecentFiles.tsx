@@ -9,6 +9,7 @@ import { useRecentFiles, type RecentFile } from '../lib/recentFiles'
 import { ago } from '../lib/time'
 import type { Desk } from '../useDesk'
 import { Dialog } from './Dialog'
+import { keys } from '../lib/keyLabel'
 
 export function RecentFiles({ desk, onClose }: { desk: Desk; onClose: () => void }) {
   const all = useRecentFiles()
@@ -91,7 +92,7 @@ export function RecentFiles({ desk, onClose }: { desk: Desk; onClose: () => void
         })}
       </ul>
       <p className="border-t border-line px-4 py-2 text-[11px] text-ink3">
-        Enter opens it in your editor · ⌥Enter its repository here
+        Enter opens it in your editor · {keys('⌥')}Enter its repository here
       </p>
     </Dialog>
   )

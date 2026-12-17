@@ -115,7 +115,10 @@ function shellEnv(): NodeJS.ProcessEnv {
   return env
 }
 
-export function openTerminal(repo: RepoRef, cols?: unknown, rows?: unknown): TerminalInfo {
+/** Programs a new terminal may start with, by name: nothing else is typed into a shell for you. */
+const STARTERS: Record<string, string> = { copilot: 'copilot' }
+
+export function openTerminal(repo: RepoRef, cols?: unknown, rows?: unknown, run?: unknown): TerminalInfo {
   if (!terminalsSupported()) throw new GitError('Terminals need macOS or Linux with the script command')
   if (listTerminals().length >= MAX_TERMINALS) throw new GitError(`At most ${MAX_TERMINALS} terminals: close one first`)
   const size = { cols: clamp(cols, 10, 500, 100), rows: clamp(rows, 4, 300, 30) }
@@ -149,6 +152,9 @@ export function openTerminal(repo: RepoRef, cols?: unknown, rows?: unknown): Ter
     ended: false,
   }
   terms.set(t.id, t)
+  // typed ahead: the shell reads it once it is ready, as if you had typed it
+  const start = typeof run === 'string' ? STARTERS[run] : undefined
+  if (start) child.stdin?.write(`${start}\r`)
 
   const decoder = new StringDecoder('utf8')
   const emit = (text: string) => {

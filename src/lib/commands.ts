@@ -12,7 +12,8 @@ export interface Command {
   run: () => void
 }
 
-export type Ask = 'commit' | 'new-pull' | 'new-branch' | 'undo' | 'test-branch' | 'terminal' | 'new-terminal'
+export type Ask =
+  'commit' | 'new-pull' | 'new-branch' | 'undo' | 'test-branch' | 'terminal' | 'new-terminal' | 'copilot-terminal'
 const EVENT = 'git-desk:ask'
 let pending: Ask | null = null
 
@@ -76,6 +77,7 @@ export function commandsFor(desk: Desk, repo: RepoSummary | null): Command[] {
       { id: 'undo', label: 'Undo a commit, rebase, reset or pull…', run: () => ask('undo') },
       { id: 'terminal', label: 'Show or hide the terminal', hint: 'Ctrl+`', run: () => ask('terminal') },
       { id: 'new-terminal', label: 'New terminal', hint: r, run: () => ask('new-terminal') },
+      { id: 'copilot-terminal', label: 'Copilot in a terminal', hint: r, run: () => ask('copilot-terminal') },
       { id: 'tab-changes', label: 'Go to Changes', run: tab(repo, 'changes') },
       { id: 'tab-commits', label: 'Go to Commits', run: tab(repo, 'commits') },
       { id: 'tab-branches', label: 'Go to Branches', run: tab(repo, 'branches') },

@@ -4,6 +4,7 @@ import { FileText, Loader2, Search } from 'lucide-react'
 import { cx } from '../lib/format'
 import { filesOf, findFiles, openFile } from '../lib/repoFiles'
 import { Dialog } from './Dialog'
+import { keys } from '../lib/keyLabel'
 
 const RECENT = (id: string) => `git-desk:quick-open:${id}`
 
@@ -112,7 +113,7 @@ export function QuickOpen({ repoId, repoName, onClose }: { repoId: string; repoN
         </ul>
         <p className="flex gap-3 border-t border-line px-3 py-1.5 text-[11px] text-ink3">
           <span>↑↓ to move</span>
-          <span>↵ to open</span>
+          <span>{keys('↵')} to open</span>
           <span>esc to close</span>
         </p>
       </div>

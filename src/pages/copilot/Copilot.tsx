@@ -27,6 +27,7 @@ import { useCopilot } from './useCopilot'
 import { useAsk } from '../../lib/commands'
 import { TestBranchDialog } from './BranchTest'
 import { LiveTestReport, TestHistory } from './TestReport'
+import { keys } from '../../lib/keyLabel'
 
 type State = ReturnType<typeof useCopilot>
 
@@ -102,8 +103,8 @@ function Install() {
         npm install -g @github/copilot{'\n'}copilot
       </pre>
       <p className="mt-2 text-[12px] text-ink3">
-        Or <span className="font-mono">brew install copilot-cli</span>. It needs a Copilot subscription. Reef looks
-        for the <span className="font-mono">copilot</span> command on the PATH it was started with.
+        Or <span className="font-mono">brew install copilot-cli</span>. It needs a Copilot subscription. Reef looks for
+        the <span className="font-mono">copilot</span> command on the PATH it was started with.
       </p>
     </div>
   )
@@ -239,7 +240,7 @@ function TaskForm({ c, repo }: { c: State; repo: RepoSummary }) {
               disabled={!c.prompt.trim() || c.busy}
             >
               {c.busy ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} Start
-              <kbd className="text-[10px] opacity-70">⌘↵</kbd>
+              <kbd className="text-[10px] opacity-70">{keys('⌘↵')}</kbd>
             </Button>
           </div>
         </div>

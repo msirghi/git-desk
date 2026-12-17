@@ -44,6 +44,7 @@ import { notify } from '../lib/notify'
 import { api, type ReleaseInfo } from '../lib/api'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
+import { keys } from '../lib/keyLabel'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
@@ -259,7 +260,7 @@ function Editor() {
     <section className="mt-12 border-t border-line pt-6">
       <h2 className="text-[15px] font-semibold">Editor</h2>
       <p className="mt-1 text-[13px] text-ink2">
-        “Open in editor” on a file, ⌥-click on a line number, and line numbers in blame open the file here.
+        “Open in editor” on a file, {keys('⌥')}-click on a line number, and line numbers in blame open the file here.
       </p>
       <div className="mt-4">
         <Segmented
@@ -357,7 +358,9 @@ function TextSize() {
         <span className="text-[13px] text-ink2">Terminal</span>
         <div>
           <Segmented options={TERM_SIZES} value={term} label={(n) => `${n}`} onChange={setTermSize} />
-          <p className="mt-1 text-[12px] text-ink3">Or ⌘+ and ⌘− in a terminal, ⌘0 to go back to the code size.</p>
+          <p className="mt-1 text-[12px] text-ink3">
+            Or {keys('⌘')}+ and {keys('⌘')}− in a terminal, {keys('⌘')}0 to go back to the code size.
+          </p>
         </div>
       </div>
       <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[length:var(--code-size,12px)] leading-[calc(var(--code-size,12px)*1.66)] whitespace-pre">

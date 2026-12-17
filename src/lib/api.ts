@@ -15,6 +15,7 @@ import type {
   RepoSettings,
   CodeHit,
   GrepHit,
+  BranchPull,
   CommitPull,
   MarkdownFile,
   MergePreview,
@@ -246,6 +247,8 @@ export const api = {
     ).then((r) => r.text),
   commitPull: (id: string, hash: string, subject: string) =>
     call<CommitPull | null>(`${repo(id)}/commit-pull?${qs({ hash, subject })}`),
+  branchPull: (id: string, branch: string) =>
+    call<BranchPull | null>(`${repo(id)}/branch-pull?branch=${encodeURIComponent(branch)}`),
   tree: (id: string) => call<{ files: string[]; cut: boolean }>(`${repo(id)}/tree`),
   grep: (id: string, o: { q: string; caseSensitive: boolean; word: boolean; regex: boolean; path: string }) =>
     call<{ hits: GrepHit[]; cut: boolean }>(

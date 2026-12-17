@@ -20,12 +20,13 @@ import {
   FlaskConical,
   GitCommitHorizontal,
   GitPullRequest,
+  GitPullRequestDraft,
   GitPullRequestCreate,
   Loader2,
   SquareTerminal,
   Undo2,
 } from 'lucide-react'
-import type { Commit, ConflictState, FileChange, RepoSummary } from '../../shared/types.ts'
+import type { BranchPull, Commit, ConflictState, FileChange, RepoSummary } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api } from '../lib/api'
 import { cx } from '../lib/format'
@@ -171,6 +172,53 @@ function pullOfBranch(desk: Desk, repo: RepoSummary) {
   )
 }
 
+/** The open pull request from this branch: from the lists already loaded at once, then asked of GitHub. */
+function useBranchPull(desk: Desk, repo: RepoSummary): BranchPull | null {
+  const known = pullOfBranch(desk, repo)
+  const branch = repo.detached || repo.branch === repo.base ? '' : repo.branch
+  const key = `${repo.id}:${branch}`
+  const [asked, setAsked] = useState<{ key: string; pull: BranchPull | null } | null>(null)
+  const fetchedAt = desk.pulls?.fetchedAt
+  useEffect(() => {
+    if (!branch || !repo.remote) return
+    let stale = false
+    api.branchPull(repo.id, branch).then(
+      (pull) => !stale && setAsked({ key, pull }),
+      () => {},
+    )
+    return () => {
+      stale = true
+    }
+  }, [repo.id, repo.remote, branch, key, fetchedAt])
+  if (!branch) return null
+  if (asked?.key === key) return asked.pull
+  return known
+}
+
+function BranchPullChip({ pull }: { pull: BranchPull }) {
+  const state = pull.draft
+    ? { tone: 'bg-sunken text-ink2', word: 'Draft' }
+    : pull.review === 'approved'
+      ? { tone: 'bg-add-soft text-add', word: 'Approved' }
+      : pull.review === 'changes'
+        ? { tone: 'bg-del-soft text-del', word: 'Changes requested' }
+        : { tone: 'bg-acc-soft text-acc', word: 'Open' }
+  const Icon = pull.draft ? GitPullRequestDraft : GitPullRequest
+  return (
+    <a
+      href={`#/pull/${pull.host}/${pull.repo}/${pull.number}`}
+      title={`#${pull.number} ${pull.title}\n${state.word} · open the pull request`}
+      data-tip-info
+      className={cx(
+        'inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium tabular-nums hover:brightness-110',
+        state.tone,
+      )}
+    >
+      <Icon size={13} /> #{pull.number}
+    </a>
+  )
+}
+
 export function RepoPage({
   repo,
   desk,
@@ -218,7 +266,7 @@ export function RepoPage({
     u: onBack,
   })
   const pulls = openPullsOf(desk, repo.id)
-  const branchPull = pullOfBranch(desk, repo)
+  const branchPull = useBranchPull(desk, repo)
   const [newPull, setNewPull] = useState(false)
   const { toast } = desk
   const closePull = useCallback(() => setNewPull(false), [])
@@ -252,6 +300,7 @@ export function RepoPage({
         <RepoSwitch repo={repo} repos={desk.repos ?? []} />
         <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink2">
           <BranchName name={repo.branch} className="min-w-[6rem] shrink text-ink" />
+          {branchPull && <BranchPullChip pull={branchPull} />}
           <IssueChip text={repo.detached ? null : repo.branch} statusOnly />
           {repo.detached && <span className="shrink-0 text-warn">(detached)</span>}
           {!repo.detached && repo.branch !== repo.base && (
@@ -347,18 +396,6 @@ export function RepoPage({
           ))}
         </div>
         <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-          {branchPull && (
-            <a
-              href={`#/pull/${branchPull.host}/${branchPull.repo}/${branchPull.number}`}
-              title={`Open the pull request from ${repo.branch}: ${branchPull.title}`}
-              className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-acc hover:underline"
-            >
-              <GitPullRequest size={14} className="shrink-0" />
-              <span className="shrink-0">#{branchPull.number}</span>
-              <span className="max-w-[12rem] truncate">{branchPull.title}</span>
-              {branchPull.draft && <span className="shrink-0 text-ink3">(draft)</span>}
-            </a>
-          )}
           {canPull && !branchPull && (
             <button
               onClick={() => setNewPull(true)}

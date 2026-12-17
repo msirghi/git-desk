@@ -2,7 +2,15 @@
 // never sees or stores a GitHub token. Works for github.com and GitHub Enterprise
 // (every host `gh auth status` lists).
 import { spawn } from 'node:child_process'
-import type { FileChange, PullComment, PullDetail, PullLists, PullRequest, ReviewDraft } from '../shared/types.ts'
+import type {
+  FileChange,
+  PullComment,
+  PullDetail,
+  PullLists,
+  PullRequest,
+  ReviewDraft,
+  BranchPull,
+} from '../shared/types.ts'
 import { GitError, fingerprint, parseDiff } from './git.ts'
 import { listRepos, remoteOf, type RepoRef } from './repos.ts'
 import { checksOf, reviewersOf, reviewsOf, threadsOf, viewerLogin } from './pullActions.ts'
@@ -437,4 +445,48 @@ export async function submitReview(p: PullRef, draft: ReviewDraft): Promise<void
     input: JSON.stringify(payload),
   })
   cache = null
+}
+
+/** The open pull request whose head is this branch, asked of GitHub in the repository's folder. */
+export async function branchPull(cwd: string, branch: string): Promise<BranchPull | null> {
+  const out = await gh(
+    [
+      'pr',
+      'list',
+      '--head',
+      branch,
+      '--state',
+      'open',
+      '--limit',
+      '1',
+      '--json',
+      'number,title,url,isDraft,reviewDecision',
+    ],
+    { cwd, timeoutMs: 15_000 },
+  )
+  const [p] = JSON.parse(out || '[]') as {
+    number: number
+    title: string
+    url: string
+    isDraft: boolean
+    reviewDecision: string | null
+  }[]
+  if (!p) return null
+  const m = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/\d+/.exec(p.url)
+  if (!m) return null
+  return {
+    host: m[1],
+    repo: m[2],
+    number: p.number,
+    title: p.title,
+    draft: p.isDraft,
+    review:
+      p.reviewDecision === 'APPROVED'
+        ? 'approved'
+        : p.reviewDecision === 'CHANGES_REQUESTED'
+          ? 'changes'
+          : p.reviewDecision === 'REVIEW_REQUIRED'
+            ? 'required'
+            : null,
+  }
 }

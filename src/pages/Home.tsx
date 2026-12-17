@@ -260,7 +260,8 @@ export function Home({
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Your work</h1>
         <div className="flex items-center gap-1">
-          <Button kind="ghost" onClick={onPulls} title="Pull requests that involve you">
+          {/* the sidebar has these on wider screens */}
+          <Button kind="ghost" className="md:hidden" onClick={onPulls} title="Pull requests that involve you">
             <GitPullRequest size={16} /> Pull requests
             {waiting > 0 && (
               <span className="rounded-full bg-acc px-1.5 text-[11px] font-semibold text-white tabular-nums">
@@ -271,14 +272,14 @@ export function Home({
           <a
             href="#/issues"
             title="Issues assigned to you"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
+            className="inline-flex h-8 md:hidden items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
           >
             <CircleDot size={16} /> <span className="hidden sm:inline">Issues</span>
           </a>
           <a
             href="#/deployments"
             title="What is deployed where, in every repository"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
+            className="inline-flex h-8 md:hidden items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink2 hover:bg-sunken hover:text-ink"
           >
             <Rocket size={16} /> <span className="hidden sm:inline">Deployments</span>
           </a>
@@ -291,7 +292,7 @@ export function Home({
           >
             <LayoutGrid size={17} />
           </Button>
-          <Button kind="ghost" className="px-2" title="Settings" onClick={onSettings}>
+          <Button kind="ghost" className="px-2 md:hidden" title="Settings" onClick={onSettings}>
             <Settings size={17} />
           </Button>
         </div>

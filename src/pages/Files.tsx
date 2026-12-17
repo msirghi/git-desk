@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import type { GrepHit, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
+import { OPEN_FILE_EVENT, filesOf, findFiles } from '../lib/repoFiles'
 import { cx } from '../lib/format'
 import { highlightFile } from '../lib/highlight'
 import { editor, editorName } from '../lib/editor'
@@ -49,7 +50,7 @@ export function Files({ repo }: { repo: RepoSummary }) {
 
   useEffect(() => {
     let stale = false
-    api.tree(repo.id).then(
+    filesOf(repo.id, true).then(
       (r) => {
         if (stale) return
         setFiles(r.files)
@@ -60,6 +61,18 @@ export function Files({ repo }: { repo: RepoSummary }) {
     return () => {
       stale = true
     }
+  }, [repo.id])
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ repoId: string; path: string; line?: number }>).detail
+      if (d.repoId !== repo.id) return
+      setMode('files')
+      setQ('')
+      setOpen({ path: d.path, line: d.line })
+    }
+    window.addEventListener(OPEN_FILE_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_FILE_EVENT, onOpen)
   }, [repo.id])
 
   useEffect(() => {
@@ -242,24 +255,6 @@ function buildTree(paths: string[]): Dir {
   return root
 }
 
-/** Letters of the query in order, the closer together and nearer the file name the better. */
-function score(path: string, q: string): number {
-  const p = path.toLowerCase()
-  const name = p.slice(p.lastIndexOf('/') + 1)
-  if (name.startsWith(q)) return 1000 - name.length
-  if (name.includes(q)) return 800 - name.length
-  if (p.includes(q)) return 600 - p.length / 10
-  let gaps = 0
-  let last = -1
-  for (const c of q) {
-    const at = p.indexOf(c, last + 1)
-    if (at < 0) return -1
-    if (last >= 0) gaps += at - last - 1
-    last = at
-  }
-  return 300 - gaps - p.length / 20
-}
-
 function withParents(s: Set<string>, path: string | null): Set<string> {
   if (!path) return s
   const next = new Set(s)
@@ -293,12 +288,7 @@ function FilesPane({
   const query = q.trim().toLowerCase().replace(/\s+/g, '')
   const matches = useMemo(() => {
     if (!files || !query) return null
-    const out: { path: string; s: number }[] = []
-    for (const p of files) {
-      const s = score(p, query)
-      if (s >= 0) out.push({ path: p, s })
-    }
-    return out.sort((a, b) => b.s - a.s).slice(0, 200)
+    return findFiles(files, query).map((path) => ({ path }))
   }, [files, query])
   const toggle = (path: string) =>
     setExpanded((s) => {

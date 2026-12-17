@@ -276,7 +276,7 @@ export function FileIcon({ status, size = 14 }: { status: FileChange['status']; 
 
 export function LineStats({ file }: { file: FileChange }) {
   return (
-    <span className="font-mono text-[11px] tabular-nums">
+    <span className="shrink-0 font-mono text-[11px] whitespace-nowrap tabular-nums">
       <span className="text-add">+{file.additions}</span> <span className="text-del">−{file.deletions}</span>
     </span>
   )

@@ -41,6 +41,8 @@ import { Commits } from './Commits'
 import { Compare } from './Compare'
 import { Stashes } from './Stashes'
 import { Files } from './Files'
+import { QuickOpen } from '../components/QuickOpen'
+import { OPEN_FILE_EVENT } from '../lib/repoFiles'
 import { Branches } from './Branches'
 import { Scripts } from './Scripts'
 import { PullDialog } from '../components/PullDialog'
@@ -51,14 +53,14 @@ import { TerminalDock } from '../components/terminal/TerminalDock'
 import { DeployedLine, RepoDeployments } from './Deployments'
 
 type Tab = 'changes' | 'files' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot' | 'deployments'
-const TABS: Tab[] = ['changes', 'commits', 'branches', 'compare', 'stash', 'files', 'scripts', 'copilot', 'deployments']
+const TABS: Tab[] = ['files', 'changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot', 'deployments']
 const tabInHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
   return TABS.includes(t as Tab) ? (t as Tab) : null
 }
 /** Work on the code, then things about the project. */
 const GROUPS: Tab[][] = [
-  ['changes', 'commits', 'branches', 'compare', 'stash', 'files'],
+  ['files', 'changes', 'commits', 'branches', 'compare', 'stash'],
   ['scripts', 'copilot', 'deployments'],
 ]
 const ICON: Record<Tab, typeof FileDiff> = {
@@ -180,7 +182,7 @@ export function RepoPage({
   onBack: () => void
   backLabel?: string
 }) {
-  const [tab, setTab] = useState<Tab>(() => tabInHash() ?? (repo.changed ? 'changes' : 'commits'))
+  const [tab, setTab] = useState<Tab>(() => tabInHash() ?? 'files')
   useEffect(() => {
     // "?tab=changes" in the address opens a tab (after a cherry-pick stopped on conflicts)
     const onHash = () => {
@@ -190,6 +192,26 @@ export function RepoPage({
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  // ⌘P (Ctrl+P): go to a file; the Files tab shows it
+  const [quickOpen, setQuickOpen] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.code === 'KeyP') {
+        e.preventDefault()
+        e.stopPropagation()
+        setQuickOpen(true)
+      }
+    }
+    const onOpen = (e: Event) => {
+      if ((e as CustomEvent<{ repoId: string }>).detail.repoId === repo.id) setTab('files')
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener(OPEN_FILE_EVENT, onOpen)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener(OPEN_FILE_EVENT, onOpen)
+    }
+  }, [repo.id])
   // 1–9 open a tab, u goes back to all repositories
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),
@@ -249,6 +271,7 @@ export function RepoPage({
         </div>
       </div>
 
+      {quickOpen && <QuickOpen repoId={repo.id} repoName={repo.name} onClose={() => setQuickOpen(false)} />}
       {undo && <UndoDialog repo={repo} desk={desk} onClose={() => setUndo(false)} />}
       {branchFrom && (
         <BranchDialog

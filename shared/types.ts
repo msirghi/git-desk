@@ -118,6 +118,16 @@ export interface Worktree {
   repoId?: string
 }
 
+/** The open pull request from a repository's current branch. */
+export interface BranchPull {
+  host: string
+  repo: string
+  number: number
+  title: string
+  draft: boolean
+  review: 'approved' | 'changes' | 'required' | null
+}
+
 export interface PullRequest {
   host: string
   /** "owner/name" as GitHub spells it. */

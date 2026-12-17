@@ -26,7 +26,6 @@ import { useListNav } from '../lib/useListNav'
 
 type PullsTab = 'all' | 'review' | 'reviewed' | 'mine'
 const TABS: PullsTab[] = ['all', 'review', 'reviewed', 'mine']
-const TAB_KEY = 'git-desk:pulls-tab'
 const LABEL: Record<PullsTab, string> = { all: 'All', review: 'To review', reviewed: 'Reviewed', mine: 'Yours' }
 const TAB_ICON: Record<PullsTab, typeof GitPullRequest> = {
   all: Inbox,
@@ -64,14 +63,8 @@ export function Pulls({
   onBack: () => void
   backLabel?: string
 }) {
-  const [tab, setTabState] = useState<PullsTab>(() => {
-    const t = localStorage.getItem(TAB_KEY) as PullsTab | null
-    return t && TABS.includes(t) ? t : 'all'
-  })
-  const setTab = (t: PullsTab) => {
-    localStorage.setItem(TAB_KEY, t)
-    setTabState(t)
-  }
+  // always opens on the first tab
+  const [tab, setTab] = useState<PullsTab>('all')
   // 1–4 open a tab, u goes back
   usePageKeys({
     ...Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t)])),

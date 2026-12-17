@@ -32,7 +32,9 @@ interface Open {
 const stateKey = (id: string) => `git-desk:files:${id}`
 function loadState(id: string): { mode: Mode; open: Open | null; q: string } {
   try {
-    return { mode: 'files', open: null, q: '', ...JSON.parse(sessionStorage.getItem(stateKey(id)) ?? '{}') }
+    // the file stays open; the finder, not the text search, is what you come back to
+    const saved = JSON.parse(sessionStorage.getItem(stateKey(id)) ?? '{}') as { open?: Open | null }
+    return { mode: 'files', open: saved.open ?? null, q: '' }
   } catch {
     return { mode: 'files', open: null, q: '' }
   }

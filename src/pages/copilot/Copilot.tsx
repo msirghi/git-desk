@@ -1,7 +1,20 @@
 // GitHub Copilot CLI from the app: give it a task in this repository or a new task folder,
 // watch it work, then review what changed. Each run is one step in Snapshots, to undo.
 import { useCallback, useState } from 'react'
-import { Bot, CircleCheck, CircleX, FileText, Loader2, Play, Square, SquareTerminal } from 'lucide-react'
+import {
+  Bot,
+  CircleCheck,
+  CircleX,
+  FileText,
+  FlaskConical,
+  FolderGit2,
+  History,
+  Loader2,
+  MessageSquareText,
+  Play,
+  Square,
+  SquareTerminal,
+} from 'lucide-react'
 import type { CopilotMode, Job, RepoSummary } from '../../../shared/types.ts'
 import { openFile } from '../../lib/editor'
 import { cx } from '../../lib/format'
@@ -12,7 +25,7 @@ import { Button } from '../../ui'
 import { Output } from '../scripts/Output'
 import { useCopilot } from './useCopilot'
 import { useAsk } from '../../lib/commands'
-import { TestBranchCard, TestBranchDialog } from './BranchTest'
+import { TestBranchDialog } from './BranchTest'
 import { LiveTestReport, TestHistory } from './TestReport'
 
 type State = ReturnType<typeof useCopilot>
@@ -20,7 +33,7 @@ type State = ReturnType<typeof useCopilot>
 const MODES: { id: CopilotMode; label: string; hint: string }[] = [
   {
     id: 'safe',
-    label: 'Edits and commands',
+    label: 'Edits + commands',
     hint: 'Changes files and runs commands, except git push and rm',
   },
   { id: 'edit', label: 'Only edits', hint: 'Changes files; every command is refused' },
@@ -38,27 +51,44 @@ export function Copilot({ repo }: { repo: RepoSummary }) {
         <Loader2 size={16} className="animate-spin" /> Looking for Copilot CLI…
       </div>
     )
+  const ready = !!c.info.version
   return (
-    <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <div className="space-y-5">
-        {c.info.version ? (
-          <>
-            <TestBranchCard repo={repo} onOpen={() => setTesting(true)} />
-            <TaskForm c={c} repo={repo} />
-            <TestHistory repo={repo} refresh={c.status} actions={{ onFix: c.fix, onE2e: c.e2e }} />
-          </>
-        ) : (
-          <Install />
-        )}
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          <Bot size={15} className="text-ink3" /> Copilot CLI
+          {ready ? (
+            <span className="font-mono text-[11px] font-normal text-ink3">{c.info.version}</span>
+          ) : (
+            <span className="font-normal text-warn">not installed</span>
+          )}
+        </span>
         <Rules repo={repo} rules={c.info.rules} />
+        {ready && (
+          <div className="ml-auto flex items-center gap-2">
+            <Button onClick={() => setTesting(true)}>
+              <FlaskConical size={14} /> Test this branch…
+            </Button>
+            <Button
+              onClick={() => void c.terminal()}
+              title="Work with Copilot by hand in a terminal here. Do it once if a run stops at once: to sign in and trust this folder"
+              data-tip-info
+            >
+              <SquareTerminal size={14} /> Open in a terminal
+            </Button>
+          </div>
+        )}
       </div>
-      <div className="min-w-0">
-        <Runs c={c} />
-        {c.job ? <RunView c={c} repo={repo} /> : <NoRuns />}
+
+      <div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {ready ? <TaskForm c={c} repo={repo} /> : <Install />}
+          <Runs c={c} />
+          {ready && <TestHistory repo={repo} refresh={c.status} actions={{ onFix: c.fix, onE2e: c.e2e }} />}
+        </div>
+        <div className="min-w-0">{c.job ? <RunView c={c} repo={repo} /> : <NoRuns />}</div>
       </div>
-      {testing && c.info.version && (
-        <TestBranchDialog repo={repo} model={c.model} onStarted={c.started} onClose={closeTest} />
-      )}
+      {testing && ready && <TestBranchDialog repo={repo} model={c.model} onStarted={c.started} onClose={closeTest} />}
     </div>
   )
 }
@@ -79,6 +109,37 @@ function Install() {
   )
 }
 
+/** A small on/off chip, for the switches under the task. */
+function Chip({
+  on,
+  onChange,
+  icon,
+  label,
+  tip,
+}: {
+  on: boolean
+  onChange: (v: boolean) => void
+  icon: React.ReactNode
+  label: string
+  tip: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      title={tip}
+      data-tip-info
+      className={cx(
+        'inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px]',
+        on ? 'bg-acc-soft text-acc' : 'text-ink3 hover:bg-sunken hover:text-ink2',
+      )}
+    >
+      {icon} {label}
+    </button>
+  )
+}
+
 function TaskForm({ c, repo }: { c: State; repo: RepoSummary }) {
   const folder = `../${repo.name}--${c.folder.replace(/[^\w.-]+/g, '-') || '<branch>'}`
   return (
@@ -87,98 +148,104 @@ function TaskForm({ c, repo }: { c: State; repo: RepoSummary }) {
         e.preventDefault()
         void c.run()
       }}
-      className="space-y-3"
     >
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor="copilot-task" className="text-[13px] font-medium">
+      <div className="rounded-lg border border-line2 bg-surface focus-within:border-acc">
+        <label htmlFor="copilot-task" className="sr-only">
           Task for Copilot
         </label>
-        <span className="truncate font-mono text-[11px] text-ink3" title="Copilot CLI version">
-          {c.info?.version}
-        </span>
-      </div>
-      <textarea
-        id="copilot-task"
-        value={c.prompt}
-        onChange={(e) => c.setPrompt(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault()
-            void c.run()
-          }
-        }}
-        rows={6}
-        placeholder="What should it do? e.g. Add tests for the date helpers"
-        className="w-full resize-y rounded-md border border-line2 bg-surface p-2 text-[13px]"
-      />
-      {c.notes > 0 && (
-        <button type="button" onClick={c.takeNotes} className="text-[12px] text-acc hover:underline">
-          Use my {c.notes} review {c.notes === 1 ? 'note' : 'notes'} as the task
-        </button>
-      )}
-      <fieldset>
-        <legend className="mb-1 text-[12px] text-ink3">It may, without asking</legend>
-        <div className="flex w-fit flex-wrap rounded-md border border-line2 p-0.5">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              title={m.hint}
-              aria-pressed={c.mode === m.id}
-              onClick={() => c.setMode(m.id)}
-              className={cx(
-                'h-7 rounded px-2 text-[12px]',
-                c.mode === m.id ? 'bg-acc text-white' : 'text-ink2 hover:bg-sunken hover:text-ink',
-              )}
+        <textarea
+          id="copilot-task"
+          value={c.prompt}
+          onChange={(e) => c.setPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault()
+              void c.run()
+            }
+          }}
+          rows={5}
+          placeholder="What should Copilot do? e.g. Add tests for the date helpers"
+          className="block w-full resize-y bg-transparent p-3 text-[13px] outline-none placeholder:text-ink3"
+        />
+        {c.notes > 0 && (
+          <button
+            type="button"
+            onClick={c.takeNotes}
+            className="mx-3 mb-2 inline-flex items-center gap-1 text-[12px] text-acc hover:underline"
+          >
+            <MessageSquareText size={12} /> Use my {c.notes} review {c.notes === 1 ? 'note' : 'notes'}
+          </button>
+        )}
+        {c.inFolder && (
+          <div className="mx-3 mb-2">
+            <input
+              aria-label="Branch for the new folder"
+              value={c.folder}
+              onChange={(e) => c.setFolder(e.target.value)}
+              placeholder="branch, e.g. copilot/date-tests"
+              className="h-7 w-full rounded-md border border-line2 bg-bg px-2 font-mono text-[12px] outline-none focus:border-acc"
+            />
+            <p className="mt-1 truncate text-[11px] text-ink3" title={folder} data-tip-info>
+              From {repo.branch} in <span className="font-mono">{folder}</span>; your files here stay as they are
+            </p>
+          </div>
+        )}
+        <div className="flex flex-col gap-2 border-t border-line px-2 py-2">
+          <div role="group" aria-label="It may, without asking" className="flex w-fit rounded-md bg-sunken p-0.5">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                title={m.hint}
+                data-tip-info
+                aria-pressed={c.mode === m.id}
+                onClick={() => c.setMode(m.id)}
+                className={cx(
+                  'h-6 rounded px-2 text-[12px] whitespace-nowrap',
+                  c.mode === m.id ? 'bg-surface text-ink ring-1 ring-line2' : 'text-ink3 hover:text-ink2',
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <Chip
+              on={c.resume}
+              onChange={c.setResume}
+              icon={<History size={12} />}
+              label="Continue"
+              tip="Continue the last conversation here"
+            />
+            <Chip
+              on={c.inFolder}
+              onChange={c.setInFolder}
+              icon={<FolderGit2 size={12} />}
+              label="New folder"
+              tip="Work in a new task folder on its own branch; your files here stay as they are"
+            />
+            <input
+              aria-label="Model (optional)"
+              value={c.model}
+              onChange={(e) => c.setModel(e.target.value)}
+              placeholder="model"
+              title="Model (optional), e.g. claude-sonnet-4.5"
+              className="h-6 w-20 min-w-0 rounded-md bg-transparent px-2 font-mono text-[11px] outline-none placeholder:text-ink3 hover:bg-sunken focus:bg-sunken"
+            />
+            <Button
+              kind="primary"
+              type="submit"
+              className="ml-auto h-7 px-2.5 text-[12px]"
+              disabled={!c.prompt.trim() || c.busy}
             >
-              {m.label}
-            </button>
-          ))}
+              {c.busy ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} Start
+              <kbd className="text-[10px] opacity-70">⌘↵</kbd>
+            </Button>
+          </div>
         </div>
-        <p className="mt-1 text-[11px] text-ink3">{MODES.find((m) => m.id === c.mode)?.hint}</p>
-      </fieldset>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={c.resume} onChange={(e) => c.setResume(e.target.checked)} />
-        Continue the last conversation here
-      </label>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={c.inFolder} onChange={(e) => c.setInFolder(e.target.checked)} />
-        In a new task folder
-      </label>
-      {c.inFolder && (
-        <div>
-          <input
-            aria-label="Branch for the new folder"
-            value={c.folder}
-            onChange={(e) => c.setFolder(e.target.value)}
-            placeholder="branch, e.g. copilot/date-tests"
-            className="h-8 w-full rounded-md border border-line2 bg-surface px-2 font-mono text-[12px]"
-          />
-          <p className="mt-1 text-[11px] text-ink3">
-            {`A branch from ${repo.branch} in`} <span className="font-mono">{folder}</span>: your files here stay as
-            they are.
-          </p>
-        </div>
-      )}
-      <input
-        aria-label="Model (optional)"
-        value={c.model}
-        onChange={(e) => c.setModel(e.target.value)}
-        placeholder="Model (optional), e.g. claude-sonnet-4.5"
-        className="h-8 w-full rounded-md border border-line2 bg-surface px-2 font-mono text-[12px]"
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button kind="primary" type="submit" disabled={!c.prompt.trim() || c.busy}>
-          {c.busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Start
-          <kbd className="ml-1 text-[11px] opacity-70">⌘↵</kbd>
-        </Button>
-        <Button type="button" onClick={() => void c.terminal()} title="Work with Copilot by hand in a terminal here">
-          <SquareTerminal size={14} /> Open in a terminal
-        </Button>
       </div>
-      <p className="text-[11px] text-ink3">
-        Copilot cannot ask you anything while it runs here: what the mode does not allow is refused. If a run stops at
-        once, open it in a terminal one time to sign in and trust this folder.
+      <p className="mt-1.5 text-[11px] text-ink3">
+        It can't ask you anything while it runs: what the mode doesn't allow is refused.
       </p>
     </form>
   )
@@ -186,30 +253,31 @@ function TaskForm({ c, repo }: { c: State; repo: RepoSummary }) {
 
 function Rules({ repo, rules }: { repo: RepoSummary; rules: string[] }) {
   const open = (path: string) => openFile(repo.id, path, 1).catch((e) => notify(errorText(e), 'error'))
+  if (!rules.length)
+    return (
+      <span
+        className="text-[12px] text-ink3"
+        title="Copilot reads AGENTS.md, .github/copilot-instructions.md and .github/instructions/*.instructions.md"
+        data-tip-info
+      >
+        No rules file
+      </span>
+    )
   return (
-    <div>
-      <h3 className="text-[13px] font-medium">Rules Copilot reads here</h3>
-      {rules.length ? (
-        <ul className="mt-1 space-y-0.5">
-          {rules.map((r) => (
-            <li key={r}>
-              <button
-                onClick={() => void open(r)}
-                className="flex items-center gap-1.5 font-mono text-[12px] text-ink2 hover:text-acc"
-              >
-                <FileText size={12} /> {r}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-1 text-[12px] text-ink3">
-          None. Copilot reads <span className="font-mono">AGENTS.md</span>,{' '}
-          <span className="font-mono">.github/copilot-instructions.md</span> and{' '}
-          <span className="font-mono">.github/instructions/*.instructions.md</span>.
-        </p>
-      )}
-    </div>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink3">
+      Rules:
+      {rules.map((r) => (
+        <button
+          key={r}
+          onClick={() => void open(r)}
+          title={`Open ${r} in your editor`}
+          data-tip-info
+          className="inline-flex items-center gap-1 font-mono text-[11px] text-ink2 hover:text-acc"
+        >
+          <FileText size={11} /> {r.split('/').pop()}
+        </button>
+      ))}
+    </span>
   )
 }
 
@@ -223,26 +291,35 @@ const StatusIcon = ({ status }: { status: Job['status'] | null | undefined }) =>
   )
 
 function Runs({ c }: { c: State }) {
-  if (c.runs.length < 2) return null
+  if (!c.runs.length) return null
   return (
-    <ul aria-label="Copilot runs" className="mb-3 flex gap-1 overflow-x-auto thin-scroll">
-      {c.runs.map((r) => (
-        <li key={r.id}>
-          <button
-            aria-pressed={c.job?.id === r.id}
-            onClick={() => c.setJob(r)}
-            title={r.prompt}
-            className={cx(
-              'flex max-w-56 items-center gap-1.5 rounded-md border px-2 py-1 text-[12px]',
-              c.job?.id === r.id ? 'border-acc' : 'border-line2 hover:bg-sunken',
-            )}
-          >
-            <StatusIcon status={c.job?.id === r.id ? c.status : r.status} />
-            <span className="truncate">{r.prompt}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div>
+      <h3 className="mb-1 flex items-center gap-1.5 text-[13px] font-medium">
+        <Bot size={13} /> Runs
+      </h3>
+      <ul aria-label="Copilot runs" className="flex flex-col gap-0.5">
+        {c.runs.slice(0, 10).map((r) => {
+          const on = c.job?.id === r.id
+          return (
+            <li key={r.id}>
+              <button
+                aria-pressed={on}
+                onClick={() => c.setJob(r)}
+                title={r.prompt}
+                className={cx(
+                  'flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[12px]',
+                  on ? 'bg-sunken text-ink' : 'text-ink2 hover:bg-sunken',
+                )}
+              >
+                <StatusIcon status={on ? c.status : r.status} />
+                <span className="min-w-0 flex-1 truncate">{r.prompt}</span>
+                <span className="shrink-0 text-ink3">{ago(r.started)}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
@@ -281,7 +358,7 @@ function RunView({ c, repo }: { c: State; repo: RepoSummary }) {
 
 function NoRuns() {
   return (
-    <div className="grid h-[40vh] place-items-center rounded-xl border border-dashed border-line2 text-center">
+    <div className="grid h-[40vh] place-items-center rounded-lg border border-dashed border-line2 text-center">
       <div className="max-w-sm text-[13px] text-ink2">
         <Bot size={20} className="mx-auto mb-2 text-ink3" />
         Give Copilot a task. Its output shows here; when it finishes, review what it changed in Changes and undo the

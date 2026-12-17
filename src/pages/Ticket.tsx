@@ -27,7 +27,17 @@ function useTicket(key: string) {
   return { result, error, load }
 }
 
-export function TicketPage({ ticketKey, desk, onBack }: { ticketKey: string; desk: Desk; onBack: () => void }) {
+export function TicketPage({
+  ticketKey,
+  desk,
+  onBack,
+  backLabel = 'Your work',
+}: {
+  ticketKey: string
+  desk: Desk
+  onBack: () => void
+  backLabel?: string
+}) {
   usePageKeys({ u: onBack })
   const { result, error, load } = useTicket(ticketKey)
   const jira = jiraOn(useJiraSettings())
@@ -35,7 +45,7 @@ export function TicketPage({ ticketKey, desk, onBack }: { ticketKey: string; des
   return (
     <div>
       <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> All repositories
+        <ArrowLeft size={14} /> {backLabel}
       </button>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Ticket size={20} className="text-acc" />

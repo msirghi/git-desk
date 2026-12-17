@@ -14,7 +14,15 @@ import { Button, Empty, Skeleton } from '../ui'
 const field =
   'h-9 w-full rounded-md border border-line2 bg-surface px-3 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
-export function Issues({ desk, onBack }: { desk: Desk; onBack: () => void }) {
+export function Issues({
+  desk,
+  onBack,
+  backLabel = 'Your work',
+}: {
+  desk: Desk
+  onBack: () => void
+  backLabel?: string
+}) {
   usePageKeys({ u: onBack })
   const [list, setList] = useState<Issue[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -37,7 +45,7 @@ export function Issues({ desk, onBack }: { desk: Desk; onBack: () => void }) {
   return (
     <>
       <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> All repositories
+        <ArrowLeft size={14} /> {backLabel}
       </button>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div>

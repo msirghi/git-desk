@@ -12,7 +12,17 @@ import { FilterBar } from './pulls/FilterBar'
 import { usePullFilters } from './pulls/usePullFilters'
 import { useListNav } from '../lib/useListNav'
 
-export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: string; onBack: () => void }) {
+export function Pulls({
+  desk,
+  repoFilter,
+  onBack,
+  backLabel = 'Your work',
+}: {
+  desk: Desk
+  repoFilter?: string
+  onBack: () => void
+  backLabel?: string
+}) {
   usePageKeys({ u: onBack })
   const [refreshing, setRefreshing] = useState(false)
   const { pulls, pullsError } = desk
@@ -29,7 +39,7 @@ export function Pulls({ desk, repoFilter, onBack }: { desk: Desk; repoFilter?: s
   return (
     <>
       <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-[13px] text-ink2 hover:text-ink">
-        <ArrowLeft size={14} /> All repositories
+        <ArrowLeft size={14} /> {backLabel}
       </button>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div>

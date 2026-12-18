@@ -2,6 +2,7 @@
 import { realpath } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { GitError, git, gitOptional } from './git.ts'
+import { assertWritable } from './readOnly.ts'
 
 export interface RepoRef {
   id: string
@@ -56,6 +57,7 @@ const active = new Set<string>()
 
 /** Refuse overlapping mutations of the same repository family, including linked worktrees. */
 export async function mutateRepository<T>(repo: RepoRef, run: () => T | Promise<T>): Promise<T> {
+  assertWritable('A change to a repository')
   const { common } = await gitDirectories(repo)
   if (active.has(common))
     throw new GitError('Another Git operation is running in this repository. Try again when it finishes.')

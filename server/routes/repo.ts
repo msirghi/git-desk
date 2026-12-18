@@ -4,7 +4,8 @@ import type { RebaseStep, SyncOp } from '../../shared/types.ts'
 import { deleteBranch, deleteMerged, listBranches, switchBranch } from '../branches.ts'
 import { commitChanges, lastCommit, undoLastCommit } from '../commit.ts'
 import { conflictsOf, finishOp, markResolved, resolveConflict } from '../conflicts.ts'
-import { checkedPush, commitStyle } from '../housekeeping.ts'
+import { commitStyle } from '../housekeeping.ts'
+import { checkedPush } from '../push.ts'
 import { mergePreview } from '../mergePreview.ts'
 import {
   changesOf,

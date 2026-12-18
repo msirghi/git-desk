@@ -26,6 +26,7 @@ import { addComment } from './pullMore.ts'
 import { gh, localCopyOf, pullRef, type PullRef } from './github.ts'
 import { addTask } from './tasks.ts'
 import { baseBranch, listRepos, remoteOf, type RepoRef } from './repos.ts'
+import { mutateRepository } from './repository.ts'
 import { repoSettings, setRepoSettings } from './store.ts'
 
 const MAX_FILES = 80
@@ -547,17 +548,19 @@ export async function postRun(id: string, to: 'pull' | 'jira'): Promise<{ link: 
 export async function pullTestFolder(p: PullRef): Promise<{ path: string; note: string }> {
   const repo = localCopyOf(p.repo)
   if (!repo) throw new GitError(`There is no copy of ${p.repo} in your folders`)
-  await git(repo.path, ['fetch', '--quiet', 'origin', `pull/${p.number}/head`], 120_000)
-  const hash = (await git(repo.path, ['rev-parse', 'FETCH_HEAD'])).trim()
-  const branch = `test/pr-${p.number}`
-  const list = await git(repo.path, ['worktree', 'list', '--porcelain'])
-  for (const block of list.split('\n\n')) {
-    const path = /^worktree (.+)$/m.exec(block)?.[1]
-    if (!path || !block.includes(`branch refs/heads/${branch}`)) continue
-    if ((await git(path, ['status', '--porcelain'])).trim())
-      return { path, note: `${branch} has changes of its own: it was left as it is` }
-    await git(path, ['reset', '--quiet', '--hard', hash])
-    return { path, note: `Updated ${branch} to the pull request’s latest commit` }
-  }
-  return { path: await addTask(repo, branch, hash), note: `Made ${branch} next to ${repo.name}` }
+  return mutateRepository(repo, async () => {
+    await git(repo.path, ['fetch', '--quiet', 'origin', `pull/${p.number}/head`], 120_000)
+    const hash = (await git(repo.path, ['rev-parse', 'FETCH_HEAD'])).trim()
+    const branch = `test/pr-${p.number}`
+    const list = await git(repo.path, ['worktree', 'list', '--porcelain'])
+    for (const block of list.split('\n\n')) {
+      const path = /^worktree (.+)$/m.exec(block)?.[1]
+      if (!path || !block.includes(`branch refs/heads/${branch}`)) continue
+      if ((await git(path, ['status', '--porcelain'])).trim())
+        return { path, note: `${branch} has changes of its own: it was left as it is` }
+      await git(path, ['reset', '--quiet', '--hard', hash])
+      return { path, note: `Updated ${branch} to the pull request’s latest commit` }
+    }
+    return { path: await addTask(repo, branch, hash), note: `Made ${branch} next to ${repo.name}` }
+  })
 }

@@ -1,36 +1,15 @@
 // One file at a time: its text (to show lines around a change), blame, history, and
 // opening it in the editor. Every path is checked against the repository first.
 import { spawn } from 'node:child_process'
-import { existsSync, realpathSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join, sep } from 'node:path'
 import type { BlameLine, Commit, EditorId } from '../shared/types.ts'
 import { GitError, LOG_FORMAT, git, gitBytes, parseLog } from './git.ts'
-import { verifyRef, type RepoRef } from './repos.ts'
+import { verifyRef, type RepoRef } from './repository.ts'
+import { checkPath, inTree } from './repoPaths.ts'
+export { checkPath, inTree } from './repoPaths.ts'
 
 const MAX_BYTES = 4 * 1024 * 1024
-
-export function checkPath(path: string): string {
-  if (
-    !path ||
-    path.startsWith('-') ||
-    path.startsWith('/') ||
-    path.split(/[\\/]/).includes('..') ||
-    path.includes('\0')
-  )
-    throw new GitError('Not a file in this repository')
-  return path
-}
-
-/** Absolute path of a file in the working tree, refusing anything that leads outside it. */
-export function inTree(repo: RepoRef, path: string): string {
-  const full = join(repo.path, checkPath(path))
-  if (!existsSync(full)) throw new GitError('The file is not there any more')
-  const real = realpathSync(full)
-  const root = realpathSync(repo.path)
-  if (!real.startsWith(root + sep)) throw new GitError('Not a file in this repository')
-  return real
-}
 
 /** The file's text as it is now (no rev) or at a commit, branch or stash. */
 export async function fileText(repo: RepoRef, path: string, rev: string | null): Promise<string> {
@@ -71,7 +50,7 @@ export async function imageBytes(repo: RepoRef, path: string, rev: string | null
 
 /** Who last changed each line; without rev, the working copy (uncommitted lines included). */
 export async function blame(repo: RepoRef, path: string, rev: string | null): Promise<BlameLine[]> {
-  const args = ['blame', '--porcelain']
+  const args = ['--literal-pathspecs', 'blame', '--porcelain']
   if (rev) args.push(await verifyRef(repo, rev))
   const out = await git(repo.path, [...args, '--', checkPath(path)], 60_000)
   const info = new Map<string, { author: string; time: string; summary: string }>()
@@ -107,7 +86,11 @@ export async function blame(repo: RepoRef, path: string, rev: string | null): Pr
 
 /** Commits that touched the file, following renames. */
 export async function history(repo: RepoRef, path: string): Promise<Commit[]> {
-  const out = await git(repo.path, ['log', '--follow', '-n', '200', LOG_FORMAT, '--', checkPath(path)], 60_000)
+  const out = await git(
+    repo.path,
+    ['--literal-pathspecs', 'log', '--follow', '-n', '200', LOG_FORMAT, '--', checkPath(path)],
+    60_000,
+  )
   return parseLog(out)
 }
 

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { ConflictState } from '../shared/types.ts'
 import { GitError, git, gitMaybe } from './git.ts'
 import { fileText } from './files.ts'
+import { inTree, treeEntry } from './repoPaths.ts'
 import type { RepoRef } from './repos.ts'
 
 type Op = ConflictState['op']
@@ -38,8 +39,9 @@ export async function conflictsOf(repo: RepoRef): Promise<ConflictState> {
 export async function resolveConflict(repo: RepoRef, path: string, text: string): Promise<void> {
   if (!(await conflicted(repo)).includes(path)) throw new GitError('That file has no conflict')
   if (/^(<{7}|>{7})( |$)/m.test(text)) throw new GitError('There are still conflict markers in the file')
-  await writeFile(join(repo.path, path), text)
-  await git(repo.path, ['add', '--', path])
+  const file = treeEntry(repo, path)
+  await writeFile(existsSync(file) ? inTree(repo, path) : file, text, { flag: existsSync(file) ? 'w' : 'wx' })
+  await git(repo.path, ['--literal-pathspecs', 'add', '--', path])
 }
 
 /** Marks a file resolved as it is on disk (after fixing it in the editor). */
@@ -47,7 +49,7 @@ export async function markResolved(repo: RepoRef, path: string): Promise<void> {
   if (!(await conflicted(repo)).includes(path)) throw new GitError('That file has no conflict')
   const text = await fileText(repo, path, null)
   if (/^(<{7}|>{7})( |$)/m.test(text)) throw new GitError('There are still conflict markers in the file')
-  await git(repo.path, ['add', '--', path])
+  await git(repo.path, ['--literal-pathspecs', 'add', '--', path])
 }
 
 const NO_EDITOR = { GIT_EDITOR: 'true' }

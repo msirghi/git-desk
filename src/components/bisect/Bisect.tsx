@@ -13,10 +13,13 @@ import { useDeskContext } from '../../app/DeskContext'
 /** The bar over the tabs while a bisect runs. */
 export function BisectBar({ repo }: { repo: RepoSummary }) {
   const desk = useDeskContext()
-  const { data: st, setData: setSt } = useApi(() => api.bisect(repo.id).catch(() => null), [repo.id, desk.version])
+  const { data: st, setData: setSt } = useApi(
+    () => api.bisect(repo.id).catch(() => null),
+    [repo.id, desk.repoVersion(repo.id)],
+  )
   const [script, setScript] = useState('')
   const [busy, setBusy] = useState(false)
-  const { bump } = desk
+  const bump = () => desk.bumpRepo(repo.id)
   const { data: scripts } = useApi(st?.active ? () => api.scripts(repo.id) : null, [repo.id, !!st?.active])
   if (!st?.active) return null
 
@@ -117,7 +120,7 @@ export function StartBisect({ repo, commit, onClose }: { repo: RepoSummary; comm
     setBusy(true)
     try {
       await api.bisectStep(repo.id, { op: 'start', bad: commit.hash, good: good.trim() })
-      desk.bump()
+      desk.bumpRepo(repo.id)
       onClose()
     } catch (e) {
       notify(errorText(e), 'error')

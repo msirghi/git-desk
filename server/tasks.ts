@@ -5,11 +5,10 @@ import { rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { BisectState, Commit, FileChange, Tag } from '../shared/types.ts'
 import { snapshot } from './checkpoint.ts'
-import { checkPath } from './files.ts'
+import { treeEntry } from './repoPaths.ts'
 import { GitError, LOG_FORMAT, git, gitMaybe, parseDiff, parseLog } from './git.ts'
-import type { RepoRef } from './repos.ts'
-import { verifyRef } from './repos.ts'
-import { busy, gitPath } from './rewrite.ts'
+import { gitPath, treeHasFile, verifyRef, type RepoRef } from './repository.ts'
+import { busy } from './rewrite.ts'
 
 const NAME = /^(?!-)(?!.*\.\.)(?!.*\/\/)[\w./-]+(?<![./])$/
 
@@ -67,10 +66,9 @@ export async function compareFolders(
 /** Takes one file as it is in the other folder (from compareFolders), into this one. */
 export async function takeFile(repo: RepoRef, commit: string, path: string): Promise<void> {
   const hash = await verifyRef(repo, commit)
-  checkPath(path)
-  if ((await gitMaybe(repo.path, ['cat-file', '-e', `${hash}:${path}`])) === null)
-    await rm(join(repo.path, path), { force: true })
-  else await git(repo.path, ['restore', `--source=${hash}`, '--worktree', '--', path])
+  const full = treeEntry(repo, path)
+  if (!(await treeHasFile(repo, hash, path))) await rm(full, { force: true })
+  else await git(repo.path, ['--literal-pathspecs', 'restore', `--source=${hash}`, '--worktree', '--', path])
 }
 
 // ---- tags --------------------------------------------------------------------------------

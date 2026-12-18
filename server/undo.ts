@@ -2,8 +2,7 @@
 // checkout…); going back to one is a reset that keeps your uncommitted changes.
 import type { ReflogEntry } from '../shared/types.ts'
 import { GitError, git } from './git.ts'
-import type { RepoRef } from './repos.ts'
-import { verifyRef } from './repos.ts'
+import { verifyRef, type RepoRef } from './repository.ts'
 import { busy } from './rewrite.ts'
 
 export async function reflogOf(repo: RepoRef, limit = 80): Promise<ReflogEntry[]> {

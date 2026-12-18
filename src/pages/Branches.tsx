@@ -16,7 +16,9 @@ export function Branches({ repo }: { repo: RepoSummary }) {
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const nav = useListNav({ primary: true })
-  const { toast, bump, version } = desk
+  const { toast } = desk
+  const version = desk.repoVersion(repo.id)
+  const bump = () => desk.bumpRepo(repo.id)
 
   const branches = useApi(() => api.branches(repo.id), [repo.id, version], { onError: (m) => toast(m, 'error') })
   const list: Branch[] | null = branches.error ? [] : branches.data

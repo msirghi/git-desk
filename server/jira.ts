@@ -13,10 +13,11 @@ import type {
   JiraStarted,
   JiraStatus,
 } from '../shared/types.ts'
-import { GitError, git, gitMaybe } from './git.ts'
+import { GitError, git, gitMaybe, gitOptional } from './git.ts'
 import { pullLists } from './github.ts'
 import { HOME_DIR, readJson, writeJson } from './storage.ts'
-import { baseBranch, listRepos, repoId, verifyRef, type RepoRef } from './repos.ts'
+import { baseBranch, listRepos, repoId } from './repos.ts'
+import { verifyRef, type RepoRef } from './repository.ts'
 import { addTask } from './tasks.ts'
 import { writeLocalFile } from './notesFile.ts'
 
@@ -123,7 +124,13 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
     body: init.body ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(30_000),
   }).catch((e: Error) => {
-    throw new JiraError(`Can't reach ${site}: ${e.message}`)
+    const cause = e.cause
+    const errors = cause instanceof AggregateError ? cause.errors : [cause]
+    const codes = [
+      ...new Set(errors.map((error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code).filter(Boolean)),
+    ]
+    const detail = codes.length ? ` (${codes.join(', ')})` : ''
+    throw new JiraError(`Can't reach ${site}: ${e.message}${detail}`)
   })
   if (res.status === 401 || res.status === 403)
     throw new JiraError('Jira refused the email or API token: check them in Settings')
@@ -481,7 +488,7 @@ export function branchFor(key: string, summary: string): string {
 async function startPoint(repo: RepoRef, base: string): Promise<string> {
   await git(repo.path, ['fetch', 'origin', '--quiet'], 120_000).catch(() => {})
   for (const ref of [`origin/${base}`, base])
-    if (await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])) return ref
+    if (await gitOptional(repo.path, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], [1])) return ref
   return 'HEAD'
 }
 
@@ -491,7 +498,7 @@ export async function startIssue(
 ): Promise<JiraStarted> {
   const issue = await jiraIssue(o.key)
   const branch = o.branch?.trim() || branchFor(issue.key, issue.summary)
-  if (await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]))
+  if (await gitOptional(repo.path, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], [1]))
     throw new GitError(`${branch} already exists: switch to it on the Branches tab`)
   const from = await startPoint(repo, o.base)
   let folder: string | undefined

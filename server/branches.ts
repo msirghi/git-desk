@@ -1,8 +1,8 @@
 // Branches: the list with how far each is ahead or behind, switching, deleting the
 // ones already merged, and opening a pull request for the current one.
-import { checkedPush } from './housekeeping.ts'
+import { checkedPush } from './push.ts'
 import type { Branch, PullDefaults } from '../shared/types.ts'
-import { GitError, git, gitMaybe } from './git.ts'
+import { GitError, git, gitMaybe, gitOptional } from './git.ts'
 import { gh, GhError } from './github.ts'
 import { baseBranch, remoteOf, type RepoRef } from './repos.ts'
 
@@ -19,7 +19,7 @@ async function checkName(repo: RepoRef, name: string): Promise<string> {
 /** origin/<base> when it exists (what pull requests merge into), else the local base. */
 async function baseRef(repo: RepoRef): Promise<{ base: string; ref: string }> {
   const base = await baseBranch(repo.path)
-  const remote = await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${base}`])
+  const remote = await gitOptional(repo.path, ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${base}`], [1])
   return { base, ref: remote ? `origin/${base}` : base }
 }
 
@@ -84,7 +84,7 @@ export async function switchBranch(repo: RepoRef, name: string, remote: boolean)
 
 export async function deleteBranch(repo: RepoRef, name: string, force: boolean): Promise<void> {
   await checkName(repo, name)
-  const current = (await gitMaybe(repo.path, ['symbolic-ref', '--short', 'HEAD']))?.trim()
+  const current = (await gitOptional(repo.path, ['symbolic-ref', '--quiet', '--short', 'HEAD'], [1]))?.trim()
   if (current === name) throw new GitError('You are on this branch: switch to another one first')
   try {
     await git(repo.path, ['branch', force ? '-D' : '-d', name])
@@ -105,7 +105,7 @@ export async function deleteMerged(repo: RepoRef): Promise<string[]> {
 }
 
 async function currentBranch(repo: RepoRef): Promise<string> {
-  const name = (await gitMaybe(repo.path, ['symbolic-ref', '--short', 'HEAD']))?.trim()
+  const name = (await gitOptional(repo.path, ['symbolic-ref', '--quiet', '--short', 'HEAD'], [1]))?.trim()
   if (!name) throw new GitError('HEAD is detached: switch to a branch first')
   return name
 }

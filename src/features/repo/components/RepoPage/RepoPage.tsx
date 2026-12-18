@@ -18,9 +18,9 @@ import { OPEN_FILE_EVENT } from '../../../../lib/repoFiles'
 import { Branches } from '../../../../pages/Branches'
 import { Scripts } from '../../../../pages/Scripts'
 import { PullDialog } from '../../../../components/PullDialog'
-import { Copilot } from '../../../../pages/copilot/Copilot'
-import { TerminalDock } from '../../../../components/terminal/TerminalDock'
-import { DeployedLine, RepoDeployments } from '../../../../pages/Deployments'
+import { Copilot } from '../../../copilot'
+import { TerminalDock } from '../../../terminal'
+import { DeployedLine, RepoDeployments } from '../../../deployments'
 import { startTab } from '../../../../lib/repoTabs'
 import { useDeskContext } from '../../../../app/DeskContext'
 import { BranchPullChip } from './BranchPullChip'
@@ -145,7 +145,7 @@ export function RepoPage({
           onDone={(url, n) => {
             setNewPull(false)
             desk.toast(`Opened pull request #${n}`)
-            desk.bump()
+            desk.bumpRepo(repo.id)
             void desk.loadPulls(true)
             const m = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url)
             if (m) location.hash = `/pull/${m[1]}/${m[2]}/${m[3]}`

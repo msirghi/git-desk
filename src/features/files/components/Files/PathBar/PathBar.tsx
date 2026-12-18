@@ -2,7 +2,7 @@
 // see what is in that folder; step into a subfolder there, or open a file. ↑ ↓ ← → and Enter work.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, FileText, Folder } from 'lucide-react'
-import { cx } from '../../lib/format'
+import { cx } from '../../../../../lib/format'
 
 export interface Dir {
   name: string

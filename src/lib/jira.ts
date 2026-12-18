@@ -10,19 +10,10 @@ import type {
   JiraStarted,
   Todo,
 } from '../../shared/types.ts'
-import { ApiError } from './api'
+import { call as request } from './api'
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api/jira/${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    credentials: 'same-origin',
-    headers: body === undefined ? undefined : { 'content-type': 'application/json', 'x-git-desk': '1' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  const data: unknown = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Request failed (${res.status})`)
-  return data as T
-}
+const call = <T>(path: string, body?: unknown) =>
+  request<T>(`/api/jira/${path}`, body === undefined ? undefined : { body })
 
 const q = (o: Record<string, string>) => new URLSearchParams(o).toString()
 
@@ -53,48 +44,64 @@ export const jiraApi = {
   updateDraft: (key: string) => call<{ text: string }>(`update-draft?${q({ key })}`),
 }
 
-async function repoCall<T>(repoId: string, action: string, body: unknown): Promise<T> {
-  const res = await fetch(`/api/repos/${repoId}/${action}`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'content-type': 'application/json', 'x-git-desk': '1' },
-    body: JSON.stringify(body),
-  })
-  const data: unknown = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Request failed (${res.status})`)
-  return data as T
-}
+const repoCall = <T>(repoId: string, action: string, body: unknown) =>
+  request<T>(`/api/repos/${repoId}/${action}`, { body })
 
 // ---- settings, shared by every page ------------------------------------------------------
 
-let settings: JiraSettings | null = null
+interface JiraState {
+  settings: JiraSettings | null
+  error: string | null
+}
+let state: JiraState = { settings: null, error: null }
 let loading: Promise<void> | null = null
+let generation = 0
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
 export function reloadJira(next?: JiraSettings) {
   if (next) {
-    settings = next
+    generation++
+    loading = null
+    state = { settings: next, error: null }
     emit()
     return
   }
-  loading = jiraApi.settings().then(
-    (s) => {
-      settings = s
+  if (loading) return
+  const current = ++generation
+  state = { ...state, error: null }
+  emit()
+  loading = jiraApi
+    .settings()
+    .then(
+      (settings) => {
+        if (current !== generation) return
+        state = { settings, error: null }
+      },
+      (error: unknown) => {
+        if (current !== generation) return
+        state = { ...state, error: error instanceof Error ? error.message : String(error) }
+      },
+    )
+    .finally(() => {
+      if (current !== generation) return
+      loading = null
       emit()
-    },
-    () => {},
-  )
+    })
 }
 
 function subscribe(l: () => void) {
   listeners.add(l)
-  if (!settings && !loading) reloadJira()
+  if (!state.settings && !state.error && !loading) reloadJira()
   return () => listeners.delete(l)
 }
 
+export function useJiraState(): JiraState {
+  return useSyncExternalStore(subscribe, () => state)
+}
+
 export function useJiraSettings(): JiraSettings | null {
-  return useSyncExternalStore(subscribe, () => settings)
+  return useJiraState().settings
 }
 
 export const jiraOn = (s: JiraSettings | null) => !!(s && s.site && s.email && s.hasToken)

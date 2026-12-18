@@ -41,6 +41,8 @@ export interface Desk {
   toasts: Toast[]
   version: number
   bump: () => void
+  repoVersion: (repoId: string) => number
+  bumpRepo: (repoId: string) => void
   sync: (id: string, op: SyncOp) => Promise<void>
   syncAll: (op: SyncOp) => Promise<void>
   createBranch: (id: string, name: string, hash: string) => Promise<boolean>
@@ -68,6 +70,15 @@ export function useDesk(): Desk {
   const [busy, setBusy] = useState<Record<string, SyncOp | undefined>>({})
   const [toasts, setToasts] = useState<Toast[]>([])
   const [version, setVersion] = useState(0)
+  const [allRepoVersion, setAllRepoVersion] = useState(0)
+  const [repoVersions, setRepoVersions] = useState<Record<string, number>>({})
+  const reposRef = useRef(repos)
+  const loadSequence = useRef(0)
+  const pullSequence = useRef(0)
+  const summarySequence = useRef(new Map<string, object>())
+  useEffect(() => {
+    reposRef.current = repos
+  }, [repos])
   const nextToast = useRef(1)
   const [pulls, setPulls] = useState<PullLists | null>(() => cached('pulls'))
   const [pullsError, setPullsError] = useState<string | null>(null)
@@ -96,8 +107,11 @@ export function useDesk(): Desk {
   )
 
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current
     try {
       const [list, config] = await Promise.all([api.repos(), api.config()])
+      if (sequence !== loadSequence.current) return
+      summarySequence.current.clear()
       setRepos(list)
       setStale(false)
       keep('repos', list)
@@ -106,20 +120,23 @@ export function useDesk(): Desk {
       setRoots(config.roots)
       setLocked(false)
     } catch (e) {
-      fail(e)
+      if (sequence === loadSequence.current) fail(e)
     }
   }, [fail, toast])
 
   const loadPulls = useCallback(
     async (refresh = false) => {
+      const sequence = ++pullSequence.current
       try {
         const lists = await api.pulls(refresh)
+        if (sequence !== pullSequence.current) return
         setPulls(lists)
         keep('pulls', lists)
         notifyPulls(lists, toast)
         setPullsError(null)
       } catch (e) {
-        if (!(e instanceof ApiError && e.status === 401)) setPullsError(e instanceof Error ? e.message : String(e))
+        if (sequence === pullSequence.current && !(e instanceof ApiError && e.status === 401))
+          setPullsError(e instanceof Error ? e.message : String(e))
       }
     },
     [toast],
@@ -127,6 +144,7 @@ export function useDesk(): Desk {
 
   const bump = useCallback(() => {
     setVersion((v) => v + 1)
+    setAllRepoVersion((v) => v + 1)
     void load()
   }, [load])
 
@@ -148,9 +166,54 @@ export function useDesk(): Desk {
     }
   }, [load, bump, loadPulls])
 
-  const put = (summary: RepoSummary) => (
-    seenRepo(summary),
+  const family = useCallback((id: string) => {
+    const list = reposRef.current ?? []
+    const root = list.find((r) => r.id === id)?.worktreeOf ?? id
+    return [...new Set([id, ...list.filter((r) => r.id === root || r.worktreeOf === root).map((r) => r.id)])]
+  }, [])
+
+  const invalidateRepo = useCallback(
+    (id: string) => {
+      const ids = family(id)
+      setRepoVersions((previous) => {
+        const next = { ...previous }
+        for (const id of ids) next[id] = (next[id] ?? 0) + 1
+        return next
+      })
+      setVersion((v) => v + 1)
+    },
+    [family],
+  )
+
+  const put = useCallback((summary: RepoSummary) => {
+    // An in-flight list must not overwrite an answer from a later mutation.
+    loadSequence.current++
+    summarySequence.current.delete(summary.id)
+    seenRepo(summary)
     setRepos((all) => all?.map((r) => (r.id === summary.id ? summary : r)) ?? all)
+  }, [])
+
+  const bumpRepo = useCallback(
+    (id: string) => {
+      invalidateRepo(id)
+      loadSequence.current++
+      for (const member of family(id)) {
+        const key = {}
+        summarySequence.current.set(member, key)
+        void api.repoSummary(member).then(
+          (summary) => {
+            if (summarySequence.current.get(member) === key) put(summary)
+          },
+          (e: unknown) => {
+            if (summarySequence.current.get(member) === key) {
+              summarySequence.current.delete(member)
+              fail(e)
+            }
+          },
+        )
+      }
+    },
+    [family, fail, invalidateRepo, put],
   )
 
   const sync = useCallback(
@@ -160,14 +223,14 @@ export function useDesk(): Desk {
         const summary = await api.sync(id, op)
         put(summary)
         toast(`${VERB[op]} ${summary.name}`)
-        setVersion((v) => v + 1)
+        invalidateRepo(id)
       } catch (e) {
         fail(e)
       } finally {
         setBusy((b) => ({ ...b, [id]: undefined }))
       }
     },
-    [toast, fail],
+    [toast, fail, put, invalidateRepo],
   )
 
   const syncAll = useCallback(
@@ -176,16 +239,24 @@ export function useDesk(): Desk {
       setBusy(Object.fromEntries(list.map((r) => [r.id, op])))
       const failed: string[] = []
       // A few at a time: enough to be quick, not so many that the remote rate-limits.
-      const queue = [...list]
+      const groups = new Map<string, RepoSummary[]>()
+      for (const repo of list) {
+        const key = repo.worktreeOf ?? repo.id
+        const group = groups.get(key)
+        if (group) group.push(repo)
+        else groups.set(key, [repo])
+      }
+      const queue = [...groups.values()]
       const worker = async () => {
-        for (let r = queue.shift(); r; r = queue.shift()) {
-          const repo = r
-          try {
-            put(await api.sync(repo.id, op))
-          } catch (e) {
-            failed.push(`${repo.name}: ${e instanceof Error ? e.message : String(e)}`)
-          } finally {
-            setBusy((b) => ({ ...b, [repo.id]: undefined }))
+        for (let group = queue.shift(); group; group = queue.shift()) {
+          for (const repo of group) {
+            try {
+              put(await api.sync(repo.id, op))
+            } catch (e) {
+              failed.push(`${repo.name}: ${e instanceof Error ? e.message : String(e)}`)
+            } finally {
+              setBusy((b) => ({ ...b, [repo.id]: undefined }))
+            }
           }
         }
       }
@@ -193,8 +264,9 @@ export function useDesk(): Desk {
       if (failed.length) failed.forEach((f) => toast(f, 'error'))
       else toast(`${VERB[op]} all ${list.length} repositories`)
       setVersion((v) => v + 1)
+      setAllRepoVersion((v) => v + 1)
     },
-    [repos, toast],
+    [repos, toast, put],
   )
 
   const createBranch = useCallback(
@@ -202,14 +274,14 @@ export function useDesk(): Desk {
       try {
         put(await api.branch(id, name, hash))
         toast(`Switched to new branch ${name} at ${hash.slice(0, 7)}`)
-        setVersion((v) => v + 1)
+        invalidateRepo(id)
         return true
       } catch (e) {
         fail(e)
         return false
       }
     },
-    [toast, fail],
+    [toast, fail, invalidateRepo, put],
   )
 
   const rewrite = useCallback(
@@ -222,7 +294,7 @@ export function useDesk(): Desk {
         const r = await run()
         const summary = 'summary' in r ? r.summary : r
         put(summary)
-        setVersion((v) => v + 1)
+        invalidateRepo(id)
         if ('conflicts' in r && r.conflicts) {
           toast('Stopped on conflicts: resolve them in Changes', 'error')
           location.hash = `#/repo/${id}?tab=changes`
@@ -233,7 +305,7 @@ export function useDesk(): Desk {
         return false
       }
     },
-    [toast, fail],
+    [toast, fail, invalidateRepo, put],
   )
 
   const addRoot = useCallback(
@@ -274,6 +346,8 @@ export function useDesk(): Desk {
     dismissToast,
     version,
     bump,
+    repoVersion: (id) => allRepoVersion + (repoVersions[id] ?? 0),
+    bumpRepo,
     sync,
     syncAll,
     createBranch,

@@ -24,7 +24,9 @@ export function Changes({ repo, onBack, backLabel }: { repo: RepoSummary; onBack
   const [tick, setTick] = useState(0)
   const notes = useAgentNotes(repo)
   const cp = useCheckpoint(repo, tick)
-  const { toast, version, bump } = desk
+  const { toast } = desk
+  const version = desk.repoVersion(repo.id)
+  const bump = () => desk.bumpRepo(repo.id)
 
   // Live: reread the changes whenever files change on disk (an agent at work).
   useEffect(() => {
@@ -37,13 +39,22 @@ export function Changes({ repo, onBack, backLabel }: { repo: RepoSummary; onBack
   const changes = useApi(() => api.changes(repo.id), [repo.id, version, tick], {
     onError: (m) => toast(m, 'error'),
   })
-  const files = changes.error ? [] : changes.data
+  const files = changes.data
   const setFiles = changes.setData
   const stopped = useApi(() => api.conflicts(repo.id).catch(() => null), [repo.id, version, tick])
   const conflicts: ConflictState | null =
     stopped.data && (stopped.data.op || stopped.data.files.length) ? stopped.data : null
   const conflictPanel = conflicts && <Conflicts repo={repo} state={conflicts} onChange={bump} />
 
+  if (changes.error)
+    return (
+      <div role="alert" className="text-ink2">
+        <p>{changes.error}</p>
+        <button onClick={changes.reload} className="text-acc underline">
+          Retry
+        </button>
+      </div>
+    )
   if (!files)
     return (
       <div className="flex items-center gap-2 text-ink2">

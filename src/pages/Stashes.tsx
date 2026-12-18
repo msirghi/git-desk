@@ -20,7 +20,8 @@ export function Stashes({ repo }: { repo: RepoSummary }) {
   const [open, setOpen] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
   const nav = useListNav<HTMLUListElement>({ primary: true })
-  const { version, toast, bump } = desk
+  const { toast, bump } = desk
+  const version = desk.repoVersion(repo.id)
 
   useEffect(() => {
     let stale = false
@@ -42,7 +43,7 @@ export function Stashes({ repo }: { repo: RepoSummary }) {
       await api.stash(repo.id, s.index, action)
       toast(action === 'drop' ? 'Stash deleted' : action === 'pop' ? 'Stash applied and removed' : 'Stash applied')
       setOpen(null)
-      bump()
+      desk.bumpRepo(repo.id)
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'error')
     }

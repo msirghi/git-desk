@@ -36,7 +36,7 @@ export function UndoDialog({ repo, onClose }: { repo: RepoSummary; onClose: () =
     try {
       await api.restore(repo.id, e.hash)
       notify(`${repo.branch} is back at ${short(e.hash)}. Changed your mind? It’s at the top of Undo now.`)
-      desk.bump()
+      desk.bumpRepo(repo.id)
       onClose()
     } catch (err) {
       notify(errorText(err), 'error')

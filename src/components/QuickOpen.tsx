@@ -46,6 +46,8 @@ export function QuickOpen({ repoId, repoName, onClose }: { repoId: string; repoN
           <Search size={15} className="shrink-0 text-ink3" />
           <input
             autoFocus
+            // no list of past entries from the browser: its Esc would only close that list
+            autoComplete="off"
             value={q}
             onChange={(e) => {
               setQ(e.target.value)

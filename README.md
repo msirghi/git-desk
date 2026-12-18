@@ -142,7 +142,7 @@ PROJ-123**: the branches named after it (switch to one, or check it out from the
 about it and the commits that mention it, in every repository. `PROJ-12` never matches `PROJ-123`. With Jira
 set up, the ticket's summary and status are at the top.
 
-**Find things.** ⇧U also searches the code of every repository (`git grep`, new files included). ⌘E lists the
+**Find things.** ⌘U also searches the code of every repository (`git grep`, new files included). ⌘E lists the
 files you worked with lately in every repository: Enter opens one in your editor, ⌥Enter its repository.
 Star a repository (or press `s` on it) to keep it at the top of the start page; drag favorites (or ⌥↑ ⌥↓)
 into the order you like. To-dos reorder the same way.
@@ -153,7 +153,7 @@ hidden but Repositories. **Reset** brings back the default; the layout is kept i
 
 **Tabs.** Every repository and pull request you open gets a tab at the top, so you can keep several projects
 open: ⌃Tab switches between them the last used first (hold ⌃, press Tab to move, let go to open), ⇧1…⇧9 jump
-to a tab, ⇧← ⇧→ go to the previous or next, ⇧W closes it. ⇧U opens the search over any page; what you pick
+to a tab, ⇧← ⇧→ go to the previous or next, ⇧W closes it. ⌘U opens the search over any page; what you pick
 opens in a new tab.
 
 **Background fetch.** In Settings, fetch every repository every 5–60 minutes, so “behind” is current without
@@ -506,7 +506,7 @@ Everything works without the mouse. The focus ring shows only when you use the k
 | Everywhere but the start page         | ⌘K actions                                                                                                     |
 | Everywhere                            | ⇧⌫ back to the start page · g h start page · g t write a to-do · g p pull requests · g i issues · g s settings |
 | Tabs                                  | ⇧1…⇧9 a tab by its place · ⇧← ⇧→ previous / next · ⇧W close · ⌃Tab the last used first, as in JetBrains IDEs   |
-| Search and files                      | ⇧U search from any page · ⌘E recent files                                                                      |
+| Search and files                      | ⌘U search from any page · ⌘E recent files                                                                      |
 
 Lists are repositories, pull requests, commits, branches, stashes, scripts and files. Review keys are under
 **Reviewing changes** in [Features](#features).

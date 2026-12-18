@@ -141,7 +141,7 @@ export const SHORTCUTS: [string, string][] = [
   ['/', 'Filter files'],
   ['?', 'Show these shortcuts'],
   ['⇧⌫', 'Back to the start page'],
-  ['⇧U', 'Search anything, from any page'],
+  ['⌘U', 'Search anything, from any page'],
   ['⇧1 … ⇧9', 'Go to a tab by its place'],
   ['⇧← / ⇧→', 'Previous / next tab'],
   ['⇧W', 'Close this tab'],

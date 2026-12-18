@@ -12,7 +12,7 @@ export type Item =
   | { kind: 'code'; hit: CodeHit }
 
 export interface GlobalSearchProps {
-  /** Shown in the ⇧U window: focused at once, closes after a choice. */
+  /** Shown in the ⌘U window: focused at once, closes after a choice. */
   popup?: boolean
   onDone?: () => void
   repos: RepoSummary[]

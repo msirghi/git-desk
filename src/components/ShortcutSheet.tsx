@@ -9,7 +9,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     title: 'Anywhere',
     keys: [
       [`⌘K`, 'Command palette: actions, repositories, issues'],
-      ['⇧U', 'Search repositories, pull requests and commits'],
+      ['⌘U', 'Search repositories, pull requests and commits'],
       [`⌘E`, 'Recent files, in every repository'],
       ['?', 'This sheet'],
       ['Esc', 'Close a dialog or a panel'],

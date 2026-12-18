@@ -1,4 +1,4 @@
-// Keys that work on every page: ⇧⌫ back to the start page, "g" then a letter to go
+// Keys that work on every page: ⌘U search, ⇧⌫ back to the start page, "g" then a letter to go
 // somewhere (g h start page, g t your to-dos, g p pull requests, g i issues, g d deployments,
 // g s settings), ? every shortcut on one sheet,
 // and the tabs: ⇧1…⇧9 a tab by its place, ⇧← ⇧→ the previous or next, ⇧W close it.
@@ -25,7 +25,15 @@ export function useGlobalKeys(go: (place: Place) => void) {
   useEffect(() => {
     let g = 0
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.defaultPrevented) return
+      // ⌘U (Ctrl+U): the search, from anywhere, in a field too
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyU') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!document.querySelector('[role="dialog"]')) latest.current('search')
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role="dialog"]')) return
       if (e.shiftKey) {
@@ -34,20 +42,18 @@ export function useGlobalKeys(go: (place: Place) => void) {
         const act =
           e.key === 'Backspace'
             ? () => latest.current('home')
-            : e.code === 'KeyU'
-              ? () => latest.current('search')
-              : digit
-                ? () => goTab(Number(digit) - 1)
-                : e.key === 'ArrowRight'
-                  ? () => stepTab(1)
-                  : e.key === 'ArrowLeft'
-                    ? () => stepTab(-1)
-                    : e.code === 'KeyW'
-                      ? () => {
-                          const key = currentTab()
-                          if (key) closeTab(key)
-                        }
-                      : null
+            : digit
+              ? () => goTab(Number(digit) - 1)
+              : e.key === 'ArrowRight'
+                ? () => stepTab(1)
+                : e.key === 'ArrowLeft'
+                  ? () => stepTab(-1)
+                  : e.code === 'KeyW'
+                    ? () => {
+                        const key = currentTab()
+                        if (key) closeTab(key)
+                      }
+                    : null
         if (act) {
           e.preventDefault()
           e.stopImmediatePropagation()

@@ -182,11 +182,11 @@ export function Sidebar({ onSearch }: SidebarProps) {
       <div className="mt-3 flex items-center gap-1">
         <button
           onClick={onSearch}
-          title="Search repositories, pull requests, commits and actions (⇧U)"
+          title="Search repositories, pull requests, commits and actions (⌘U)"
           className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2 text-[12px] text-ink3 hover:border-line2 hover:text-ink2"
         >
           <Search size={13} /> Search
-          <span className="ml-auto font-mono text-[11px]">{keys('⇧U')}</span>
+          <span className="ml-auto font-mono text-[11px]">{keys('⌘U')}</span>
         </button>
         <button
           onClick={() => setSidebarNarrow(true)}

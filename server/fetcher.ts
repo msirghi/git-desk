@@ -4,6 +4,7 @@ import { NO_HOOKS, git } from './git.ts'
 import { mutateRepository } from './repository.ts'
 import { listRepos } from './repos.ts'
 import { readConfig } from './store.ts'
+import { inBackground } from './readOnly.ts'
 
 let timer: NodeJS.Timeout | null = null
 let running = false
@@ -36,7 +37,7 @@ export function scheduleFetch() {
   timer = null
   const minutes = readConfig().fetchEvery
   if (minutes > 0) {
-    timer = setInterval(() => void fetchAll(), minutes * 60_000)
+    timer = inBackground(() => setInterval(() => void fetchAll(), minutes * 60_000))
     timer.unref()
   }
 }

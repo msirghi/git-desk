@@ -10,6 +10,7 @@ import { readConfig } from './store.ts'
 import { lstat, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inBackground } from './readOnly.ts'
 
 const KEEP = 200
 const WHO = {
@@ -205,7 +206,7 @@ export function scheduleSnapshots() {
   timer = null
   const minutes = readConfig().snapshotEvery
   if (minutes > 0) {
-    timer = setInterval(() => void snapAll(), minutes * 60_000)
+    timer = inBackground(() => setInterval(() => void snapAll(), minutes * 60_000))
     timer.unref()
   }
 }

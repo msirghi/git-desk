@@ -4,6 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { imageType } from './files.ts'
 import { findRepo, summarize } from './repos.ts'
+import { readOnly } from './readOnly.ts'
 import { mutateRepository, type RepoRef } from './repository.ts'
 
 export class HttpError extends Error {
@@ -104,7 +105,9 @@ export async function dispatch(routes: Route[], c: Omit<Ctx, 'q' | 'params' | 'b
       continue
     }
     const body = method === 'POST' ? await readBody(c.req) : {}
-    const out = await r.handler({ ...c, q: c.url.searchParams, params, body })
+    const ctx = { ...c, q: c.url.searchParams, params, body }
+    // a GET only reads: see readOnly.ts
+    const out = await (method === 'GET' ? readOnly(() => r.handler(ctx)) : r.handler(ctx))
     if (out !== SENT) send(c.res, 200, out)
     return
   }

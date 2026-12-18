@@ -542,7 +542,7 @@ Reef is meant to be safe on a work laptop.
   read through, never one pasted from an issue or a page you have not read.
 - **Signed updates.** Every release carries `git-desk.tgz.sig`, an Ed25519 signature made with a key that never
   leaves the maintainer's machine, and `git-desk.tgz.sha256`. `reef update` and the installer install nothing
-  that is not signed with a key built into Reef (`server/releaseKeys.ts`), so a release swapped on GitHub is
+  that is not signed with a key built into Reef (`server/app/releaseKeys.ts`), so a release swapped on GitHub is
   refused even with a matching checksum. The first install with `curl … | sh` still trusts the `install.sh` it
   downloads; every update after it is checked against the key.
 - **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered (or
@@ -578,15 +578,15 @@ releasing.
 
 The signing key is made once with `pnpm release:keygen`: an Ed25519 key in `~/.config/reef/release-key.pem`
 (`$REEF_SIGNING_KEY_FILE`), encrypted with a passphrase you choose. Its public half is written into
-`server/releaseKeys.ts` and `install.sh`, to commit. `$REEF_SIGNING_PASSPHRASE` skips the question. Keep a
+`server/app/releaseKeys.ts` and `install.sh`, to commit. `$REEF_SIGNING_PASSPHRASE` skips the question. Keep a
 copy of the key file and the passphrase in a password manager: installed copies accept only releases signed
 with a key they know, so without it they can update only by installing again. A new key goes in next to the
 old one, in a release still signed with the old one.
 
 | Path               | What                                                                                                                   |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `server/`          | HTTP server (`http.ts`), git calls and parsers (`git.ts`), repo operations (`repos.ts`), local storage (`store.ts`)    |
-| `shared/types.ts`  | What the API returns                                                                                                   |
+| `server/`          | One folder per domain (`git/`, `repos/`, `github/`, `jira/`, …), in layers: see `docs/SERVER_CODING_STANDARDS.md`      |
+| `shared/types/`    | What the API returns, one file per domain                                                                              |
 | `src/`             | React UI: `features/` (one folder per feature), `ui/` (components), `lib/` (api, storage, utilities), `app/` (wiring)  |
 | `scripts/`         | `bundle.mjs` (release archive), `release.mjs` (sign and publish), `keygen.mjs` (signing key); `install.sh` at the root |
 | `docs/screenshots` | The pictures in this README, taken on demo repositories                                                                |

@@ -65,10 +65,10 @@ export const post = (path: string, handler: Handler) => route('POST', path, hand
 type RepoHandler = (repo: RepoRef, c: Ctx) => unknown
 /** A route under /api/repos/<id>/: the handler gets the repository. */
 export const repoGet = (action: string, handler: RepoHandler) =>
-  get(`/api/repos/:repo/${action}`, (c) => handler(findRepo(c.params.repo), c))
+  get(`/api/repos/:repo/${action}`, async (c) => handler(await findRepo(c.params.repo), c))
 export const repoPost = (action: string, handler: RepoHandler) =>
-  post(`/api/repos/:repo/${action}`, (c) => {
-    const repo = findRepo(c.params.repo)
+  post(`/api/repos/:repo/${action}`, async (c) => {
+    const repo = await findRepo(c.params.repo)
     return mutateRepository(repo, () => handler(repo, c))
   })
 

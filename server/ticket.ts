@@ -50,7 +50,7 @@ async function inRepo(repo: RepoRef, key: string, mentions: RegExp): Promise<Tic
 
   let pulls: TicketRepo['pulls'] = []
   let pullsError: string | undefined
-  const remote = remoteOf(repo)
+  const remote = await remoteOf(repo)
   if (remote && remote.host === 'github.com') {
     try {
       const out = await gh(
@@ -102,6 +102,6 @@ export async function ticketLookup(raw: string): Promise<TicketResult> {
   if (!TICKET.test(key)) throw new GitError('A ticket looks like PROJ-123')
   // PROJ-12 must not match PROJ-123
   const mentions = new RegExp(`(^|[^A-Za-z0-9])${escape(key)}(?![0-9])`, 'i')
-  const found = await Promise.all(listRepos().map((r) => inRepo(r, key, mentions)))
+  const found = await Promise.all((await listRepos()).map((r) => inRepo(r, key, mentions)))
   return { key, repos: found.filter((r): r is TicketRepo => r !== null) }
 }

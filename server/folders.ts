@@ -99,12 +99,14 @@ export interface FolderSuggestion {
 }
 
 /** The folders being scanned, with how many repositories each holds. */
-export function listFolders(): FolderSuggestion[] {
-  return readConfig().roots.map((path) => ({ path, repos: existsSync(path) ? countRepos(path) : 0 }))
+export function listFolders(): Promise<FolderSuggestion[]> {
+  return Promise.all(
+    readConfig().roots.map(async (path) => ({ path, repos: existsSync(path) ? await countRepos(path) : 0 })),
+  )
 }
 
 /** Usual code folders in the home directory that hold repositories and are not added yet. */
-export function suggestFolders(): FolderSuggestion[] {
+export async function suggestFolders(): Promise<FolderSuggestion[]> {
   const home = homedir()
   // Real paths, so ~/Projects and ~/projects (one folder on macOS) count once.
   const real = (p: string) => {
@@ -127,7 +129,7 @@ export function suggestFolders(): FolderSuggestion[] {
     const path = real(candidate)
     if (seen.has(path) || added.has(path)) continue
     seen.add(path)
-    const repos = countRepos(path)
+    const repos = await countRepos(path)
     if (repos > 0) out.push({ path, repos })
   }
   return out.sort((a, b) => b.repos - a.repos)

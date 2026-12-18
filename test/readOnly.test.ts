@@ -108,7 +108,7 @@ before(async () => {
   head = (await run('rev-parse', 'HEAD')).trim()
 
   addRoot(code)
-  const repo = listRepos(true).find((r) => r.path.endsWith('demo'))!
+  const repo = (await listRepos(true)).find((r) => r.path.endsWith('demo'))!
   id = repo.id
   snap = (await takeSnapshot(repo, true))!.hash
   writeFileSync(join(repoPath, 'a.txt'), 'hello\nchanged again\nworld\n')
@@ -129,9 +129,9 @@ after(() => {
 })
 
 /** A route that wrongly changes a repository from a GET. */
-const readOnlyProbe = get('/api/test/change-in-get', () =>
+const readOnlyProbe = get('/api/test/change-in-get', async () =>
   mutateRepository(
-    listRepos().find((r) => r.id === id)!,
+    (await listRepos()).find((r) => r.id === id)!,
     () => 'changed',
   ),
 )

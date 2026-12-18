@@ -104,17 +104,20 @@ const REVIEW: Record<string, PullRequest['review']> = {
 }
 
 /** Local repositories by "owner/name" (lower case), to link a pull request to its folder. */
-function localByRemote(): Map<string, RepoRef> {
+async function localByRemote(): Promise<Map<string, RepoRef>> {
+  const repos = await listRepos()
+  const remotes = await Promise.all(repos.map((repo) => remoteOf(repo)))
   const map = new Map<string, RepoRef>()
-  for (const repo of listRepos()) {
-    const remote = remoteOf(repo)
+  repos.forEach((repo, i) => {
+    const remote = remotes[i]
     if (remote && !map.has(remote.slug)) map.set(remote.slug, repo)
-  }
+  })
   return map
 }
 
 /** The copy of a GitHub repository in your folders, if there is one. */
-export const localCopyOf = (slug: string): RepoRef | undefined => localByRemote().get(slug.toLowerCase())
+export const localCopyOf = async (slug: string): Promise<RepoRef | undefined> =>
+  (await localByRemote()).get(slug.toLowerCase())
 
 function toPull(host: string, raw: RawPr, local: Map<string, RepoRef>): PullRequest {
   const rollup = raw.commits.nodes[0]?.commit.statusCheckRollup?.state
@@ -157,7 +160,7 @@ export async function pullLists(refresh = false): Promise<PullLists> {
     '-f',
     `mine=${base} author:@me`,
   ]
-  const local = localByRemote()
+  const local = await localByRemote()
   const data: PullLists = { login: '', reviewRequested: [], reviewed: [], mine: [], fetchedAt: '' }
   for (const host of await hosts()) {
     const out = await gh(withHost(host, ['api', 'graphql', '-f', `query=${QUERY}`, ...vars]))
@@ -286,7 +289,7 @@ export async function pullDetail(p: PullRef): Promise<PullDetail> {
       m.user?.login ?? '',
     ),
     labels: (m.labels ?? []).map((l) => ({ name: l.name, color: l.color })),
-    localRepoId: localByRemote().get(p.repo.toLowerCase())?.id,
+    localRepoId: (await localByRemote()).get(p.repo.toLowerCase())?.id,
   }
 }
 
@@ -316,7 +319,7 @@ export function markPullReviewed(p: PullRef, path: string, key: string, value: b
 
 /** Switches the local copy of the repository to the pull request's branch. */
 export async function checkoutPull(p: PullRef): Promise<string> {
-  const repo = localByRemote().get(p.repo.toLowerCase())
+  const repo = (await localByRemote()).get(p.repo.toLowerCase())
   if (!repo) throw new GhError(`There is no copy of ${p.repo} in your folders`)
   return mutateRepository(repo, async () => {
     try {

@@ -503,9 +503,11 @@ export async function runBranchTest(repo: RepoRef, raw: TestOptions): Promise<Jo
 const VERDICT_MARK: Record<string, string> = { passed: '✅ passed', failed: '❌ failed' }
 
 /** A run's report as a comment: screenshots stay in Reef, so their lines become a note. */
-function commentBody(id: string): { text: string; repo: RepoRef; branch: string; ticket: string | null } {
+async function commentBody(
+  id: string,
+): Promise<{ text: string; repo: RepoRef; branch: string; ticket: string | null }> {
   const { run, report } = testRun(id)
-  const repo = listRepos().find((r) => r.path === run.repoPath)
+  const repo = (await listRepos()).find((r) => r.path === run.repoPath)
   if (!repo) throw new GitError(`${run.repoName} is no longer in your folders`)
   if (!report.trim()) throw new GitError('This run has no report to post')
   const body = report.replace(/!\[([^\]]*)\]\([^)]+\)/g, '_(screenshot in Reef: $1)_')
@@ -520,7 +522,7 @@ function commentBody(id: string): { text: string; repo: RepoRef; branch: string;
 
 /** Posts the report on the branch's open pull request, or on its Jira ticket. */
 export async function postRun(id: string, to: 'pull' | 'jira'): Promise<{ link: string }> {
-  const c = commentBody(id)
+  const c = await commentBody(id)
   if (to === 'jira') {
     if (!c.ticket) throw new GitError('The branch names no ticket')
     if (!jiraReady()) throw new GitError('Connect Jira in Settings first')
@@ -528,7 +530,7 @@ export async function postRun(id: string, to: 'pull' | 'jira'): Promise<{ link: 
     markPosted(id, 'jira', c.ticket)
     return { link: c.ticket }
   }
-  const remote = remoteOf(c.repo)
+  const remote = await remoteOf(c.repo)
   if (!remote) throw new GitError('This repository has no GitHub remote')
   const list = JSON.parse(
     await gh([
@@ -558,7 +560,7 @@ export async function postRun(id: string, to: 'pull' | 'jira'): Promise<{ link: 
  * commit when it has no changes of its own.
  */
 export async function pullTestFolder(p: PullRef): Promise<{ path: string; note: string }> {
-  const repo = localCopyOf(p.repo)
+  const repo = await localCopyOf(p.repo)
   if (!repo) throw new GitError(`There is no copy of ${p.repo} in your folders`)
   return mutateRepository(repo, async () => {
     await git(repo.path, ['fetch', '--quiet', 'origin', `pull/${p.number}/head`], 120_000)

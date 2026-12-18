@@ -33,6 +33,6 @@ async function grep(repo: RepoRef, q: string): Promise<CodeHit[]> {
 export async function codeSearch(q: string): Promise<CodeHit[]> {
   const query = q.trim()
   if (query.length < 3) return []
-  const all = await Promise.all(listRepos().map((r) => grep(r, query)))
+  const all = await Promise.all((await listRepos()).map((r) => grep(r, query)))
   return all.flat().slice(0, TOTAL)
 }

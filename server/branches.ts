@@ -135,7 +135,7 @@ export async function pullDefaults(repo: RepoRef): Promise<PullDefaults> {
         : '',
     commits: subjects.length,
     pushed: !!upstream && unpushed === 0,
-    remote: remoteOf(repo)?.slug ?? null,
+    remote: (await remoteOf(repo))?.slug ?? null,
   }
 }
 
@@ -143,7 +143,7 @@ export async function createPull(
   repo: RepoRef,
   opts: { title: string; body: string; base: string; draft: boolean },
 ): Promise<{ url: string; number: number }> {
-  const remote = remoteOf(repo)
+  const remote = await remoteOf(repo)
   if (!remote) throw new GhError('This repository has no GitHub remote (origin)')
   if (!opts.title.trim()) throw new GhError('Give the pull request a title')
   await checkName(repo, opts.base)

@@ -41,6 +41,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
     setActive,
     change,
     onKeyDown,
+    onBlur,
     error,
     retry,
     codeError,
@@ -57,6 +58,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
         value={query}
         onChange={change}
         onKeyDown={onKeyDown}
+        onBlur={onBlur}
         placeholder="Search repositories, pull requests and commits, or paste a hash"
         aria-label="Search repositories, pull requests, commits and actions"
         role="combobox"

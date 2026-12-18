@@ -124,7 +124,25 @@ export function useGlobalSearch({
       input.current?.blur()
     }
   }
+  // Vimium and the like take Esc in a field for themselves: they only blur it, and Reef never
+  // sees the key. So in the ⌘U window a field that loses its focus to nothing (not to a click,
+  // not to another control, not to another window) counts as Esc.
+  const pointed = useRef(0)
+  useEffect(() => {
+    if (!popup) return
+    const down = () => (pointed.current = Date.now())
+    window.addEventListener('pointerdown', down, true)
+    return () => window.removeEventListener('pointerdown', down, true)
+  }, [popup])
+  const onBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (!popup || !onDone || e.relatedTarget || Date.now() - pointed.current < 500) return
+    // a moment later: the window losing focus blurs the field first, then itself
+    setTimeout(() => {
+      if (document.hasFocus() && document.activeElement === document.body) onDone()
+    })
+  }
   return {
+    onBlur,
     query,
     q,
     input,

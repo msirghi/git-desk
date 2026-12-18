@@ -2,10 +2,10 @@
 
 # Reef
 
-**A light, local Git client for many repositories, built for reviewing what agents change.**
+**A local workspace for developers who work across many repositories — and with agents.**
 
-See every repo at a glance · fetch, pull and push one or all · review changes file by file ·
-hand tasks to GitHub Copilot and test the branch in a browser
+Every repo, pull request, ticket and deployment on one screen · browse code, run scripts and terminals ·
+review changes file by file · hand tasks to GitHub Copilot and test the branch in a browser
 
 [![Latest release](https://img.shields.io/github/v/release/msirghi/reef?label=release)](https://github.com/msirghi/reef/releases/latest)
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-3c873a)
@@ -21,13 +21,26 @@ hand tasks to GitHub Copilot and test the branch in a browser
 
 ## Why Reef
 
-- **Everything on your machine.** A small Node server on `127.0.0.1` calls your own `git`, so your SSH keys,
-  credential helper and company config just work. Nothing is deployed, nothing leaves the laptop.
-- **Many repositories, one screen.** Branch, changes, ahead / behind and pull requests for every repo, with
-  fetch / pull / push for one or all of them.
-- **Made for reviewing agents' work.** File by file, with "Viewed" marks that stay until the diff changes,
-  snapshots of every step, notes to send back, and only what changed since your last look.
-- **No setup to speak of.** One command installs it; no clone, no `pnpm install`, no account.
+Reef started as a Git client and grew into the place a working day happens: what to review, what you
+are building, what an agent changed, what is deployed — without hopping between a terminal, an IDE,
+GitHub, Jira and a deploy dashboard.
+
+- **Your whole desk on one page.** Every repository with its branch, changes and ahead / behind; the pull
+  requests waiting for you; your Jira tickets and to-dos; what runs in each environment. Fetch, pull or
+  push one repository or all of them.
+- **Work inside a project, not just its history.** Browse every file (⌘P to jump to one), run the
+  project's scripts, open terminals that stay alive while you move around, commit, branch, compare,
+  stash, bisect and undo — all as tabs of one project page.
+- **Made for reviewing agents' work.** Changes file by file with "Viewed" marks that stay until the diff
+  changes, snapshots of every step, notes to send back, only what changed since your last look. Give
+  GitHub Copilot a task and have it test the branch in a real browser.
+- **Pull requests, tickets and deploys in reach.** Review, comment and merge pull requests; open the Jira
+  ticket a branch or commit names; see which commit is live where and how far `main` has moved on.
+- **Everything on your machine.** A small Node server on `127.0.0.1` calls your own `git` and `gh`, so your
+  SSH keys, credential helper and company config just work. Nothing is deployed, nothing leaves the
+  laptop except what you send to GitHub or Jira.
+- **No setup to speak of.** One command installs it; it starts with your computer, updates itself and
+  checks every release against its checksum. No clone, no `pnpm install`, no account.
 
 <table>
   <tr>
@@ -352,6 +365,30 @@ editor.
 
 **Find when it broke.** On a commit, **Find when it broke** starts a bisect from the last commit that worked;
 answer Works / Broken on each commit, or let a script decide.
+
+</details>
+
+<details>
+<summary><b>Files, terminals, scripts and deployments</b> — the rest of a project, in the same window</summary>
+
+**Files** (the first tab of a project) shows the whole working tree: a folder tree with a filter, the file
+with highlighting, and **Search** for text across the project. ⌘P jumps to any file by name, from
+anywhere in the project. The path above a file is a bar you can click, as in an IDE: each folder lists
+what is in it, step into a subfolder or open a file (↑↓, Enter, ← for the folder above).
+
+**Terminal** opens shells in the project's folder at the bottom of the page: several tabs, side by side
+or stacked (`⌘\` splits), `` Ctrl+` `` to show or hide. They live in Reef, not in the page: go to another
+project, reload, and they are still there. The arrow next to **Terminal** starts GitHub Copilot in one.
+
+**Scripts** lists the project's `package.json` scripts: run one and read its output there, stop it, run
+it again. **Before every push, run** picks the script that has to pass before Reef pushes.
+
+**Deployments** (in the sidebar, and a tab in each project) shows what is deployed where, from
+GitHub deployments: per environment the commit that runs there, when and by whom it went out, and how
+many commits the base branch has moved on since.
+
+**Open on any tab.** Right-click a project anywhere (the sidebar, the start page) to open it straight on
+Files, Changes, Commits or any other tab. Settings → Repositories picks the tab a project opens on.
 
 </details>
 

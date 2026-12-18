@@ -3,6 +3,7 @@
 // opening the pull request and merging it move the issue along. The API token stays in
 // ~/.git-desk/jira.json, readable by you only, and is only ever sent to your Jira site.
 import { join } from 'node:path'
+import { CERT_CODES, CERT_HINT } from './systemCa.ts'
 import type {
   JiraIssue,
   JiraIssueDetail,
@@ -130,7 +131,8 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
       ...new Set(errors.map((error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code).filter(Boolean)),
     ]
     const detail = codes.length ? ` (${codes.join(', ')})` : ''
-    throw new JiraError(`Can't reach ${site}: ${e.message}${detail}`)
+    const hint = codes.some((c) => CERT_CODES.has(c as string)) ? ` ${CERT_HINT}` : ''
+    throw new JiraError(`Can't reach ${site}: ${e.message}${detail}.${hint}`)
   })
   if (res.status === 401 || res.status === 403)
     throw new JiraError('Jira refused the email or API token: check them in Settings')

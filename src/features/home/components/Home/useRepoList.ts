@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { RepoSummary } from '../../../../../shared/types.ts'
 import { useDeskContext } from '../../../../app/DeskContext'
-import { useAllDeployments } from '../../../../lib/deployments'
 import { favoritesFirst, moveFavorite, useFavorites } from '../../../../lib/favorites'
 import { useHiddenRepos } from '../../../../lib/hiddenRepos'
 import { useHomeLayout } from '../../../../lib/homeLayout'
@@ -26,7 +25,6 @@ export function useRepoList() {
   const toggleTree = (id: string) =>
     setOpenTrees(openTrees.includes(id) ? openTrees.filter((x) => x !== id) : [...openTrees, id])
   const [showQuiet, keepQuiet] = useStored(SHOW_QUIET, false, { parse: asBool })
-  const deploys = useAllDeployments()
   const repos = favoritesFirst(desk.repos ?? [], favs)
   // favorites keep the order you drag them into (or ⌥↑ / ⌥↓ on one)
   const shownFavs = repos.filter((r) => favs.includes(r.id)).map((r) => r.id)
@@ -83,7 +81,6 @@ export function useRepoList() {
     repos,
     favs,
     hidden,
-    deploys,
     order,
     compact,
     now,

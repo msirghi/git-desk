@@ -89,8 +89,6 @@ export function ReposSection({ list, onOpen, onSettings }: ReposSectionProps) {
           <span className="w-5" />
           <span className="w-40">Name</span>
           <span className="flex-1">Branch</span>
-          <span className="w-24">Lines</span>
-          <span className="w-28">Sync</span>
           <span className="hidden w-24 @4xl:block">Fetched</span>
           <span className="w-24" />
         </div>

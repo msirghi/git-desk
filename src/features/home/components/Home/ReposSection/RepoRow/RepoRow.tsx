@@ -6,11 +6,9 @@ import { toggleFavorite } from '../../../../../../lib/favorites'
 import { cx } from '../../../../../../lib/format'
 import { setRepoHidden } from '../../../../../../lib/hiddenRepos'
 import { ago } from '../../../../../../lib/time'
-import { DeployDot } from '../../../../../deployments'
 import { BranchName, SyncButtons } from '../../../../../../ui'
 import type { RepoList } from '../../useRepoList'
 import { DAY } from '../../utils'
-import { RepoSync } from './RepoSync'
 
 interface RepoRowProps {
   r: RepoSummary
@@ -24,7 +22,7 @@ interface RepoRowProps {
 /** One repository: the whole row opens it; f / p / P fetch, pull, push it; s stars it; h hides it. */
 export function RepoRow({ r, wt = [], open = false, list, onOpen }: RepoRowProps) {
   const desk = useDeskContext()
-  const { hidden, favs, order, compact, now, deploys, movable, prsOf, treeParent, toggleTree } = list
+  const { hidden, favs, order, compact, now, movable, prsOf, treeParent, toggleTree } = list
   const isHidden = hidden.includes(r.id)
   const sub = !!treeParent(r)
   return (
@@ -129,27 +127,6 @@ export function RepoRow({ r, wt = [], open = false, list, onOpen }: RepoRowProps
             {isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
           </button>
         </span>
-      </span>
-      <span className="shrink-0 text-[12px] tabular-nums @min-[38rem]:w-24">
-        {r.changed > 0 && (
-          <span
-            className="font-mono text-[11px] text-ink3"
-            title={`${r.changed} uncommitted ${r.changed === 1 ? 'file' : 'files'}`}
-            data-tip-info
-          >
-            {r.added > 0 || r.removed > 0 ? (
-              <>
-                <span className="text-add/80">+{r.added}</span> <span className="text-del/80">−{r.removed}</span>
-              </>
-            ) : (
-              `${r.changed} ${r.changed === 1 ? 'file' : 'files'}`
-            )}
-          </span>
-        )}
-      </span>
-      <span className="flex shrink-0 items-center gap-2 @min-[38rem]:w-28">
-        <RepoSync r={r} busy={desk.busy[r.id]} />
-        <DeployDot repo={deploys?.find((d) => d.repoId === r.id)} />
       </span>
       <span className="hidden w-24 shrink-0 truncate text-[12px] text-ink3 @4xl:block" title="Last fetch">
         {r.lastFetched && now - Date.parse(r.lastFetched) > DAY ? ago(r.lastFetched) : ''}

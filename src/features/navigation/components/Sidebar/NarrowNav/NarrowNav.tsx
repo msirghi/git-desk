@@ -7,12 +7,7 @@ import { cx } from '../../../../../lib/format'
 import { setSidebarNarrow } from '../../../../../lib/sidebarNarrow'
 import { currentTab, tabLabel, type Tab } from '../../../../../lib/tabs'
 
-/** Two letters for a repository in the narrow sidebar: "git-desk" → "GD", "odysseus" → "OD". */
-function initials(name: string): string {
-  const words = name.split(/[^a-zA-Z0-9]+/).filter(Boolean)
-  const two = words.length > 1 ? words[0][0] + words[1][0] : name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)
-  return two.toUpperCase()
-}
+import { RepoMark, initials } from '../RepoMark'
 
 const rail = 'relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
 
@@ -99,8 +94,11 @@ export function NarrowNav({ tabs, repos, hash, repoHere, waiting, failed, onSear
                 aria-current={r.id === repoHere ? 'page' : undefined}
                 className={cx(at(r.id === repoHere), 'text-[10px] font-semibold')}
               >
-                <span aria-hidden>{initials(r.name)}</span>
-                <span aria-hidden className={cx('absolute right-1 bottom-1 size-1.5 rounded-full', dot)} />
+                <RepoMark name={r.name} className="repo-mark-lg" />
+                <span
+                  aria-hidden
+                  className={cx('absolute right-0.5 bottom-0.5 size-1.5 rounded-full ring-2 ring-bg', dot)}
+                />
               </a>
             </li>
           )

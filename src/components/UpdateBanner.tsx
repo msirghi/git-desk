@@ -34,7 +34,7 @@ export function UpdateBanner({ onError }: { onError: (message: string) => void }
           {updating ? 'Updating…' : 'Update'}
         </Button>
       ) : (
-        <code className="font-mono text-[12px] text-ink2">git-desk update</code>
+        <code className="font-mono text-[12px] text-ink2">reef update</code>
       )}
     </div>
   )

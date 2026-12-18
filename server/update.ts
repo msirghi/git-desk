@@ -9,10 +9,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HOME_DIR } from './store.ts'
+import { ensureReefCommand } from './launcher.ts'
 
 declare const __GIT_DESK_VERSION__: string | undefined
 
-export const REPO = process.env.GIT_DESK_REPO ?? 'msirghi/git-desk'
+export const REPO = process.env.GIT_DESK_REPO ?? 'msirghi/reef'
 export const APP_DIR = join(HOME_DIR, 'app')
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CHECK_FILE = join(HOME_DIR, 'update.json')
@@ -147,6 +148,11 @@ export async function install(source?: string): Promise<string> {
     renameSync(unpacked, APP_DIR)
     rmSync(old, { recursive: true, force: true })
     writeFileSync(CHECK_FILE, JSON.stringify({ checkedAt: Date.now(), latest: version }))
+    try {
+      ensureReefCommand()
+    } catch {
+      // the new version adds it when it starts
+    }
     return version
   } finally {
     rmSync(work, { recursive: true, force: true })

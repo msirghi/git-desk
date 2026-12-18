@@ -31,7 +31,7 @@ const notes = [
   log.length ? log.map((s) => `- ${s}`).join('\n') : '- Maintenance',
   '',
   'Update: `git-desk update`, or the Update button in the app.',
-  'First install: `curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | sh`',
+  'First install: `curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh`',
 ].join('\n')
 
 pkg.version = version

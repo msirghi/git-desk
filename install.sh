@@ -1,14 +1,14 @@
 #!/bin/sh
 # Installs Reef: the latest release from GitHub, or an archive you pass.
-#   curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh
 #   sh install.sh ./git-desk.tgz
 set -eu
 
-REPO="${GIT_DESK_REPO:-msirghi/git-desk}"
+REPO="${GIT_DESK_REPO:-msirghi/reef}"
 HOME_DIR="${GIT_DESK_HOME:-$HOME/.git-desk}"
 BIN_DIR="${GIT_DESK_BIN:-$HOME/.local/bin}"
 
-fail() { echo "git-desk: $1" >&2; exit 1; }
+fail() { echo "reef: $1" >&2; exit 1; }
 
 # SHA-256 of a file: shasum on macOS, sha256sum on Linux.
 sha256() {
@@ -63,16 +63,20 @@ rm -rf "$HOME_DIR/app.old"
 mv "$work/git-desk" "$HOME_DIR/app"
 rm -rf "$HOME_DIR/app.old"
 
+# reef, and git-desk: the same command under its old name.
 mkdir -p "$BIN_DIR"
-cat > "$BIN_DIR/git-desk" <<WRAPPER
+for name in reef git-desk; do
+  cat > "$BIN_DIR/$name" <<WRAPPER
 #!/bin/sh
 exec node "$HOME_DIR/app/git-desk.mjs" "\$@"
 WRAPPER
-chmod +x "$BIN_DIR/git-desk"
+  chmod +x "$BIN_DIR/$name"
+done
 
 echo "Reef $(cat "$HOME_DIR/app/VERSION") installed."
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *) echo "Add $BIN_DIR to your PATH:  echo 'export PATH=\"$BIN_DIR:\$PATH\"' >> ~/.zshrc" ;;
 esac
-echo "Start it:  git-desk --root ~/work"
+echo "Start it:  reef --root ~/work"
+echo "After that it starts by itself when you log in."

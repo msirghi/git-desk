@@ -145,7 +145,7 @@ export function RepoPage({
           onDone={(url, n) => {
             setNewPull(false)
             desk.toast(`Opened pull request #${n}`)
-            desk.bump()
+            desk.bumpRepo(repo.id)
             void desk.loadPulls(true)
             const m = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url)
             if (m) location.hash = `/pull/${m[1]}/${m[2]}/${m[3]}`

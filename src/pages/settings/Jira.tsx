@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { CircleCheck, Loader2 } from 'lucide-react'
 import type { JiraSettings } from '../../../shared/types.ts'
-import { jiraApi, jiraOn, reloadJira, useJiraSettings } from '../../lib/jira'
+import { jiraApi, jiraOn, reloadJira, useJiraState } from '../../lib/jira'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
 
@@ -10,8 +10,15 @@ const field =
   'mt-1 h-8 w-full rounded-md border border-line2 bg-surface px-2.5 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
 export function JiraSection() {
-  const s = useJiraSettings()
-  if (!s) return null
+  const { settings: s, error } = useJiraState()
+  if (error)
+    return (
+      <section>
+        <p role="alert">{error}</p>
+        <Button onClick={() => reloadJira()}>Retry</Button>
+      </section>
+    )
+  if (!s) return <p>Loading Jira settings…</p>
   return <JiraForm key={`${s.site}|${s.email}|${s.hasToken}`} s={s} />
 }
 

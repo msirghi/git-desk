@@ -72,7 +72,7 @@ export function Compare({
     <>
       <MergePreviewCard
         repo={repo}
-        version={desk.version}
+        version={desk.repoVersion(repo.id)}
         onCompare={(a, b) => {
           setFrom(a)
           setTo(b)
@@ -161,7 +161,7 @@ export function Compare({
                             void api.takeFile(repo.id, other.commit, f.path).then(
                               () => {
                                 desk.toast(`Took ${f.path.split('/').pop()} from ${other.name}`)
-                                desk.bump()
+                                desk.bumpRepo(repo.id)
                               },
                               (e: Error) => desk.toast(e.message, 'error'),
                             )

@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile, readFile, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'node:test'
 import { commitChanges, rawHunks } from '../server/commit.ts'
-import { git, parseDiff } from '../server/git.ts'
-import { discardFile, type RepoRef } from '../server/repos.ts'
+import { git, gitOptional, parseDiff } from '../server/git.ts'
+import { changesOf, commitsOf, discardFile, type RepoRef } from '../server/repos.ts'
+import { clearCheckpoint, getCheckpoint, setCheckpoint, sinceCheckpoint } from '../server/checkpoint.ts'
+import { mutateRepository } from '../server/repository.ts'
+import { rebase } from '../server/rewrite.ts'
+import { takeFile } from '../server/tasks.ts'
 import { restoreFromSnapshot, snapshotStep, snapshotsOf, takeSnapshot, undoStep } from '../server/snapshots.ts'
 
-async function repository(run: (repo: RepoRef) => Promise<void>) {
-  const path = await mkdtemp(join(tmpdir(), 'reef-git-test-'))
+async function repository(run: (repo: RepoRef) => Promise<void>, prefix = 'reef-git-test-') {
+  const path = await mkdtemp(join(tmpdir(), prefix))
   try {
     await git(path, ['init', '-q'])
     await git(path, ['config', 'user.name', 'Test'])
@@ -197,3 +201,153 @@ it('refuses to undo a step that would delete an ignored file missing from the ba
     await assert.rejects(undoStep(repo, first.hash), /not included/)
     assert.equal(await readFile(file, 'utf8'), 'keep me\n')
   }))
+
+it('isolates recovery state in linked worktrees and preserves the primary worktree history', () =>
+  repository(async (main) => {
+    const linkedPath = await mkdtemp(join(tmpdir(), 'reef-linked-'))
+    const linked = { id: 'linked', name: 'linked', path: linkedPath }
+    try {
+      await writeFile(join(main.path, 'file'), 'base\n')
+      await commitAll(main)
+      await git(main.path, ['worktree', 'add', '-qb', 'linked', linkedPath])
+      await writeFile(join(main.path, 'file'), 'main\n')
+      const primaryCheckpoint = await setCheckpoint(main)
+      const primarySnapshot = (await takeSnapshot(main))!
+      assert.equal(await getCheckpoint(linked), null)
+      assert.deepEqual(await snapshotsOf(linked), [])
+      await writeFile(join(linkedPath, 'file'), 'linked\n')
+      const linkedCheckpoint = await setCheckpoint(linked)
+      const linkedSnapshot = (await takeSnapshot(linked))!
+      assert.notEqual(linkedCheckpoint.hash, primaryCheckpoint.hash)
+      assert.equal((await getCheckpoint(main))?.hash, primaryCheckpoint.hash)
+      assert.deepEqual(await sinceCheckpoint(main), [])
+      assert.deepEqual(
+        (await snapshotsOf(main)).map((s) => s.hash),
+        [primarySnapshot.hash],
+      )
+      assert.deepEqual(
+        (await snapshotsOf(linked)).map((s) => s.hash),
+        [linkedSnapshot.hash],
+      )
+      for (const worktree of [main, linked]) {
+        const commits = await commitsOf(worktree, '', 100, true)
+        assert.equal(
+          commits.some((c) => c.hash === primarySnapshot.hash || c.hash === linkedSnapshot.hash),
+          false,
+        )
+      }
+      await assert.rejects(restoreFromSnapshot(linked, primarySnapshot.hash, 'file'), /Unknown snapshot/)
+      await clearCheckpoint(linked)
+      assert.equal((await getCheckpoint(main))?.hash, primaryCheckpoint.hash)
+      await writeFile(join(linkedPath, 'file'), 'newer\n')
+      await restoreFromSnapshot(linked, linkedSnapshot.hash, 'file')
+      assert.equal(await readFile(join(linkedPath, 'file'), 'utf8'), 'linked\n')
+      assert.equal(await readFile(join(main.path, 'file'), 'utf8'), 'main\n')
+    } finally {
+      await rm(linkedPath, { recursive: true, force: true })
+    }
+  }))
+
+it('rejects a duplicate rebase plan before changing history', () =>
+  repository(async (repo) => {
+    await writeFile(join(repo.path, 'base'), 'base')
+    await commitAll(repo)
+    const base = (await git(repo.path, ['rev-parse', 'HEAD'])).trim()
+    await writeFile(join(repo.path, 'a'), 'a')
+    await commitAll(repo)
+    const first = (await git(repo.path, ['rev-parse', 'HEAD'])).trim()
+    await writeFile(join(repo.path, 'b'), 'b')
+    await commitAll(repo)
+    const head = await git(repo.path, ['rev-parse', 'HEAD'])
+    await assert.rejects(
+      rebase(repo, base, [
+        { hash: first, action: 'pick' },
+        { hash: first, action: 'drop' },
+      ]),
+      /history changed/,
+    )
+    assert.equal(await git(repo.path, ['rev-parse', 'HEAD']), head)
+    assert.equal(await readFile(join(repo.path, 'b'), 'utf8'), 'b')
+  }))
+
+it('shows a symlink target path instead of reading the external file', () =>
+  repository(async (repo) => {
+    const outside = await mkdtemp(join(tmpdir(), 'reef-outside-'))
+    try {
+      await writeFile(join(repo.path, 'file'), 'base')
+      await commitAll(repo)
+      const target = join(outside, 'secret')
+      await writeFile(target, 'external content')
+      await symlink(target, join(repo.path, 'link'))
+      const diff = (await changesOf(repo)).find((f) => f.path === 'link')
+      assert.equal(diff?.hunks[0].lines[0].text, target)
+      assert.doesNotMatch(JSON.stringify(diff), /external content/)
+      await symlink(outside, join(repo.path, 'external-directory'))
+      await assert.rejects(takeFile(repo, 'HEAD', 'external-directory/secret'), /Not a file/)
+      assert.equal(await readFile(target, 'utf8'), 'external content')
+    } finally {
+      await rm(outside, { recursive: true, force: true })
+    }
+  }))
+
+it('rejects overlapping mutations from linked worktrees and releases the lock after failure', () =>
+  repository(async (main) => {
+    const linkedPath = await mkdtemp(join(tmpdir(), 'reef-linked-lock-'))
+    const linked = { id: 'linked', name: 'linked', path: linkedPath }
+    try {
+      await writeFile(join(main.path, 'file'), 'base')
+      await commitAll(main)
+      await git(main.path, ['worktree', 'add', '-qb', 'linked', linkedPath])
+      let enter!: () => void
+      let release!: () => void
+      const entered = new Promise<void>((resolve) => {
+        enter = resolve
+      })
+      const waiting = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const active = mutateRepository(main, async () => {
+        enter()
+        await waiting
+        throw new Error('failed mutation')
+      })
+      await entered
+      try {
+        await assert.rejects(
+          mutateRepository(linked, () => assert.fail('must not start')),
+          /Another Git operation/,
+        )
+      } finally {
+        release()
+        await assert.rejects(active, /failed mutation/)
+      }
+      assert.equal(await mutateRepository(linked, () => 'ok'), 'ok')
+    } finally {
+      await rm(linkedPath, { recursive: true, force: true })
+    }
+  }))
+
+it('only treats an expected missing reference as absent and propagates diff errors', () =>
+  repository(async (repo) => {
+    assert.equal(await gitOptional(repo.path, ['rev-parse', '--verify', '--quiet', 'HEAD'], [1]), null)
+    await assert.rejects(gitOptional(repo.path, ['cat-file', '-t', 'missing-object'], [1]))
+    await writeFile(join(repo.path, 'file'), 'base')
+    await commitAll(repo)
+    await writeFile(join(repo.path, 'file'), 'change')
+    await git(repo.path, ['config', 'diff.algorithm', 'invalid'])
+    await assert.rejects(changesOf(repo), /algorithm/i)
+  }))
+
+it('rewords a commit even when the repository path contains shell metacharacters', () =>
+  repository(async (repo) => {
+    await writeFile(join(repo.path, 'base'), 'base')
+    await commitAll(repo)
+    const base = (await git(repo.path, ['rev-parse', 'HEAD'])).trim()
+    await writeFile(join(repo.path, 'file'), 'work')
+    await commitAll(repo)
+    const hash = (await git(repo.path, ['rev-parse', 'HEAD'])).trim()
+    assert.deepEqual(await rebase(repo, base, [{ hash, action: 'reword', message: 'updated message' }]), {
+      conflicts: false,
+    })
+    assert.equal((await git(repo.path, ['log', '-1', '--format=%s'])).trim(), 'updated message')
+  }, "reef-'$literal-"))

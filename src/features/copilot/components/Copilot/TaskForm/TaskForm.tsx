@@ -14,8 +14,9 @@ const MODES: { id: CopilotMode; label: string; hint: string }[] = [
     id: 'safe',
     label: 'Edits + commands',
     hint:
-      'Changes files and runs commands. git push, rm and sudo are refused, but this is a guard rail, not a sandbox: ' +
-      'a command can still do what you can. Give it tasks from text you trust.',
+      'Changes files and runs any command you could. git push, rm and sudo are refused by name: that stops a slip, ' +
+      'not a task meant to do harm (sh -c "rm …" or a package script still runs). A guard rail, not a sandbox: ' +
+      'give it tasks from text you trust.',
   },
   { id: 'edit', label: 'Only edits', hint: 'Changes files; every command is refused' },
   {

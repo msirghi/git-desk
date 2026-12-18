@@ -218,7 +218,7 @@ export function Info() {
             ['Scripts and tests', 'run the commands from the repository’s package.json, as you would in a terminal.'],
             [
               'Copilot',
-              'cannot ask you for permission while it works, so its mode decides what it may do. “Edit” only writes files; “Test” looks and runs but changes nothing; “Safe” and “All” let it run any command (Safe blocks only git push and rm). On a work laptop, prefer Edit or Test.',
+              'cannot ask you for permission while it works, so its mode decides what it may do. “Only edits” writes files and runs no command. “Edits + commands” and “Everything” run any command you could; the first refuses git push, rm and sudo by name, which stops a slip but not a task meant to do harm (sh -c "rm …" or a package script still runs). A test run refuses writing files and the git commands that change the branch, by name in the same way. These are guard rails, not a sandbox: on a work laptop, prefer “Only edits”, and give Copilot only tasks whose text you trust.',
             ],
             [
               'Start with the computer',

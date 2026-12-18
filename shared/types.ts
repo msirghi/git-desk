@@ -796,3 +796,14 @@ export interface RepoDeploys {
   envs: EnvDeploys[]
   error?: string
 }
+
+/** One release on GitHub, for the changelog in Settings. */
+export interface ReleaseNote {
+  /** Without the v: "0.47.0". */
+  version: string
+  /** When it was published (ISO). */
+  date: string
+  /** What changed, as Markdown: one item per change, with its longer description under it. */
+  body: string
+  url: string
+}

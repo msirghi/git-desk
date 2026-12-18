@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { ReleaseNote } from '../shared/types.ts'
 import { HOME_DIR } from './store.ts'
 import { ensureReefCommand } from './launcher.ts'
 
@@ -17,6 +18,9 @@ export const REPO = process.env.GIT_DESK_REPO ?? 'msirghi/reef'
 export const APP_DIR = join(HOME_DIR, 'app')
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CHECK_FILE = join(HOME_DIR, 'update.json')
+const NOTES_FILE = join(HOME_DIR, 'releases.json')
+const NOTES_MS = 6 * 3600 * 1000
+const NOTES_COUNT = 5
 const DAY = 24 * 3600 * 1000
 
 /** Set by the release bundle; when running from source, read package.json. */
@@ -64,6 +68,59 @@ export async function latestVersion(force = false): Promise<string | null> {
     return latest
   } catch {
     return cached?.latest ?? null // offline: keep what we knew
+  }
+}
+
+/** A release's notes as Settings shows them: no install lines, no commit-type prefixes. */
+export function cleanNotes(body: string): string {
+  return body
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .filter((l) => !/^(Update|First install):/.test(l) && !/^\s*Co-Authored-By:/i.test(l))
+    .join('\n')
+    .replace(/^(\s*- (?:\*\*)?)[a-z]+(?:\([^)]*\))?!?: (\S)/gm, (_, lead: string, c: string) => lead + c.toUpperCase())
+    .trim()
+}
+
+/** The latest releases on GitHub, newest first: asked at most every few hours, or when forced. */
+export async function releaseNotes(force = false): Promise<ReleaseNote[]> {
+  type Cache = { checkedAt: number; notes: ReleaseNote[] }
+  let cached: Cache | null = null
+  try {
+    cached = JSON.parse(readFileSync(NOTES_FILE, 'utf8')) as Cache
+  } catch {
+    /* first look */
+  }
+  // A version newer than the list (just updated) means the list is old.
+  const stale = !cached?.notes.length || newer(VERSION, cached.notes[0].version)
+  if (!force && cached && !stale && Date.now() - cached.checkedAt < NOTES_MS) return cached.notes
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=${NOTES_COUNT}`, {
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'git-desk' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
+    const list = (await res.json()) as {
+      tag_name: string
+      published_at: string
+      body: string | null
+      html_url: string
+      draft: boolean
+      prerelease: boolean
+    }[]
+    const notes = list
+      .filter((r) => !r.draft && !r.prerelease)
+      .map((r) => ({
+        version: r.tag_name.replace(/^v/, ''),
+        date: r.published_at,
+        body: cleanNotes(r.body ?? ''),
+        url: r.html_url,
+      }))
+    writeFileSync(NOTES_FILE, JSON.stringify({ checkedAt: Date.now(), notes }))
+    return notes
+  } catch (e) {
+    if (cached) return cached.notes // offline: what we knew
+    throw e
   }
 }
 

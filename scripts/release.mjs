@@ -24,13 +24,25 @@ try {
 } catch {
   /* first release */
 }
-const log = sh('git', ['log', '--format=%s', previous ? `${previous}..HEAD` : 'HEAD'])
-  .split('\n')
-  .filter((s) => s && !s.startsWith('chore: release'))
+// Each change: its subject, and the commit's longer description under it (as Settings →
+// App shows it), without the Co-Authored-By lines.
+const log = sh('git', ['log', '--format=%s%x1f%b%x1e', previous ? `${previous}..HEAD` : 'HEAD'])
+  .split('\x1e')
+  .map((entry) => {
+    const [subject = '', body = ''] = entry.trim().split('\x1f')
+    const text = body
+      .split('\n')
+      .filter((l) => !/^\s*Co-Authored-By:/i.test(l))
+      .join('\n')
+      .trim()
+    return { subject: subject.trim(), text }
+  })
+  .filter((c) => c.subject && !c.subject.startsWith('chore: release'))
+const item = ({ subject, text }) => (text ? `- **${subject}**\n\n${text.replace(/^(?=.)/gm, '  ')}\n` : `- ${subject}`)
 const notes = [
-  log.length ? log.map((s) => `- ${s}`).join('\n') : '- Maintenance',
+  log.length ? log.map(item).join('\n') : '- Maintenance',
   '',
-  'Update: `git-desk update`, or the Update button in the app.',
+  'Update: `reef update`, or the Update button in the app.',
   'First install: `curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh`',
 ].join('\n')
 

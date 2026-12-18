@@ -1,9 +1,10 @@
 // pnpm release [patch|minor|major]
 // Bumps the version, builds the archive, commits, tags vX.Y.Z, pushes, and publishes a
 // GitHub release with git-desk.tgz and git-desk.tgz.sha256 (install.sh and git-desk update
-// check it). Notes list the commits since the previous release.
+// check it). Notes list what changed for users since the previous release (releaseNotes.mjs).
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { parseLog, releaseNotes } from './releaseNotes.mjs'
 
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', ...opts }).trim()
 const bump = process.argv[2] ?? 'patch'
@@ -24,27 +25,8 @@ try {
 } catch {
   /* first release */
 }
-// Each change: its subject, and the commit's longer description under it (as Settings →
-// App shows it), without the Co-Authored-By lines.
-const log = sh('git', ['log', '--format=%s%x1f%b%x1e', previous ? `${previous}..HEAD` : 'HEAD'])
-  .split('\x1e')
-  .map((entry) => {
-    const [subject = '', body = ''] = entry.trim().split('\x1f')
-    const text = body
-      .split('\n')
-      .filter((l) => !/^\s*Co-Authored-By:/i.test(l))
-      .join('\n')
-      .trim()
-    return { subject: subject.trim(), text }
-  })
-  .filter((c) => c.subject && !c.subject.startsWith('chore: release'))
-const item = ({ subject, text }) => (text ? `- **${subject}**\n\n${text.replace(/^(?=.)/gm, '  ')}\n` : `- ${subject}`)
-const notes = [
-  log.length ? log.map(item).join('\n') : '- Maintenance',
-  '',
-  'Update: `reef update`, or the Update button in the app.',
-  'First install: `curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh`',
-].join('\n')
+const log = parseLog(sh('git', ['log', '--format=%s%x1f%b%x1e', previous ? `${previous}..HEAD` : 'HEAD']))
+const notes = releaseNotes(log)
 
 pkg.version = version
 writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')

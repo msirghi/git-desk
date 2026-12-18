@@ -278,7 +278,17 @@ export function PullRow({ pull: p }: { pull: PullRequest }) {
   )
 }
 
-export function PullStatus({ pull: p }: { pull: PullRequest }) {
+/** `labelled`: say what the checks did in words too, where there is room (a pull request's page). */
+export function PullStatus({ pull: p, labelled = false }: { pull: PullRequest; labelled?: boolean }) {
+  const words = !labelled
+    ? null
+    : p.checks === 'success'
+      ? 'Checks passed'
+      : p.checks === 'failure'
+        ? 'Checks failed'
+        : p.checks === 'pending'
+          ? 'Checks running'
+          : null
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
       {p.conflict && <Badge tone="bad">Conflicts</Badge>}
@@ -287,6 +297,7 @@ export function PullStatus({ pull: p }: { pull: PullRequest }) {
       {p.checks === 'success' && <CircleCheck size={15} className="text-add" aria-label="Checks passed" />}
       {p.checks === 'failure' && <CircleX size={15} className="text-del" aria-label="Checks failed" />}
       {p.checks === 'pending' && <CircleDot size={15} className="text-warn" aria-label="Checks running" />}
+      {words && <span className="text-[13px] text-ink2">{words}</span>}
     </div>
   )
 }

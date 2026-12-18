@@ -1,7 +1,6 @@
 // One pull request: its description, the same review screen as local changes (tree,
 // colours, Viewed marks that reset when the author changes a file), comments on lines,
 // and one "Post review" that sends the verdict and every comment to GitHub at once.
-import { IssueChip } from '../components/jira/IssueChip'
 import { Conversation, Description, StateButtons } from '../components/pull/Conversation'
 import { usePageKeys } from '../lib/usePageKeys'
 import { usePullView } from '../components/pull/usePullView'
@@ -18,7 +17,7 @@ import { Review } from '../components/Review'
 import { api, type PullKey } from '../lib/api'
 import type { Desk } from '../useDesk'
 import { Button } from '../ui'
-import { PullStatus } from './Pulls'
+import { PullMeta } from '../components/pull/PullMeta'
 import { ForAgentButton } from '../components/pull/ForAgent'
 import { keys } from '../lib/keyLabel'
 
@@ -296,25 +295,7 @@ export function PullPage({
           <h1 className="text-2xl font-semibold tracking-tight">
             {detail.title} <span className="font-normal text-ink3">#{pr.number}</span>
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink2">
-            <span className="font-mono text-[12px]">{pr.repo}</span>
-            <span>· by {detail.author}</span>
-            <span className="inline-flex min-w-0 items-center gap-1 font-mono text-[12px]">
-              <GitBranch size={13} className="text-ink3" /> {detail.baseRef} ← {detail.headRef}
-            </span>
-            <span className="inline-flex min-w-0">
-              <IssueChip text={`${detail.headRef} ${detail.title}`} withSummary />
-            </span>
-            {detail.draft && detail.state === 'open' && (
-              <span className="rounded bg-sunken px-1.5 py-0.5 text-[11px] text-ink2">Draft</span>
-            )}
-            {detail.state !== 'open' && (
-              <span className="rounded bg-sunken px-1.5 py-0.5 text-[11px] text-ink2">
-                {detail.state === 'merged' ? 'Merged' : 'Closed'}
-              </span>
-            )}
-            {summary && <PullStatus pull={summary} />}
-          </p>
+          <PullMeta repo={pr.repo} detail={detail} summary={summary ?? undefined} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a

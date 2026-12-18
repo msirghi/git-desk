@@ -5,7 +5,8 @@ import { Loader2 } from 'lucide-react'
 import { jiraApi, openIssue, useJiraSettings } from '../../lib/jira'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
+import { asString, readStored, writeStored } from '../../lib/storage'
 
 const PROJECT_KEY = 'git-desk:jira-project'
 const field =
@@ -28,7 +29,7 @@ export function TicketDialog({
 }) {
   const projects = useJiraSettings()?.projects ?? []
   const [project, setProject] = useState(() => {
-    const last = localStorage.getItem(PROJECT_KEY) ?? ''
+    const last = readStored(PROJECT_KEY, '', { parse: asString })
     return projects.includes(last) ? last : (projects[0] ?? last)
   })
   const [title, setTitle] = useState(summary.replace(/^(TODO|FIXME|HACK):?\s*/i, ''))
@@ -39,7 +40,7 @@ export function TicketDialog({
     setBusy(true)
     try {
       const { key } = await jiraApi.create({ project, summary: title, description: text, todoId })
-      localStorage.setItem(PROJECT_KEY, project.toUpperCase())
+      writeStored(PROJECT_KEY, project.toUpperCase())
       await onCreated(key)
       notify(`Created ${key}`)
       onClose()

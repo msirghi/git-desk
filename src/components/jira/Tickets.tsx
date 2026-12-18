@@ -8,6 +8,7 @@ import { jiraApi, openIssue, rememberIssues } from '../../lib/jira'
 import { errorText } from '../../lib/notify'
 import { useListNav } from '../../lib/useListNav'
 import { StatusPill } from './IssueChip'
+import { oneOf, readStored, useStored, writeStored } from '../../lib/storage'
 
 type View = 'sprint' | 'open'
 const VIEW_KEY = 'git-desk:jira-view'
@@ -48,14 +49,10 @@ function arrange(list: JiraIssue[], order: Order): { title: string | null; issue
 }
 
 function useTickets(version: number) {
-  const [order, setOrderState] = useState<Order>(
-    () => (ORDERS.find(([o]) => o === localStorage.getItem(ORDER_KEY))?.[0] ?? 'board') as Order,
+  const [order, setOrder] = useStored<Order>(ORDER_KEY, 'board', { parse: oneOf(ORDERS.map(([o]) => o)) })
+  const [view, setViewState] = useState<View>(() =>
+    readStored<View>(VIEW_KEY, 'sprint', { parse: oneOf<View>(['open', 'sprint']) }),
   )
-  const setOrder = (o: Order) => {
-    setOrderState(o)
-    localStorage.setItem(ORDER_KEY, o)
-  }
-  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'open' ? 'open' : 'sprint'))
   const [issues, setIssues] = useState<JiraIssue[] | null>(null)
   const [sprints, setSprints] = useState(true)
   const [links, setLinks] = useState<Record<string, JiraLinks>>({})
@@ -86,7 +83,7 @@ function useTickets(version: number) {
   const setView = (v: View) => {
     setLoading(true)
     setViewState(v)
-    localStorage.setItem(VIEW_KEY, v)
+    writeStored(VIEW_KEY, v)
   }
   return {
     order,

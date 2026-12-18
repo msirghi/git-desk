@@ -1,40 +1,31 @@
 // One ticket across every repository: the branches named after it, the pull requests about
 // it and the commits that mention it. Opened from the search with a key like PROJ-123.
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Loader2, Ticket } from 'lucide-react'
 import type { TicketRepo, TicketResult } from '../../shared/types.ts'
 import { IssueLine } from '../components/jira/IssueChip'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { cx, pullHash, short } from '../lib/format'
 import { jiraOn, openIssue, useJiraSettings } from '../lib/jira'
 import { errorText } from '../lib/notify'
 import { ago } from '../lib/time'
 import { usePageKeys } from '../lib/usePageKeys'
 import { useListNav } from '../lib/useListNav'
-import type { Desk } from '../useDesk'
 import { Button } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
 function useTicket(key: string) {
-  const [result, setResult] = useState<TicketResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const load = useCallback(() => {
-    api.ticket(key).then(
-      (r) => (setResult(r), setError(null)),
-      (e) => setError(errorText(e)),
-    )
-  }, [key])
-  useEffect(load, [load])
-  return { result, error, load }
+  const ticket = useApi(() => api.ticket(key), [key])
+  const result: TicketResult | null = ticket.data
+  return { result, error: ticket.error, load: ticket.reload }
 }
 
 export function TicketPage({
   ticketKey,
-  desk,
   onBack,
   backLabel = 'Your work',
 }: {
   ticketKey: string
-  desk: Desk
   onBack: () => void
   backLabel?: string
 }) {
@@ -76,14 +67,15 @@ export function TicketPage({
       )}
       <div ref={nav} className="mt-6 space-y-8">
         {result?.repos.map((r) => (
-          <RepoBlock key={r.repoId} r={r} desk={desk} onChange={load} />
+          <RepoBlock key={r.repoId} r={r} onChange={load} />
         ))}
       </div>
     </div>
   )
 }
 
-function RepoBlock({ r, desk, onChange }: { r: TicketRepo; desk: Desk; onChange: () => void }) {
+function RepoBlock({ r, onChange }: { r: TicketRepo; onChange: () => void }) {
+  const desk = useDeskContext()
   const [busy, setBusy] = useState<string | null>(null)
   const switchTo = async (name: string, remote: boolean) => {
     setBusy(name)

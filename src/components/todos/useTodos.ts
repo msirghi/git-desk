@@ -1,8 +1,8 @@
 // The to-do list's state: your to-dos (on the server, ~/.git-desk/todos.json) and the
 // TODO comments added in your repositories, read again when the repositories change.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { CodeTodo, Todo } from '../../../shared/types.ts'
-import { api, type TodoOp } from '../../lib/api'
+import { api, type TodoOp, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 
 const CHANGED = 'git-desk:todos-changed'
@@ -17,29 +17,15 @@ export const sameSource = (t: Todo, c: CodeTodo) =>
   t.source?.repoId === c.repoId && t.source.path === c.path && t.text === c.text
 
 export function useTodos(version: number) {
-  const [list, setList] = useState<Todo[] | null>(null)
-  const [code, setCode] = useState<CodeTodo[] | null>(null)
-
-  const reload = useCallback(() => {
-    api.todos().then(setList, (e) => notify(errorText(e), 'error'))
-  }, [])
-
+  const todos = useApi(() => api.todos(), [], { onError: (m) => notify(m, 'error') })
+  const { data: list, setData: setList, reload } = todos
+  // another part of the page added one
   useEffect(() => {
-    reload()
     window.addEventListener(CHANGED, reload)
     return () => window.removeEventListener(CHANGED, reload)
   }, [reload])
 
-  useEffect(() => {
-    let live = true
-    api.codeTodos().then(
-      (c) => live && setCode(c),
-      () => live && setCode([]),
-    )
-    return () => {
-      live = false
-    }
-  }, [version])
+  const code: CodeTodo[] | null = useApi(() => api.codeTodos().catch(() => []), [version]).data
 
   const run = useCallback(
     async (op: TodoOp) => {
@@ -52,7 +38,7 @@ export function useTodos(version: number) {
         reload()
       }
     },
-    [reload],
+    [reload, setList],
   )
 
   return { list, code, run, reload }

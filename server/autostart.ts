@@ -1,7 +1,7 @@
 // Start Reef at login, in the background (no browser tab): a LaunchAgent on macOS (started
 // again if it crashes), an autostart entry on Linux, a script in the Startup folder on
 // Windows. It takes effect at the next login; nothing starts now.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -13,7 +13,7 @@ import {
   windowsLauncher,
   xml,
 } from './launcher.ts'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR, readJson, writeFileAtomic, writeJson } from './storage.ts'
 
 const LABEL = 'dev.git-desk'
 const PLATFORM = process.platform
@@ -49,9 +49,8 @@ export function setAutostart(on: boolean, port: number): boolean {
     return false
   }
   const { args, env } = launchCommand(port)
-  mkdirSync(DIR, { recursive: true })
   if (PLATFORM === 'darwin') {
-    writeFileSync(
+    writeFileAtomic(
       FILE,
       `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -80,11 +79,12 @@ ${Object.entries(env)
 </dict>
 </plist>
 `,
+      0o644,
     )
   } else if (PLATFORM === 'win32') {
-    writeFileSync(FILE, windowsLauncher(port))
+    writeFileAtomic(FILE, windowsLauncher(port), 0o644)
   } else {
-    writeFileSync(
+    writeFileAtomic(
       FILE,
       `[Desktop Entry]
 Type=Application
@@ -96,6 +96,7 @@ Exec=env ${Object.entries(env)
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 `,
+      0o644,
     )
   }
   return true
@@ -115,13 +116,8 @@ interface Mark {
  * Never stops Reef from starting: what fails is written to the log and tried next time.
  */
 export async function setupLaunch(port: number) {
-  let mark: Mark = {}
-  try {
-    mark = JSON.parse(readFileSync(MARK, 'utf8')) as Mark
-  } catch {
-    // first run
-  }
-  const save = () => writeFileSync(MARK, JSON.stringify(mark, null, 2) + '\n')
+  const mark = readJson<Mark>(MARK, {})
+  const save = () => writeJson(MARK, mark)
   const attempt = async (what: string, fn: () => unknown) => {
     try {
       await fn()

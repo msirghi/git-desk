@@ -1,38 +1,40 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MarkdownFile, RepoSummary } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { renderMarkdown } from '../../lib/markdown'
 import { recordFile } from '../../lib/recentFiles'
 import { errorText, notify } from '../../lib/notify'
+import { asString, readStored, writeStored } from '../../lib/storage'
 
 const PICK = (repoId: string) => `git-desk:md:${repoId}`
 
 /** The files, the one picked (remembered per repository) and it rendered, kept current. */
 export function useMarkdownViewer(repo: RepoSummary) {
-  const [files, setFiles] = useState<MarkdownFile[] | null>(null)
-  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(PICK(repo.id)))
+  const [picked, setPicked] = useState<string | null>(() =>
+    readStored<string | null>(PICK(repo.id), null, { parse: asString }),
+  )
   const [html, setHtml] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const last = useRef<string | null>(null)
 
-  const loadList = useCallback(
+  // the list; the file picked stays if it is still there, else the first one
+  const list = useApi(
     () =>
-      api.markdown(repo.id).then(
-        (l) => {
-          setFiles(l)
-          setPicked((p) => (p && l.some((f) => f.path === p) ? p : (l[0]?.path ?? null)))
-        },
-        (e) => notify(errorText(e), 'error'),
-      ),
+      api.markdown(repo.id).then((l) => {
+        setPicked((p) => (p && l.some((f) => f.path === p) ? p : (l[0]?.path ?? null)))
+        return l
+      }),
     [repo.id],
+    { onError: (m) => notify(m, 'error') },
   )
-  useEffect(() => void loadList(), [loadList])
+  const files: MarkdownFile[] | null = list.data
+  const loadList = list.reload
 
   // the file as it is now; again every 2 seconds, so an agent's edits show as they land
   useEffect(() => {
     if (!picked) return
-    localStorage.setItem(PICK(repo.id), picked)
+    writeStored(PICK(repo.id), picked)
     last.current = null
     let live = true
     let timer: number | undefined

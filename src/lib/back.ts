@@ -1,6 +1,7 @@
 // "Back" goes where you came from: open a pull request from the start page and back takes
 // you to the start page, from the pull request list and it takes you there. Every page
 // remembers the address you reached it from, for this window's session.
+import { asObject, readStored, writeStored } from './storage'
 import { tabOf } from './tabs'
 
 const STORE = 'git-desk:came-from'
@@ -12,14 +13,7 @@ function pageOf(hash: string): string {
   return tabOf(hash) ?? path
 }
 
-let from: Record<string, string> = (() => {
-  try {
-    const v: unknown = JSON.parse(sessionStorage.getItem(STORE) ?? '{}')
-    return v && typeof v === 'object' ? (v as Record<string, string>) : {}
-  } catch {
-    return {}
-  }
-})()
+let from = readStored<Record<string, string>>(STORE, {}, { area: 'session', parse: asObject })
 let last = location.hash
 
 window.addEventListener('hashchange', () => {
@@ -31,7 +25,7 @@ window.addEventListener('hashchange', () => {
   // going back to where the last page came from is a step back, not a new arrival
   if (from[was] && pageOf(from[was]) === here) return
   from = { ...from, [here]: prev }
-  sessionStorage.setItem(STORE, JSON.stringify(from))
+  writeStored(STORE, from, 'session')
 })
 
 /** What a back link says for an address. */

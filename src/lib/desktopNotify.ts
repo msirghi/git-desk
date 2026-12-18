@@ -2,6 +2,7 @@
 // failed or passed on yours, a reviewer approved, asked for changes or commented. In the app always,
 // on the desktop with notifications on. Compared with what was seen last time, so each event notifies once.
 import type { PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
+import { asBool, asObject, readStored, removeStored, writeStored } from './storage'
 
 const ON = 'git-desk:notify'
 const SEEN = 'git-desk:notify-seen'
@@ -11,21 +12,27 @@ interface Seen {
   mine: Record<string, { checks: PullRequest['checks']; review: PullRequest['review']; talk?: number }>
 }
 
+/** A record of what was seen, when it has the shape this version writes. */
+const asSeen = (v: unknown): Seen | undefined => {
+  const o = asObject<Partial<Seen>>(v)
+  return o && Array.isArray(o.requested) && asObject(o.mine) ? (o as Seen) : undefined
+}
+
 const keyOf = (p: PullRequest) => `${p.host}/${p.repo}#${p.number}`
 
 export const notifySupported = () => typeof Notification !== 'undefined'
 export const notifyOn = () =>
-  notifySupported() && localStorage.getItem(ON) === '1' && Notification.permission === 'granted'
+  notifySupported() && readStored(ON, false, { parse: asBool }) && Notification.permission === 'granted'
 
 export async function setNotify(on: boolean): Promise<boolean> {
   if (!on) {
-    localStorage.removeItem(ON)
+    removeStored(ON)
     return false
   }
   if (!notifySupported()) return false
   const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
   if (perm !== 'granted') return false
-  localStorage.setItem(ON, '1')
+  writeStored(ON, true)
   return true
 }
 
@@ -45,16 +52,10 @@ export function notifyPulls(lists: PullLists, toast: (text: string, tone?: 'erro
     requested: lists.reviewRequested.map(keyOf),
     mine: Object.fromEntries(lists.mine.map((p) => [keyOf(p), { checks: p.checks, review: p.review, talk: p.talk }])),
   }
-  const raw = localStorage.getItem(SEEN)
-  localStorage.setItem(SEEN, JSON.stringify(now))
-  // First look: remember the state, notify nothing.
-  if (!raw) return
-  let before: Seen
-  try {
-    before = JSON.parse(raw) as Seen
-  } catch {
-    return
-  }
+  const before = readStored<Seen | null>(SEEN, null, { parse: asSeen })
+  writeStored(SEEN, now)
+  // First look (or a record from an older version): remember the state, notify nothing.
+  if (!before) return
   const say = (title: string, p: PullRequest, bad = false) => {
     toast(`${title}: ${p.title} (#${p.number})`, bad ? 'error' : undefined)
     desktop(title, `${p.title}\n${p.repo}#${p.number}`, p)
@@ -76,16 +77,12 @@ export function notifyPulls(lists: PullLists, toast: (text: string, tone?: 'erro
 }
 
 const REPOS = 'git-desk:notify-repos'
+type SeenRepos = Record<string, { behind: number; base: number }>
 
 /** New commits on the server since the last look: on your branch's upstream, or on the base
  * your branch will go into. Shown in the app, and on the desktop when notifications are on. */
 export function notifyRepos(list: RepoSummary[], toast: (text: string) => void) {
-  let seen: Record<string, { behind: number; base: number }> = {}
-  try {
-    seen = JSON.parse(localStorage.getItem(REPOS) ?? '{}') as typeof seen
-  } catch {
-    // start again
-  }
+  const seen = readStored<SeenRepos>(REPOS, {}, { parse: asObject })
   const next: typeof seen = {}
   for (const r of list) {
     if (r.error) continue
@@ -113,16 +110,11 @@ export function notifyRepos(list: RepoSummary[], toast: (text: string) => void) 
       }
     }
   }
-  localStorage.setItem(REPOS, JSON.stringify(next))
+  writeStored(REPOS, next)
 }
 
 /** After your own fetch or pull: what it brought is not news. */
 export function seenRepo(r: RepoSummary) {
-  try {
-    const seen = JSON.parse(localStorage.getItem(REPOS) ?? '{}') as Record<string, unknown>
-    seen[r.id] = { behind: r.behind, base: r.baseBehind ?? 0 }
-    localStorage.setItem(REPOS, JSON.stringify(seen))
-  } catch {
-    // nothing kept; the next look starts again
-  }
+  const seen = readStored<SeenRepos>(REPOS, {}, { parse: asObject })
+  writeStored(REPOS, { ...seen, [r.id]: { behind: r.behind, base: r.baseBehind ?? 0 } })
 }

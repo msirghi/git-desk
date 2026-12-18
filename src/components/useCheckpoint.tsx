@@ -1,35 +1,25 @@
 // A checkpoint in Changes: remember the files now, then look only at what changed after
 // (the agent's next round). The bar gets a switch: all changes / since the checkpoint.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Flag, X } from 'lucide-react'
 import type { Checkpoint, FileChange, RepoSummary } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { cx } from '../lib/format'
 import { errorText, notify } from '../lib/notify'
 import { ago } from '../lib/time'
 
 export function useCheckpoint(repo: RepoSummary, tick: number) {
-  const [checkpoint, setCp] = useState<Checkpoint | null>(null)
   const [since, setSince] = useState(false)
-  const [files, setFiles] = useState<FileChange[] | null>(null)
-
-  useEffect(() => {
-    api.checkpoint(repo.id).then(
-      (r) => setCp(r.checkpoint),
-      () => setCp(null),
-    )
-  }, [repo.id])
-  useEffect(() => {
-    if (!since || !checkpoint) return
-    let live = true
-    api.sinceCheckpoint(repo.id).then(
-      (f) => live && setFiles(f),
-      (e) => live && notify(errorText(e), 'error'),
-    )
-    return () => {
-      live = false
-    }
-  }, [repo.id, since, checkpoint, tick])
+  const saved = useApi(() => api.checkpoint(repo.id).catch(() => ({ checkpoint: null })), [repo.id])
+  const checkpoint = saved.data?.checkpoint ?? null
+  const setCp = (cp: Checkpoint | null) => saved.setData({ checkpoint: cp })
+  const changed = useApi(
+    since && checkpoint ? () => api.sinceCheckpoint(repo.id) : null,
+    [repo.id, since, checkpoint, tick],
+    { onError: (m) => notify(m, 'error') },
+  )
+  const files: FileChange[] | null = changed.data
+  const setFiles = changed.setData
 
   const set = () =>
     api

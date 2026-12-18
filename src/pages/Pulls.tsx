@@ -18,11 +18,11 @@ import { useState } from 'react'
 import type { PullRequest } from '../../shared/types.ts'
 import { cx, pullHash } from '../lib/format'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { Button, Skeleton } from '../ui'
 import { FilterBar } from './pulls/FilterBar'
 import { usePullFilters } from './pulls/usePullFilters'
 import { useListNav } from '../lib/useListNav'
+import { useDeskContext } from '../app/DeskContext'
 
 type PullsTab = 'all' | 'review' | 'reviewed' | 'mine'
 const TABS: PullsTab[] = ['all', 'review', 'reviewed', 'mine']
@@ -53,16 +53,15 @@ const EMPTY: Record<PullsTab, string> = {
 }
 
 export function Pulls({
-  desk,
   repoFilter,
   onBack,
   backLabel = 'Your work',
 }: {
-  desk: Desk
   repoFilter?: string
   onBack: () => void
   backLabel?: string
 }) {
+  const desk = useDeskContext()
   // always opens on the first tab
   const [tab, setTab] = useState<PullsTab>('all')
   // 1–4 open a tab, u goes back

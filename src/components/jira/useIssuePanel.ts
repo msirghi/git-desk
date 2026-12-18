@@ -1,9 +1,11 @@
 // What the issue panel needs: the issue, where its work is, and the start form.
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import DOMPurify from 'dompurify'
-import type { JiraIssueDetail, JiraLinks, RepoSummary } from '../../../shared/types.ts'
+import type { JiraLinks, RepoSummary } from '../../../shared/types.ts'
 import { jiraApi, rememberIssues } from '../../lib/jira'
 import { errorText, notify } from '../../lib/notify'
+import { useApi } from '../../lib/api'
+import { asBool, asString, readStored, useStored, writeStored } from '../../lib/storage'
 
 const LAST_REPO = 'git-desk:jira-repo'
 const WORKTREE = 'git-desk:jira-worktree'
@@ -17,6 +19,7 @@ function fileName(src: string): string | null {
     const last = decodeURIComponent(new URL(src, 'https://x').pathname.split('/').pop() ?? '')
     return /\.[a-z0-9]{2,5}$/i.test(last) ? last : null
   } catch {
+    // not an address: no file name
     return null
   }
 }
@@ -73,30 +76,15 @@ function cleanHtml(html: string, site: string): string {
 }
 
 export function useIssuePanel(key: string, repos: RepoSummary[], site: string) {
-  const [issue, setIssue] = useState<JiraIssueDetail | null>(null)
-  const [links, setLinks] = useState<JiraLinks | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const loaded = useApi(() => jiraApi.issue(key).then((i) => (rememberIssues([i]), i)), [key])
+  const { data: issue, error, setData: setIssue } = loaded
+  const linked = useApi(() => jiraApi.links([key]).then((l): JiraLinks => l[key] ?? { branches: [], pulls: [] }), [key])
+  const links: JiraLinks | null = linked.error ? { branches: [], pulls: [] } : linked.data
+  const load = () => {
+    loaded.reload()
+    linked.reload()
+  }
   const [moving, setMoving] = useState(false)
-
-  const load = useCallback(() => {
-    let live = true
-    jiraApi.issue(key).then(
-      (i) => {
-        if (!live) return
-        setIssue(i)
-        rememberIssues([i])
-      },
-      (e) => live && setError(errorText(e)),
-    )
-    jiraApi.links([key]).then(
-      (l) => live && setLinks(l[key] ?? { branches: [], pulls: [] }),
-      () => live && setLinks({ branches: [], pulls: [] }),
-    )
-    return () => {
-      live = false
-    }
-  }, [key])
-  useEffect(load, [load])
 
   const move = async (id: string) => {
     setMoving(true)
@@ -114,18 +102,14 @@ export function useIssuePanel(key: string, repos: RepoSummary[], site: string) {
 
   // ---- start form
   const [repoId, setRepoIdState] = useState(() => {
-    const last = localStorage.getItem(LAST_REPO)
+    const last = readStored(LAST_REPO, '', { parse: asString })
     return repos.find((r) => r.id === last)?.id ?? repos[0]?.id ?? ''
   })
   const setRepoId = (id: string) => {
     setRepoIdState(id)
-    localStorage.setItem(LAST_REPO, id)
+    writeStored(LAST_REPO, id)
   }
-  const [worktree, setWorktreeState] = useState(() => localStorage.getItem(WORKTREE) === '1')
-  const setWorktree = (v: boolean) => {
-    setWorktreeState(v)
-    localStorage.setItem(WORKTREE, v ? '1' : '0')
-  }
+  const [worktree, setWorktree] = useStored(WORKTREE, false, { parse: asBool })
   const [taskFile, setTaskFile] = useState(true)
   const [branch, setBranch] = useState('')
   const [starting, setStarting] = useState(false)

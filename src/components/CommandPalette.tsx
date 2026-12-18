@@ -5,12 +5,12 @@ import { Command as CommandIcon, FolderGit2, Ticket, Zap } from 'lucide-react'
 import type { RepoSummary } from '../../shared/types.ts'
 import { commandsFor, matchCommands, type Command } from '../lib/commands'
 import { cx } from '../lib/format'
-import type { Desk } from '../useDesk'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { IssueLine } from './jira/IssueChip'
 import { issueKeysFor, knownIssues, openIssue, useJiraSettings } from '../lib/jira'
+import { useDeskContext } from '../app/DeskContext'
 
-export function CommandPalette({ desk, repo, enabled }: { desk: Desk; repo: RepoSummary | null; enabled: boolean }) {
+export function CommandPalette({ repo, enabled }: { repo: RepoSummary | null; enabled: boolean }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!enabled) return
@@ -24,10 +24,11 @@ export function CommandPalette({ desk, repo, enabled }: { desk: Desk; repo: Repo
     return () => window.removeEventListener('keydown', onKey)
   }, [enabled])
   if (!open || !enabled) return null
-  return <Palette desk={desk} repo={repo} onClose={() => setOpen(false)} />
+  return <Palette repo={repo} onClose={() => setOpen(false)} />
 }
 
-function Palette({ desk, repo, onClose }: { desk: Desk; repo: RepoSummary | null; onClose: () => void }) {
+function Palette({ repo, onClose }: { repo: RepoSummary | null; onClose: () => void }) {
+  const desk = useDeskContext()
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const list = useRef<HTMLUListElement>(null)

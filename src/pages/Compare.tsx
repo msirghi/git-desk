@@ -1,28 +1,27 @@
 // Compare: everything that changed between two points — say, since the commit before the
 // agent started. Leave "To" empty to compare with the files as they are now.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowRight, Download, FolderGit2, GitCompare, Loader2 } from 'lucide-react'
 import type { FileChange, RepoSummary, Worktree } from '../../shared/types.ts'
 import { Button, Confirm, Empty } from '../ui'
 import { Review } from '../components/Review'
 import { MergePreviewCard } from '../components/compare/MergePreviewCard'
-import { api } from '../lib/api'
-import type { Desk } from '../useDesk'
+import { api, useApi } from '../lib/api'
+import { useDeskContext } from '../app/DeskContext'
 
 const field =
   'h-8 w-full rounded-md border border-line2 bg-surface px-2.5 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
 export function Compare({
   repo,
-  desk,
   onBack,
   backLabel = 'Your work',
 }: {
   repo: RepoSummary
-  desk: Desk
   onBack: () => void
   backLabel?: string
 }) {
+  const desk = useDeskContext()
   // "?from=v1.3&to=v1.4" in the address (Tags → since…) fills both and compares at once
   const [asked] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? ''))
   const [from, setFrom] = useState(asked.get('from') ?? (repo.base ? `origin/${repo.base}` : 'HEAD~1'))
@@ -31,15 +30,13 @@ export function Compare({
   const [rev, setRev] = useState('')
   const [base, setBase] = useState('')
   const [busy, setBusy] = useState(false)
-  const [folders, setFolders] = useState<Worktree[]>([])
+  const otherFolders = useApi(
+    () => api.worktrees(repo.id).then((l) => l.filter((w) => w.path !== repo.path)),
+    [repo.id, repo.path],
+  )
+  const folders: Worktree[] = otherFolders.data ?? []
   /** Comparing with another folder: its name, and the commit its files are in. */
   const [other, setOther] = useState<{ name: string; commit: string } | null>(null)
-  useEffect(() => {
-    api.worktrees(repo.id).then(
-      (l) => setFolders(l.filter((w) => w.path !== repo.path)),
-      () => setFolders([]),
-    )
-  }, [repo.id, repo.path])
 
   const withFolder = async (w: Worktree) => {
     setBusy(true)

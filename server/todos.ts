@@ -1,30 +1,22 @@
 // Your to-do list, shown on the start page: things you write down, TODO comments an agent
 // (or you) added in the code, notes from a review. Kept in ~/.git-desk/todos.json.
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CodeTodo, Todo } from '../shared/types.ts'
 import { GitError, gitMaybe } from './git.ts'
 import { baseBranch, listRepos, type RepoRef } from './repos.ts'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR, readJson, writeJson } from './storage.ts'
 
 const FILE = join(HOME_DIR, 'todos.json')
 const MAX = 500
 
 function read(): Todo[] {
-  if (!existsSync(FILE)) return []
-  try {
-    const list: unknown = JSON.parse(readFileSync(FILE, 'utf8'))
-    return Array.isArray(list) ? (list as Todo[]) : []
-  } catch {
-    return []
-  }
+  const list = readJson<unknown>(FILE, [])
+  return Array.isArray(list) ? (list as Todo[]) : []
 }
 
-function write(list: Todo[]) {
-  writeFileSync(FILE, JSON.stringify(list.slice(0, MAX), null, 2), { mode: 0o600 })
-}
+const write = (list: Todo[]) => writeJson(FILE, list.slice(0, MAX))
 
 export const todos = () => read()
 

@@ -1,21 +1,16 @@
 // A quiet line on the home page when a newer release is out. Updating swaps the app in
 // ~/.git-desk/app, the server restarts itself, and the page reloads once it is back.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
-import { api, type ReleaseInfo } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { Button } from '../ui'
 import { runUpdate } from '../lib/update'
 
 export function UpdateBanner({ onError }: { onError: (message: string) => void }) {
-  const [info, setInfo] = useState<ReleaseInfo | null>(null)
   const [updating, setUpdating] = useState(false)
 
-  useEffect(() => {
-    api
-      .release()
-      .then(setInfo)
-      .catch(() => {})
-  }, [])
+  // offline, or GitHub out of reach: no banner, and Settings → App can check again
+  const info = useApi(() => api.release(), []).data
 
   if (!info?.updateAvailable || !info.latest) return null
 

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import type { CommitStyle, FileChange, LastCommit, RepoSummary } from '../../../shared/types.ts'
+import { useState } from 'react'
+import type { CommitStyle, FileChange, RepoSummary } from '../../../shared/types.ts'
 import { guessType, titleProblem } from './commitStyle'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { errorText } from '../../lib/notify'
 import { jiraOn, keyIn, useJiraSettings } from '../../lib/jira'
 
@@ -24,10 +24,8 @@ export function useCommitForm(
   const [message, setMessage] = useState('')
   const [push, setPush] = useState(false)
   const [amend, setAmend] = useState(false)
-  const [last, setLast] = useState<LastCommit | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const [style, setStyle] = useState<CommitStyle | null>(null)
   // The ticket of this branch goes in the message: from Jira (Settings → Jira), or else a key
   // like those in the repository's recent messages ("feature/teq-123-x" → TEQ-123).
   const jira = useJiraSettings()
@@ -38,27 +36,25 @@ export function useCommitForm(
       (st?.keyProjects.length ? keyIn(repo.branch, st.keyProjects) : null)
     )
   }
+  const last = useApi(() => api.lastCommit(repo.id).catch(() => null), [repo.id, repo.branch, !!jira]).data
+  // once per repository and branch
+  const style = useApi(
+    () =>
+      api.commitStyle(repo.id).then((st) => {
+        // Something to start from: "PROJ-123: ", or "fix(PROJ-123): " with the type the files suggest
+        const k = keyFor(st)
+        const guessed = guessType(committable.filter((f) => picked.has(f.path)))
+        if (k && !st.conventional) setMessage((m) => m || `${k}: `)
+        else if (k && st.keyInScope) setMessage((m) => m || `${guessed ?? 'feat'}(${k}): `)
+        return st
+      }),
+    [repo.id, repo.branch, !!jira],
+  ).data
   const key = keyFor(style)
   /** "feat(PROJ-123): …": the ticket is the scope. */
   const scopeKey = style?.conventional && style.keyInScope ? key : null
   const startGuess = style?.conventional ? guessType(committable.filter((f) => picked.has(f.path))) : null
 
-  useEffect(() => {
-    api.lastCommit(repo.id).then(setLast, () => setLast(null))
-    api.commitStyle(repo.id).then(
-      (st) => {
-        setStyle(st)
-        // Something to start from: "PROJ-123: ", or "fix(PROJ-123): " with the type the files suggest
-        const k = keyFor(st)
-        if (!k) return
-        const guessed = guessType(committable.filter((f) => picked.has(f.path)))
-        if (!st.conventional) setMessage((m) => m || `${k}: `)
-        else if (st.keyInScope) setMessage((m) => m || `${guessed ?? 'feat'}(${k}): `)
-      },
-      () => setStyle(null),
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per repository and branch
-  }, [repo.id, repo.branch, !!jira])
   const keyMissing = !!key && !!message.trim() && !message.toUpperCase().includes(key)
   const addKey = () => {
     if (!key) return

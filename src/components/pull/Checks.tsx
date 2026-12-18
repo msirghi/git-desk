@@ -1,9 +1,9 @@
 // The pull request's checks, with the log of a failed GitHub Actions job one click away.
-import { Dialog } from '../Dialog'
-import { useEffect, useState } from 'react'
+import { Dialog } from '../../ui/Dialog'
+import { useState } from 'react'
 import { CircleCheck, CircleDot, CircleX, ExternalLink, Loader2, RefreshCw, ScrollText, X } from 'lucide-react'
 import type { CheckRun } from '../../../shared/types.ts'
-import { api, type PullKey } from '../../lib/api'
+import { api, type PullKey, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 
 const ICON = {
@@ -85,18 +85,8 @@ export function Checks({ pr, checks, onChange }: { pr: PullKey; checks: CheckRun
 const order = (c: CheckRun) => (c.state === 'failure' ? 0 : c.state === 'pending' ? 1 : 2)
 
 function LogView({ pr, check, onClose }: { pr: PullKey; check: CheckRun; onClose: () => void }) {
-  const [text, setText] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    api.checkLog(pr, check.id).then(
-      (r) => live && setText(r.log),
-      (e) => live && setError(errorText(e)),
-    )
-    return () => {
-      live = false
-    }
-  }, [pr, check.id])
+  const { data, error } = useApi(() => api.checkLog(pr, check.id), [pr, check.id])
+  const text = data?.log ?? null
   return (
     <Dialog
       label={`Log of ${check.name}`}

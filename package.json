@@ -9,9 +9,10 @@
     "start": "node server/index.ts",
     "type-check": "tsc -b",
     "lint": "oxlint",
+    "test": "node --test \"test/**/*.test.ts\"",
     "bundle": "node scripts/bundle.mjs",
     "release": "node scripts/release.mjs",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"server/**/*.ts\" \"shared/**/*.ts\" \"scripts/**/*.mjs\""
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"server/**/*.ts\" \"shared/**/*.ts\" \"scripts/**/*.mjs\" \"test/**/*.ts\""
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",

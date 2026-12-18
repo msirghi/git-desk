@@ -1,28 +1,27 @@
 // Put changes aside: a message, all files or some of them, new files included or not.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Archive, Loader2 } from 'lucide-react'
 import type { FileChange, RepoSummary } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { Button, FileIcon } from '../../ui'
 import { useDeskContext } from '../../app/DeskContext'
 
 export function NewStash({ repo, onDone }: { repo: RepoSummary; onDone: () => void }) {
   const desk = useDeskContext()
-  const [files, setFiles] = useState<FileChange[] | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState('')
   const [untracked, setUntracked] = useState(true)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    api.changes(repo.id).then(
-      (f) => {
-        setFiles(f)
-        setPicked(new Set(f.map((x) => x.path)))
-      },
-      () => setFiles([]),
-    )
-  }, [repo.id])
+  // every changed file starts picked
+  const { data: files } = useApi(
+    () =>
+      api
+        .changes(repo.id)
+        .then((f) => (setPicked(new Set(f.map((x) => x.path))), f))
+        .catch((): FileChange[] => []),
+    [repo.id],
+  )
 
   if (!files)
     return (

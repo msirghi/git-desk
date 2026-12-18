@@ -1,9 +1,9 @@
 // Merged branches in every repository at once: tick the repositories, delete them all.
 // Only local branches already merged into their base (git branch -d): no work is lost.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Brush, Loader2, Trash2 } from 'lucide-react'
 import type { CleanupRepo } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { errorText, notify } from '../lib/notify'
 import { Button } from '../ui'
 import { Dialog } from './Dialog'
@@ -27,20 +27,16 @@ export function CleanupButton() {
 
 export function CleanupDialog({ onClose }: { onClose: () => void }) {
   const desk = useDeskContext()
-  const [list, setList] = useState<CleanupRepo[] | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [trees, setTrees] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    api.cleanup().then(
-      (l) => {
-        setList(l)
-        setPicked(new Set(l.filter((r) => r.merged.length).map((r) => r.repoId)))
-        setTrees(new Set(l.flatMap((r) => r.worktrees.filter((w) => !w.dirty).map((w) => w.path))))
-      },
-      (e) => notify(errorText(e), 'error'),
-    )
-  }, [])
+  // what is merged and what is clean starts picked
+  const pick = (l: CleanupRepo[]) => {
+    setPicked(new Set(l.filter((r) => r.merged.length).map((r) => r.repoId)))
+    setTrees(new Set(l.flatMap((r) => r.worktrees.filter((w) => !w.dirty).map((w) => w.path))))
+    return l
+  }
+  const { data: list } = useApi(() => api.cleanup().then(pick), [], { onError: (m) => notify(m, 'error') })
   const count = (list ?? []).filter((r) => picked.has(r.repoId)).reduce((n, r) => n + r.merged.length, 0)
   const folders = (list ?? []).flatMap((r) => r.worktrees.map((w) => ({ ...w, repoId: r.repoId, repo: r.name })))
   const treeCount = folders.filter((w) => trees.has(w.path)).length

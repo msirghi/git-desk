@@ -1,9 +1,9 @@
 // The parts of a pull request that are not on a line: its description (editable), the
 // conversation, and its state (draft, ready, closed).
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CircleSlash, FileEdit, Loader2, MessageSquare, RotateCcw, Send, Undo2 } from 'lucide-react'
 import type { ConversationComment, PullDetail } from '../../../shared/types.ts'
-import { api, type PullKey } from '../../lib/api'
+import { api, type PullKey, useApi } from '../../lib/api'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
@@ -98,11 +98,10 @@ export function Description({ pr, detail, onChange }: { pr: PullKey; detail: Pul
 }
 
 export function Conversation({ pr, open }: { pr: PullKey; open: boolean }) {
-  const [list, setList] = useState<ConversationComment[] | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const load = useCallback(() => api.conversation(pr).then(setList, () => setList([])), [pr])
-  useEffect(() => void load(), [load])
+  const comments = useApi(() => api.conversation(pr).catch(() => []), [pr])
+  const list: ConversationComment[] | null = comments.data
   const post = async () => {
     if (!text.trim() || busy) return
     setBusy(true)
@@ -110,7 +109,7 @@ export function Conversation({ pr, open }: { pr: PullKey; open: boolean }) {
       await api.addComment(pr, text)
       setText('')
       notify('Comment posted')
-      await load()
+      comments.reload()
     } catch (e) {
       notify(errorText(e), 'error')
     } finally {

@@ -1,6 +1,6 @@
 // Find the commit that broke something: start on a broken commit with the last good one,
 // then answer Good / Bad on each commit git checks out (or let a script answer).
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Bug, Check, Loader2, Play, SkipForward, X } from 'lucide-react'
 import type { Commit, RepoSummary } from '../../../shared/types.ts'
 import { api, useApi } from '../../lib/api'
@@ -103,12 +103,15 @@ export function StartBisect({ repo, commit, onClose }: { repo: RepoSummary; comm
   const desk = useDeskContext()
   const [good, setGood] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    api.tags(repo.id).then(
-      (t) => setGood((g) => g || (t.find((x) => x.hash !== commit.hash)?.name ?? '')),
-      () => {},
-    )
-  }, [repo.id, commit.hash])
+  // the newest other tag is the usual guess for "it still worked there"
+  useApi(
+    () =>
+      api.tags(repo.id).then((t) => {
+        setGood((g) => g || (t.find((x) => x.hash !== commit.hash)?.name ?? ''))
+        return t
+      }),
+    [repo.id, commit.hash],
+  )
   const start = async () => {
     if (!good.trim() || busy) return
     setBusy(true)

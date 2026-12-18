@@ -1,10 +1,10 @@
 // Snapshots of the changed files, taken every few minutes (Settings) or by hand: a timeline
 // of an agent's session. Pick one to see that step (what changed since the snapshot before)
 // and take the step back, or what changed since then, and put any file back.
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Camera, Clock, Loader2, RotateCcw, Undo2 } from 'lucide-react'
 import type { FileChange, RepoSummary, Snapshot } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
@@ -39,15 +39,15 @@ export function SnapshotsButton({ repo, item }: { repo: RepoSummary; item?: bool
 }
 
 function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => void }) {
-  const [list, setList] = useState<Snapshot[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [shown, setShown] = useState<string | null>(null)
   const [view, setView] = useState<'step' | 'since'>('step')
   const nav = useListNav()
 
-  const load = useCallback(() => api.snapshots(repo.id).then(setList, (e) => notify(errorText(e), 'error')), [repo.id])
-  useEffect(() => void load(), [load])
+  const snapshots = useApi(() => api.snapshots(repo.id), [repo.id], { onError: (m) => notify(m, 'error') })
+  const list: Snapshot[] | null = snapshots.data
+  const load = snapshots.reload
   useEffect(() => {
     if (!picked) return
     ;(view === 'step' ? api.snapshotStep : api.snapshotDiff)(repo.id, picked).then(setFiles, (e) =>
@@ -59,7 +59,7 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
     try {
       const { snapshot } = await api.takeSnapshot(repo.id)
       notify(snapshot ? 'Snapshot taken' : 'Nothing new since the last snapshot')
-      await load()
+      load()
     } catch (e) {
       notify(errorText(e), 'error')
     }
@@ -69,7 +69,7 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
     try {
       await api.undoStep(repo.id, picked)
       notify('Took that step back. The files as they were before are in the newest snapshot')
-      await load()
+      load()
       setPicked(null)
       setFiles(null)
     } catch (e) {
@@ -81,7 +81,7 @@ function SnapshotsDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => 
     try {
       await api.restoreFromSnapshot(repo.id, picked, path)
       notify(`${path.split('/').pop()} is back as it was`)
-      await load()
+      load()
       setFiles((f) => f?.filter((x) => x.path !== path) ?? null)
     } catch (e) {
       notify(errorText(e), 'error')

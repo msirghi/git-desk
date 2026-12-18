@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type DependencyList } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DependencyList } from 'react'
 import { errorText } from '../notify'
 import { withSignal } from './api'
 
@@ -12,7 +12,7 @@ export interface ApiState<T> {
   /** Asks again with the same inputs. */
   reload: () => void
   /** Replaces the data, e.g. with what an action answered. */
-  setData: (next: T | ((current: T | null) => T)) => void
+  setData: (next: T | null | ((current: T | null) => T | null)) => void
 }
 
 export interface ApiOptions {
@@ -75,17 +75,17 @@ export function useApi<T>(
     return () => controller.abort()
   }, [key])
 
-  return {
-    data: answer.data,
-    error: answer.error,
-    loading: request !== null && answer.key !== key,
-    reload: () => setCurrent((c) => ({ ...c, key: {} })),
-    setData: (next) =>
+  // the same functions on every render, so they can be effect dependencies and listeners
+  const reload = useCallback(() => setCurrent((c) => ({ ...c, key: {} })), [setCurrent])
+  const setData = useCallback(
+    (next: T | null | ((current: T | null) => T | null)) =>
       setAnswer((a) => ({
         ...a,
-        data: typeof next === 'function' ? (next as (current: T | null) => T)(a.data) : next,
+        data: typeof next === 'function' ? (next as (current: T | null) => T | null)(a.data) : next,
       })),
-  }
+    [setAnswer],
+  )
+  return { data: answer.data, error: answer.error, loading: request !== null && answer.key !== key, reload, setData }
 }
 
 const sameInputs = (a: readonly unknown[], b: readonly unknown[]) =>

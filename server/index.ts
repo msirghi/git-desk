@@ -15,6 +15,10 @@ import { addRoot, readConfig, readToken, resetToken } from './store.ts'
 import { HOME_DIR, writeFileAtomic } from './storage.ts'
 import { APP_DIR, PACKAGED, UI_DIR, VERSION, install, latestVersion, newer } from './update.ts'
 import { setupLaunch } from './autostart.ts'
+import { trustSystemCertificates } from './systemCa.ts'
+
+// before anything reaches Jira or GitHub: a company proxy's certificate is trusted like the system trusts it
+trustSystemCertificates()
 
 const args = process.argv.slice(2)
 const flag = (name: string) => args.includes(name)

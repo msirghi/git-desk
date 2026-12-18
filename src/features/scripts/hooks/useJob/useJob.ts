@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Job } from '../../../../../shared/types.ts'
+import type { Job } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 
 /** Follows one run: polls for new output while it is running. */

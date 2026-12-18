@@ -1,4 +1,4 @@
-import type { Todo } from '../../../../../../shared/types.ts'
+import type { Todo } from '../../../../../../shared/types/index.ts'
 
 import type { useReorder } from '../../../../../lib/useReorder'
 

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { RepoSummary } from '../../../shared/types.ts'
+import type { RepoSummary } from '../../../shared/types/index.ts'
 import { api } from '../../lib/api'
 import { useDesk } from './useDesk'
 

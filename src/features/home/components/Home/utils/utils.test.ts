@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 import { DAY, stale } from './utils'
 
 const repo = (changedSince?: string) => ({ changedSince }) as RepoSummary

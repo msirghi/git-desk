@@ -14,11 +14,11 @@ import {
   transitionIssue,
   updateDraft,
   writeTaskFile,
-} from '../jira.ts'
-import { summarize } from '../repos.ts'
-import { get, obj, optText, post, repoPost, str, text, type Route } from '../router.ts'
-import { ticketLookup } from '../ticket.ts'
-import { updateTodo } from '../todos.ts'
+  ticketLookup,
+} from '../jira/index.ts'
+import { summarize } from '../repos/index.ts'
+import { get, obj, optText, post, repoPost, str, text, type Route } from './router.ts'
+import { updateTodo } from '../todos/index.ts'
 
 /** "A-1, B-2" → ["A-1", "B-2"] */
 const list = (v: string | null) =>

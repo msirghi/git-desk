@@ -1,14 +1,20 @@
 // A repository's files: reading, searching, editing, discarding, and opening them in an editor.
-import type { EditorId } from '../../shared/types.ts'
-import { blame, fileText, history, imageBytes, openInEditor } from '../files.ts'
-import { discardHunk, saveFile } from '../hunks.ts'
-import { markdownFiles } from '../markdown.ts'
-import { writeLocalFile, writeNotesFile } from '../notesFile.ts'
-import { discardFile } from '../repos.ts'
-import { repoChange, repoGet, repoPost, sendImage, str, text, type Route } from '../router.ts'
-import { applySuggestion } from '../suggestion.ts'
-import { compareFolders, takeFile } from '../tasks.ts'
-import { allFiles, grepRepo } from '../tree.ts'
+import type { EditorId } from '../../shared/types/index.ts'
+import {
+  blame,
+  fileText,
+  history,
+  imageBytes,
+  openInEditor,
+  markdownFiles,
+  allFiles,
+  grepRepo,
+} from '../files/index.ts'
+import { discardHunk, saveFile, discardFile } from '../repos/index.ts'
+import { writeLocalFile, writeNotesFile } from '../git/index.ts'
+import { repoChange, repoGet, repoPost, sendImage, str, text, type Route } from './router.ts'
+import { applySuggestion } from '../github/index.ts'
+import { compareFolders, takeFile } from '../copilot/index.ts'
 
 export const fileRoutes: Route[] = [
   repoGet('tree', (repo) => allFiles(repo)),

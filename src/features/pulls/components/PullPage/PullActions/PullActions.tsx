@@ -15,7 +15,7 @@ import {
   Undo2,
 } from 'lucide-react'
 
-import type { PullDetail } from '../../../../../../shared/types.ts'
+import type { PullDetail } from '../../../../../../shared/types/index.ts'
 
 import { type PullKey } from '../../../../../lib/api'
 import { Button } from '../../../../../ui'

@@ -1,6 +1,6 @@
 // A Markdown file as it reads, after the change.
 import { renderMarkdown } from '../../../lib/markdown'
-import type { FileSource } from '../../../../shared/types.ts'
+import type { FileSource } from '../../../../shared/types/index.ts'
 import { api, useApi } from '../../../lib/api'
 
 export function MarkdownPreview({ source, path }: { source: FileSource; path: string }) {

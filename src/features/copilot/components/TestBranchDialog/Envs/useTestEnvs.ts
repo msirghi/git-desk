@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { TestEnv } from '../../../../../../shared/types.ts'
+import type { TestEnv } from '../../../../../../shared/types/index.ts'
 
 import { api } from '../../../../../lib/api'
 import { errorText, notify } from '../../../../../lib/notify'

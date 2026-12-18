@@ -1,6 +1,6 @@
 // The to-do list, and TODO comments found in the code.
-import { HttpError, get, obj, post, str, type Route } from '../router.ts'
-import { addTodo, clearDone, codeTodos, moveTodo, removeTodo, todos, updateTodo } from '../todos.ts'
+import { HttpError, get, obj, post, str, type Route } from './router.ts'
+import { addTodo, clearDone, codeTodos, moveTodo, removeTodo, todos, updateTodo } from '../todos/index.ts'
 
 export const todoRoutes: Route[] = [
   get('/api/code-todos', () => codeTodos()),

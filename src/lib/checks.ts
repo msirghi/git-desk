@@ -2,7 +2,7 @@
 // side, and their result stays here per repository, so the commit dialog can say whether
 // they passed.
 import { useSyncExternalStore } from 'react'
-import type { Job, ProjectScripts } from '../../shared/types.ts'
+import type { Job, ProjectScripts } from '../../shared/types/index.ts'
 import { api } from './api'
 import { notify } from './notify'
 

@@ -1,7 +1,7 @@
 // Settings → Jira: the site, your email and an API token; where issues move; branch names.
 import { useState } from 'react'
 import { CircleCheck, Loader2 } from 'lucide-react'
-import type { JiraSettings } from '../../../../../shared/types.ts'
+import type { JiraSettings } from '../../../../../shared/types/index.ts'
 import { jiraApi, jiraOn, reloadJira, useJiraState } from '../../../../lib/jira'
 import { errorText, notify } from '../../../../lib/notify'
 import { Button } from '../../../../ui'

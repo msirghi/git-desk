@@ -1,6 +1,6 @@
 import { ExternalLink, Loader2, LogIn, TriangleAlert } from 'lucide-react'
 
-import type { TestBrowser } from '../../../../../../shared/types.ts'
+import type { TestBrowser } from '../../../../../../shared/types/index.ts'
 
 import { Segmented } from '../Segmented'
 

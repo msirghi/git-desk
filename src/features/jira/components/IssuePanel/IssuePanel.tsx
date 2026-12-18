@@ -2,7 +2,7 @@
 // (branches, pull requests), starting it, and handing it to an agent.
 import { useEffect, useState } from 'react'
 import { Bot, Copy, ExternalLink, FileText, GitBranch, GitPullRequest, Loader2, Play, X } from 'lucide-react'
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 import { OPEN_ISSUE, jiraOn, useJiraSettings } from '../../../../lib/jira'
 import { Button } from '../../../../ui'
 import { Dialog } from '../../../../ui/Dialog'

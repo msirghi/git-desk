@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { PullRequest, RepoSummary } from '../../../../../../shared/types.ts'
+import type { PullRequest, RepoSummary } from '../../../../../../shared/types/index.ts'
 import type { Desk } from '../../../../../lib/types'
 import { openPullsOf, pullOfBranch } from './utils'
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Brush, ChevronDown, RefreshCw } from 'lucide-react'
-import type { SyncOp } from '../../../../../../../shared/types.ts'
+import type { SyncOp } from '../../../../../../../shared/types/index.ts'
 import { useDeskContext } from '../../../../../../app/DeskContext'
 import { CleanupDialog } from '../../../Cleanup'
 import { useMenu } from '../../../../../../lib/useMenu'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CommitStyle, FileChange, RepoSummary } from '../../../../../shared/types.ts'
+import type { CommitStyle, FileChange, RepoSummary } from '../../../../../shared/types/index.ts'
 import { guessType, titleProblem } from './commitStyle'
 import { api, useApi } from '../../../../lib/api'
 import { errorText } from '../../../../lib/notify'

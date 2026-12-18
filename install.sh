@@ -5,7 +5,7 @@
 #   sh install.sh ./git-desk.tgz --unsigned   (your own build)
 set -eu
 
-# Reef's release keys (Ed25519, SPKI DER in base64): the same list as server/releaseKeys.ts.
+# Reef's release keys (Ed25519, SPKI DER in base64): the same list as server/app/releaseKeys.ts.
 RELEASE_KEYS="MCowBQYDK2VwAyEARZTwxu37m8U6X/UE2yC0Z+N8G78ABKy2I5rfqBVlBIY="
 
 REPO="${GIT_DESK_REPO:-msirghi/reef}"

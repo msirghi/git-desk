@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import type { DraftComment, PullComment } from '../../../../../shared/types.ts'
+import type { DraftComment, PullComment } from '../../../../../shared/types/index.ts'
 
 import { commentsOnLine, keyOf, threadsOf } from './drafts'
 

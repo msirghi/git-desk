@@ -1,6 +1,6 @@
 // Deployments shared by the pages that show them: the last answer, and hooks to read them.
 import { useState } from 'react'
-import type { Deployment, RepoDeploys, RepoSummary } from '../../shared/types.ts'
+import type { Deployment, RepoDeploys, RepoSummary } from '../../shared/types/index.ts'
 import { api, useApi } from './api'
 
 let memo: { at: number; data: RepoDeploys[] } | null = null

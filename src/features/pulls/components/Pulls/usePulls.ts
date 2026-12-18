@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { PullRequest } from '../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../shared/types/index.ts'
 
 import { useDeskContext } from '../../../../app/DeskContext'
 import { useListNav } from '../../../../lib/useListNav'

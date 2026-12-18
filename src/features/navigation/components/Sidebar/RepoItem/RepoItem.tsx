@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 
 import { cx } from '../../../../../lib/format'
 

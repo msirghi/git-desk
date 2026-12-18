@@ -16,8 +16,8 @@ import { after, describe, test } from 'node:test'
 // Before anything reads HOME_DIR: everything this file writes stays in a temporary folder.
 const home = mkdtempSync(join(tmpdir(), 'reef-storage-'))
 process.env.GIT_DESK_HOME = home
-const { readJson, writeJson, writeFileAtomic } = await import('../server/storage.ts')
-const { findRepo, listRepos, repoId } = await import('../server/repos.ts')
+const { readJson, writeJson, writeFileAtomic } = await import('../server/storage/storage.ts')
+const { findRepo, listRepos, repoId } = await import('../server/repos/index.ts')
 
 after(() => rmSync(home, { recursive: true, force: true }))
 

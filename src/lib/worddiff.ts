@@ -1,7 +1,7 @@
 // Word-level changes inside a changed line: a deleted line and the added line that
 // replaces it are compared token by token, and the tokens that differ are marked, so
 // the eye goes straight to what changed instead of reading both lines.
-import type { DiffLine } from '../../shared/types.ts'
+import type { DiffLine } from '../../shared/types/index.ts'
 
 export type Range = [start: number, end: number]
 

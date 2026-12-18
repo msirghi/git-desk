@@ -2,7 +2,7 @@
 // "Post an update": a comment written from the work on its branches, edited before posting.
 import { useState } from 'react'
 import { Link2, ListTree, Loader2, MessageSquarePlus, Send } from 'lucide-react'
-import type { JiraIssueDetail, JiraRef } from '../../../../../../shared/types.ts'
+import type { JiraIssueDetail, JiraRef } from '../../../../../../shared/types/index.ts'
 import { jiraApi, openIssue } from '../../../../../lib/jira'
 import { errorText, notify } from '../../../../../lib/notify'
 import { Button } from '../../../../../ui'

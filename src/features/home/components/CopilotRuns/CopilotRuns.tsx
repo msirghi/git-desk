@@ -2,7 +2,7 @@
 // with whether it is still working and how many files that folder has changed.
 import { useEffect, useState } from 'react'
 import { Bot, CircleCheck, CircleX, Loader2 } from 'lucide-react'
-import type { Job } from '../../../../../shared/types.ts'
+import type { Job } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { ago } from '../../../../lib/time'
 import { useDeskContext } from '../../../../app/DeskContext'

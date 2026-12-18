@@ -2,7 +2,7 @@
 // first. Going back to one keeps your uncommitted changes; going back is itself in the list.
 import { useState } from 'react'
 import { History, Loader2, RotateCcw } from 'lucide-react'
-import type { ReflogEntry, RepoSummary } from '../../../../../shared/types.ts'
+import type { ReflogEntry, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { short } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

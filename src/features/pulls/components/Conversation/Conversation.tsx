@@ -2,7 +2,7 @@
 // conversation.
 import { useState } from 'react'
 import { FileEdit, Loader2, MessageSquare, Send } from 'lucide-react'
-import type { ConversationComment, PullDetail } from '../../../../../shared/types.ts'
+import type { ConversationComment, PullDetail } from '../../../../../shared/types/index.ts'
 import { api, type PullKey, useApi } from '../../../../lib/api'
 import { cx } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

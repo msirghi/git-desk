@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { JiraIssue } from '../../../../../shared/types.ts'
+import type { JiraIssue } from '../../../../../shared/types/index.ts'
 import { jiraApi } from '../../../../lib/jira'
 import { asString, readStored, writeStored } from '../../../../lib/storage'
 

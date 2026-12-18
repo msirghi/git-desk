@@ -1,5 +1,5 @@
 // Addresses of a file's bytes before and after a change (for images).
-import type { FileSource } from '../../shared/types.ts'
+import type { FileSource } from '../../shared/types/index.ts'
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp|ico|svg)$/i
 export const isImage = (path: string) => IMAGE.test(path)

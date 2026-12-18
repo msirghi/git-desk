@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Commit, RebaseStep } from '../../../../../shared/types.ts'
+import type { Commit, RebaseStep } from '../../../../../shared/types/index.ts'
 
 export type Row = RebaseStep & { subject: string }
 

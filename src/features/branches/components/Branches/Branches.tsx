@@ -3,7 +3,7 @@
 import { Tags } from './Tags'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Check, GitBranch, Loader2, Trash2 } from 'lucide-react'
-import type { Branch, RepoSummary } from '../../../../../shared/types.ts'
+import type { Branch, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { useListNav } from '../../../../lib/useListNav'
 import { cx } from '../../../../lib/format'

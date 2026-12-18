@@ -1,7 +1,7 @@
 // pnpm release:keygen
 // Makes the release signing key (Ed25519): the private half, encrypted with a passphrase you
 // choose, in ~/.config/reef/release-key.pem ($REEF_SIGNING_KEY_FILE); the public half is added
-// to server/releaseKeys.ts and install.sh, to commit. Never overwrites a key that is there.
+// to server/app/releaseKeys.ts and install.sh, to commit. Never overwrites a key that is there.
 //
 // Keep a copy of the key file and its passphrase somewhere safe (a password manager). Without
 // them no release can be signed for the Reefs already installed: they would have to install
@@ -27,7 +27,7 @@ mkdirSync(dirname(KEY_FILE), { recursive: true, mode: 0o700 })
 writeFileSync(KEY_FILE, pem, { mode: 0o600, flag: 'wx' })
 
 // newest first, in both lists
-const keysTs = 'server/releaseKeys.ts'
+const keysTs = 'server/app/releaseKeys.ts'
 const ts = readFileSync(keysTs, 'utf8')
 const list = /export const RELEASE_KEYS: string\[\] = \[([^\]]*)\]/.exec(ts)
 if (!list) throw new Error(`RELEASE_KEYS not found in ${keysTs}: add ${id} by hand`)
@@ -50,5 +50,5 @@ writeFileSync(
 
 console.log(`Release key made: ${KEY_FILE}
 Public key ${id}
-added to server/releaseKeys.ts and install.sh: commit them.
+added to server/app/releaseKeys.ts and install.sh: commit them.
 Keep a copy of the key file and its passphrase in a password manager.`)

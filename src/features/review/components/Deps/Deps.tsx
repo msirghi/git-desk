@@ -1,7 +1,7 @@
 // Above a package.json or lock file in a review: which packages changed and how, in plain words.
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Package } from 'lucide-react'
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 import { depsOf, npmLink, type DepChange } from '../../../../lib/deps'
 import { cx } from '../../../../lib/format'
 

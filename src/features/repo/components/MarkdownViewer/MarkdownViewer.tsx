@@ -3,7 +3,7 @@
 // plans, docs) even when git ignores them, and follows edits as they happen.
 import { useState } from 'react'
 import { BookOpen, ExternalLink, Loader2, RefreshCw, Search } from 'lucide-react'
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 import { openFile } from '../../../../lib/editor'
 import { cx } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

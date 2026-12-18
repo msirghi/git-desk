@@ -1,6 +1,6 @@
 // The unchanged lines between hunks, so they can be shown on request: "gap" i is the
 // run of lines before hunk i (the last one is after the final hunk).
-import type { DiffLine, FileChange, Hunk } from '../../shared/types.ts'
+import type { DiffLine, FileChange, Hunk } from '../../shared/types/index.ts'
 
 export interface Gap {
   /** First and last new-side line number, inclusive; `end` is null for "to the end of the file". */

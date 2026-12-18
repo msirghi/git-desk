@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink, Eye, History, MessageCircleQuestion, Pencil,
 import { askAbout } from '../../../../lib/ask'
 import { EditFile } from './EditFile'
 import { isMarkdown } from '../../../../lib/raw'
-import type { FileChange, FileSource } from '../../../../../shared/types.ts'
+import type { FileChange, FileSource } from '../../../../../shared/types/index.ts'
 import { editorName, localRepo, openFile } from '../../../../lib/editor'
 import { gapsOf } from '../../../../lib/gaps'
 import { errorText, notify } from '../../../../lib/notify'

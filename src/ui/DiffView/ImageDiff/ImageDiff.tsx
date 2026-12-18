@@ -1,5 +1,5 @@
 // An image that changed: before and after, side by side.
-import type { FileChange, FileSource } from '../../../../shared/types.ts'
+import type { FileChange, FileSource } from '../../../../shared/types/index.ts'
 import { rawUrl } from '../../../lib/raw'
 import { Side } from './Side'
 

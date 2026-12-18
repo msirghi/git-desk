@@ -1,6 +1,6 @@
 import { ListPlus, Ticket } from 'lucide-react'
 
-import type { CodeTodo } from '../../../../../../shared/types.ts'
+import type { CodeTodo } from '../../../../../../shared/types/index.ts'
 
 import { openCode, where } from '../source'
 

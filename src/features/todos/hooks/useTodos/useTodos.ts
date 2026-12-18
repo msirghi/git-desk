@@ -2,7 +2,7 @@
 // TODO comments added in your repositories, read again when the repositories change.
 import { useCallback, useEffect } from 'react'
 
-import type { CodeTodo, Todo } from '../../../../../shared/types.ts'
+import type { CodeTodo, Todo } from '../../../../../shared/types/index.ts'
 
 import { api, type TodoOp, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'

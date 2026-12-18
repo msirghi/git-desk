@@ -3,7 +3,7 @@
 // jumps to its diff.
 import { useMemo, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from 'lucide-react'
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 import { cx } from '../../../../lib/format'
 import { FileIcon, LineStats } from '../../../../ui'
 import { useListNav } from '../../../../lib/useListNav'

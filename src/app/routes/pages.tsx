@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { RepoSummary } from '../../../shared/types.ts'
+import type { RepoSummary } from '../../../shared/types/index.ts'
 import { Home } from '../../features/home'
 import { RepoPage } from '../../features/repo'
 import { Deployments } from '../../features/deployments'

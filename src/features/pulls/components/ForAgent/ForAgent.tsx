@@ -3,7 +3,7 @@
 // copy it, or save it as REVIEW.md in your local copy of the repository.
 import { useEffect, useState } from 'react'
 import { ClipboardCopy, FileText, Loader2 } from 'lucide-react'
-import type { ConversationComment, PullComment, PullDetail } from '../../../../../shared/types.ts'
+import type { ConversationComment, PullComment, PullDetail } from '../../../../../shared/types/index.ts'
 import { api, type PullKey } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 import { Button } from '../../../../ui'

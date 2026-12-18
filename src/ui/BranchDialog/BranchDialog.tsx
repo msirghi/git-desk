@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { GitBranch, Loader2 } from 'lucide-react'
-import type { Commit } from '../../../shared/types.ts'
+import type { Commit } from '../../../shared/types/index.ts'
 import { isBranchName, short } from '../../lib/format'
 import { ago } from '../../lib/time'
 import { Button } from '../Button'

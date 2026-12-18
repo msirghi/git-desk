@@ -1,5 +1,5 @@
 // Conventional Commit types as buttons under the message; the files' guess first.
-import type { CommitStyle } from '../../../../../../shared/types.ts'
+import type { CommitStyle } from '../../../../../../shared/types/index.ts'
 import { cx } from '../../../../../lib/format'
 import { CONVENTIONAL, withType } from '../commitStyle'
 

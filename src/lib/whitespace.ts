@@ -1,7 +1,7 @@
 // "Hide whitespace": a removed line and an added line that differ only in spaces or tabs
 // become one unchanged line, and blank lines added or removed disappear. Done here on the
 // parsed diff, so it works the same for local changes, comparisons and pull requests.
-import type { DiffLine, FileChange, Hunk } from '../../shared/types.ts'
+import type { DiffLine, FileChange, Hunk } from '../../shared/types/index.ts'
 
 const squash = (s: string) => s.replace(/\s+/g, '')
 

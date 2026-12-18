@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Loader2, RefreshCw } from 'lucide-react'
-import type { RepoSummary, SyncOp } from '../../../shared/types.ts'
+import type { RepoSummary, SyncOp } from '../../../shared/types/index.ts'
 import { Button } from '../Button'
 import { Count } from '../Count'
 

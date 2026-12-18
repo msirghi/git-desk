@@ -2,7 +2,7 @@
 // (for something you noticed in a review that is not for this pull request).
 import { useState } from 'react'
 import { ArrowLeft, CircleDot, ExternalLink, Loader2, Plus, RefreshCw } from 'lucide-react'
-import type { Issue } from '../../../../../shared/types.ts'
+import type { Issue } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 import { ago } from '../../../../lib/time'

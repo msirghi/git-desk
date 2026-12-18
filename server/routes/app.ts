@@ -1,17 +1,34 @@
 // The app as a whole: the repository list, settings, folders, search, updates.
-import { autostartOn, autostartSupported, setAutostart } from '../autostart.ts'
-import { deleteMerged } from '../branches.ts'
-import { codeSearch } from '../codeSearch.ts'
-import { scheduleFetch } from '../fetcher.ts'
-import { listFolders, pickFolder, suggestFolders } from '../folders.ts'
-import { cleanupList, removeWorktrees } from '../housekeeping.ts'
-import { countRepos, findRepo, listRepos, searchAll, summarize } from '../repos.ts'
-import { HttpError, eventStream, get, obj, post, str, strs, type Route } from '../router.ts'
-import { scheduleSnapshots } from '../snapshots.ts'
-import { addRoot, readConfig, removeRoot, setFetchEvery, setSnapshotEvery } from '../store.ts'
-import { PACKAGED, VERSION, install, latestVersion, newer, releaseNotes } from '../update.ts'
-import { mutateRepository } from '../repository.ts'
-import { subscribe } from '../watch.ts'
+import {
+  autostartOn,
+  autostartSupported,
+  setAutostart,
+  PACKAGED,
+  VERSION,
+  install,
+  latestVersion,
+  newer,
+  releaseNotes,
+} from '../app/index.ts'
+import {
+  deleteMerged,
+  codeSearch,
+  scheduleFetch,
+  listFolders,
+  pickFolder,
+  suggestFolders,
+  countRepos,
+  findRepo,
+  listRepos,
+  searchAll,
+  summarize,
+  subscribe,
+} from '../repos/index.ts'
+import { cleanupList, removeWorktrees } from '../housekeeping/index.ts'
+import { HttpError, eventStream, get, obj, post, str, strs, type Route } from './router.ts'
+import { scheduleSnapshots } from '../undo/index.ts'
+import { addRoot, readConfig, removeRoot, setFetchEvery, setSnapshotEvery } from '../storage/index.ts'
+import { mutateRepository } from '../git/index.ts'
 
 export const appRoutes: Route[] = [
   get('/api/repos', async () => Promise.all((await listRepos(true)).map(summarize))),

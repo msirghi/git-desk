@@ -1,6 +1,6 @@
 // "Undo last commit": the commit goes, its changes stay in the files.
 import { Undo2 } from 'lucide-react'
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 import { Confirm } from '../../../../ui'

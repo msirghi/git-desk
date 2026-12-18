@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
-import type { FileChange } from '../../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../../shared/types/index.ts'
 
 import { cx } from '../../../../../lib/format'
 import { isGenerated } from '../../../../../lib/generated'

@@ -1,5 +1,5 @@
 // Types the UI shares between features: the desk state every page reads (app/DeskContext).
-import type { PullLists, RepoSummary, SyncOp } from '../../shared/types.ts'
+import type { PullLists, RepoSummary, SyncOp } from '../../shared/types/index.ts'
 import type { Toast } from './notify'
 
 export interface Desk {

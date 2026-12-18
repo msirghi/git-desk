@@ -2,7 +2,7 @@
 // the branch or pull request its work is on, its key or link. ↑ ↓, Enter and Esc work too.
 import { Copy, ExternalLink, FolderGit2, GitPullRequest, Hash, Link, PanelRight } from 'lucide-react'
 
-import type { JiraIssue, JiraLinks } from '../../../../../../shared/types.ts'
+import type { JiraIssue, JiraLinks } from '../../../../../../shared/types/index.ts'
 
 import { cx, pullHash } from '../../../../../lib/format'
 import { openIssue } from '../../../../../lib/jira'

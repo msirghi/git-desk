@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { DiffLine, DraftComment, PullComment, ReviewDraft } from '../../../../../shared/types.ts'
+import type { DiffLine, DraftComment, PullComment, ReviewDraft } from '../../../../../shared/types/index.ts'
 
 import { useDeskContext } from '../../../../app/DeskContext'
 import { api, type PullKey, useApi } from '../../../../lib/api'

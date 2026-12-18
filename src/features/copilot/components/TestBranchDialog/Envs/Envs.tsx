@@ -1,6 +1,6 @@
 import { Plus, X } from 'lucide-react'
 
-import type { TestEnv } from '../../../../../../shared/types.ts'
+import type { TestEnv } from '../../../../../../shared/types/index.ts'
 
 import { cx } from '../../../../../lib/format'
 import { Button } from '../../../../../ui'

@@ -2,7 +2,7 @@
 // or on the remote, and compare two tags (what went into a release).
 import { useState } from 'react'
 import { ArrowUpFromLine, GitCompare, Loader2, Plus, Tag as TagIcon, Trash2 } from 'lucide-react'
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../../lib/api'
 import { short } from '../../../../../lib/format'
 import { errorText, notify } from '../../../../../lib/notify'

@@ -3,7 +3,7 @@
 // (failed checks, changes requested, conflicts). The rest is in the line's tooltip.
 import { useState } from 'react'
 import { CheckCircle2, CircleDashed, Eye, Loader2, XCircle } from 'lucide-react'
-import type { PullRequest } from '../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../shared/types/index.ts'
 import { cx, pullHash } from '../../../../lib/format'
 import { ago, waited } from '../../../../lib/time'
 import { useDeskContext } from '../../../../app/DeskContext'

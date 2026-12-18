@@ -14,7 +14,7 @@ import {
   TestTubes,
   Wrench,
 } from 'lucide-react'
-import type { Job, RepoSummary, TestRun } from '../../../../../shared/types.ts'
+import type { Job, RepoSummary, TestRun } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { renderMarkdown } from '../../../../lib/markdown'
 import { errorText, notify } from '../../../../lib/notify'

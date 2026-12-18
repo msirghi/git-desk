@@ -2,7 +2,7 @@
 // The newest opens by itself; the rest open with a click.
 import { useState } from 'react'
 import { ChevronRight, ExternalLink } from 'lucide-react'
-import type { ReleaseNote } from '../../../../../shared/types.ts'
+import type { ReleaseNote } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { cx } from '../../../../lib/format'
 import { Markdown } from '../../../../ui/Markdown'

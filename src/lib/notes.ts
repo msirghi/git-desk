@@ -1,5 +1,5 @@
 // Notes for the agent, and the message they become when copied.
-import type { RepoSummary } from '../../shared/types.ts'
+import type { RepoSummary } from '../../shared/types/index.ts'
 
 export interface Note {
   path: string

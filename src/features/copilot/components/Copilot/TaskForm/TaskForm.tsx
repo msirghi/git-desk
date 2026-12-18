@@ -1,6 +1,6 @@
 import { FolderGit2, History, Loader2, MessageSquareText, Play } from 'lucide-react'
 
-import type { CopilotMode, RepoSummary } from '../../../../../../shared/types.ts'
+import type { CopilotMode, RepoSummary } from '../../../../../../shared/types/index.ts'
 
 import { cx } from '../../../../../lib/format'
 import { keys } from '../../../../../lib/keyLabel'

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { JiraSettings } from '../../shared/types.ts'
+import type { JiraSettings } from '../../shared/types/index.ts'
 import { reloadJira, useJiraState } from './jira'
 
 const settings: JiraSettings = {

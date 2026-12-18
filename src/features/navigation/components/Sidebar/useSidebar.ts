@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 
 import { useDeskContext } from '../../../../app/DeskContext'
 import { useAllDeployments } from '../../../../lib/deployments'

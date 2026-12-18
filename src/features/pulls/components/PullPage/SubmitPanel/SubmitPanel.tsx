@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 
-import type { ReviewDraft } from '../../../../../../shared/types.ts'
+import type { ReviewDraft } from '../../../../../../shared/types/index.ts'
 
 import { Button } from '../../../../../ui'
 

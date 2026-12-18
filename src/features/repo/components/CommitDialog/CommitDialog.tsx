@@ -4,7 +4,7 @@
 import { TypeChips } from './TypeChips'
 import { Dialog } from '../../../../ui/Dialog'
 import { GitCommitHorizontal, Loader2 } from 'lucide-react'
-import type { FileChange, RepoSummary } from '../../../../../shared/types.ts'
+import type { FileChange, RepoSummary } from '../../../../../shared/types/index.ts'
 import { Button } from '../../../../ui'
 import { FileRow } from './FileRow'
 import { UndoCommit } from '../UndoCommit'

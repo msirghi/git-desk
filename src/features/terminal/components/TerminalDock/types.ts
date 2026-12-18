@@ -1,4 +1,4 @@
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 
 export interface TerminalDockProps {
   repo: RepoSummary

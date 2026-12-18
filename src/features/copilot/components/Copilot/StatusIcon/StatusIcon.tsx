@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, Loader2 } from 'lucide-react'
 
-import type { Job } from '../../../../../../shared/types.ts'
+import type { Job } from '../../../../../../shared/types/index.ts'
 
 interface StatusIconProps {
   status: Job['status'] | null | undefined

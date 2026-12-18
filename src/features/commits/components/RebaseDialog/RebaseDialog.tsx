@@ -4,7 +4,7 @@
 import { Dialog } from '../../../../ui/Dialog'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, History, Loader2 } from 'lucide-react'
-import type { Commit, RebaseStep, RepoSummary } from '../../../../../shared/types.ts'
+import type { Commit, RebaseStep, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { cx, short } from '../../../../lib/format'
 import { Button } from '../../../../ui'

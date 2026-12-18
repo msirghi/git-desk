@@ -9,7 +9,7 @@ import type {
   JiraSettings,
   JiraStarted,
   Todo,
-} from '../../shared/types.ts'
+} from '../../shared/types/index.ts'
 import { call as request } from './api'
 
 const call = <T>(path: string, body?: unknown) =>

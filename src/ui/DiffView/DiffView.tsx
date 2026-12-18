@@ -1,5 +1,5 @@
 import { Undo2 } from 'lucide-react'
-import type { FileChange, FileSource } from '../../../shared/types.ts'
+import type { FileChange, FileSource } from '../../../shared/types/index.ts'
 import { isImage, isMarkdown } from '../../lib/raw'
 import { Confirm } from '../Confirm'
 import { GapView } from './GapView'

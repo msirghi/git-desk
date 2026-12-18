@@ -1,7 +1,7 @@
-// Terminals: listing, opening and closing them. The stream itself is a WebSocket (http.ts).
-import { findRepo } from '../repos.ts'
-import { HttpError, get, post, str, type Route } from '../router.ts'
-import { closeTerminal, listTerminals, openTerminal, terminalTicket, terminalsSupported } from '../terminal.ts'
+// Terminals: listing, opening and closing them. The stream itself is a WebSocket (http/server.ts).
+import { findRepo } from '../repos/index.ts'
+import { HttpError, get, post, str, type Route } from './router.ts'
+import { closeTerminal, listTerminals, openTerminal, terminalTicket, terminalsSupported } from '../terminal/index.ts'
 
 export const terminalRoutes: Route[] = [
   get('/api/terminals', (c) => ({

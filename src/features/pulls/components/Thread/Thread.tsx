@@ -2,7 +2,7 @@
 // is folded to one line.
 import { useState } from 'react'
 import { Check, ChevronRight, Loader2 } from 'lucide-react'
-import type { PullComment } from '../../../../../shared/types.ts'
+import type { PullComment } from '../../../../../shared/types/index.ts'
 import { api, type PullKey } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 import { ago } from '../../../../lib/time'

@@ -2,7 +2,7 @@
 // it and the commits that mention it. Opened from the search with a key like PROJ-123.
 import { useState } from 'react'
 import { ArrowLeft, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Loader2, Ticket } from 'lucide-react'
-import type { TicketRepo, TicketResult } from '../../../../../shared/types.ts'
+import type { TicketRepo, TicketResult } from '../../../../../shared/types/index.ts'
 import { IssueLine } from '../IssueChip'
 import { api, useApi } from '../../../../lib/api'
 import { cx, pullHash, short } from '../../../../lib/format'

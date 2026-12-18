@@ -1,5 +1,5 @@
 import { GitPullRequest, GitPullRequestDraft } from 'lucide-react'
-import type { BranchPull } from '../../../../../../shared/types.ts'
+import type { BranchPull } from '../../../../../../shared/types/index.ts'
 import { cx } from '../../../../../lib/format'
 
 export function BranchPullChip({ pull }: { pull: BranchPull }) {

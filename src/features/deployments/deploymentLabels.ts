@@ -1,4 +1,4 @@
-import type { Deployment } from '../../../shared/types.ts'
+import type { Deployment } from '../../../shared/types/index.ts'
 
 export const DOT: Record<Deployment['state'], string> = {
   success: 'bg-add',

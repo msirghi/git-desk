@@ -1,6 +1,6 @@
 import { FolderGit2, GitPullRequest, X } from 'lucide-react'
 
-import type { PullRequest } from '../../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../../shared/types/index.ts'
 
 import { useDeskContext } from '../../../../../app/DeskContext'
 import { cx } from '../../../../../lib/format'

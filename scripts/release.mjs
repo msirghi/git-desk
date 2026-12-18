@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process'
 import { sign } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { RELEASE_KEYS, keyId, signatureValid } from '../server/releaseKeys.ts'
+import { RELEASE_KEYS, keyId, signatureValid } from '../server/app/releaseKeys.ts'
 import { openReleaseKey } from './releaseKey.mjs'
 import { parseLog, releaseNotes } from './releaseNotes.mjs'
 
@@ -22,7 +22,7 @@ sh('git', ['fetch', '--tags', '--quiet'])
 // Before anything changes: a release that cannot be signed is not made at all.
 const key = await openReleaseKey()
 if (!RELEASE_KEYS.includes(keyId(key)))
-  throw new Error('This key is not in server/releaseKeys.ts: installed Reefs would refuse what it signs')
+  throw new Error('This key is not in server/app/releaseKeys.ts: installed Reefs would refuse what it signs')
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const [ma, mi, pa] = pkg.version.split('.').map(Number)

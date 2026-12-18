@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Loader2 } from 'lucide-react'
-import type { RepoSummary, SyncOp } from '../../../shared/types.ts'
+import type { RepoSummary, SyncOp } from '../../../shared/types/index.ts'
 
 /** One-glance status: ↓ behind, ↑ ahead, • local changes, or "Up to date". */
 export function RepoStatus({ repo, busy }: { repo: RepoSummary; busy?: SyncOp }) {

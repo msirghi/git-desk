@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 
 import { useAsk } from '../../../../lib/commands'
 

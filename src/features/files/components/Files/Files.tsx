@@ -2,7 +2,7 @@
 // through the text of all files (⇧F), and the file itself, highlighted, on the right.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileText, Folder, Search } from 'lucide-react'
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 import { OPEN_FILE_EVENT, filesOf } from '../../../../lib/repoFiles'
 import { usePageKeys } from '../../../../lib/usePageKeys'
 import { notify } from '../../../../lib/notify'

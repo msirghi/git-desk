@@ -1,7 +1,7 @@
 // Watching an agent work: the files it touched last come first, each with how long ago,
 // the ones edited in the last few seconds stand out, and Follow keeps the newest in view.
 import { useEffect, useRef, useState } from 'react'
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 import { fileId } from '../useReviewNav'
 import { asBool, readStored, writeStored } from '../../../../lib/storage'
 

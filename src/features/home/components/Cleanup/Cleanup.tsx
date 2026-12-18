@@ -2,7 +2,7 @@
 // Only local branches already merged into their base (git branch -d): no work is lost.
 import { useState } from 'react'
 import { Brush, Loader2, Trash2 } from 'lucide-react'
-import type { CleanupRepo } from '../../../../../shared/types.ts'
+import type { CleanupRepo } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 import { Button } from '../../../../ui'

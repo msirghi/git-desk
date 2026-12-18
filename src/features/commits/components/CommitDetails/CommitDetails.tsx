@@ -3,7 +3,7 @@
 import { StartBisect } from '../../../bisect'
 import { useEffect, useState } from 'react'
 import { Bug, Check, Cherry, ChevronDown, ChevronRight, Copy, GitBranch, History, Loader2, Undo2 } from 'lucide-react'
-import type { Commit, CommitDetail, RepoSummary } from '../../../../../shared/types.ts'
+import type { Commit, CommitDetail, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { cx, isBranchName, short } from '../../../../lib/format'
 import { Button, DiffView, FileIcon, LineStats } from '../../../../ui'

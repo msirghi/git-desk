@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 
-import type { PullRequest } from '../../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../../shared/types/index.ts'
 
 import type { ChecksFilter, PullFilters } from '../../../hooks/usePullFilters'
 

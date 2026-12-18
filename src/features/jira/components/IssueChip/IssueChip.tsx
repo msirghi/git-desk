@@ -1,6 +1,6 @@
 // An issue's key and status, wherever its key shows up (a branch, a pull request).
 // Clicking it opens the issue.
-import type { JiraIssue, JiraStatus } from '../../../../../shared/types.ts'
+import type { JiraIssue, JiraStatus } from '../../../../../shared/types/index.ts'
 import { cx } from '../../../../lib/format'
 import { ExternalLink } from 'lucide-react'
 import { jiraOn, keyIn, openIssue, useIssue, useIssueKey, useJiraSettings } from '../../../../lib/jira'

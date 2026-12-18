@@ -8,8 +8,8 @@ import { after, describe, it } from 'node:test'
 
 const home = mkdtempSync(join(tmpdir(), 'reef-jira-'))
 process.env.GIT_DESK_HOME = home
-const { SCOPES, jiraMe, jiraSettings, saveJiraSettings } = await import('../server/jira.ts')
-const { secretPlace, secretStore } = await import('../server/secrets.ts')
+const { SCOPES, jiraMe, jiraSettings, saveJiraSettings } = await import('../server/jira/index.ts')
+const { secretPlace, secretStore } = await import('../server/storage/secrets.ts')
 after(() => rmSync(home, { recursive: true, force: true }))
 
 const SITE = 'https://example.atlassian.net'

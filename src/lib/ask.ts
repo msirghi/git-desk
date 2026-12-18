@@ -1,6 +1,6 @@
 // "Ask the agent" about a change: the file's diff (or only the lines you selected in it),
 // with a question to finish, copied to paste into the agent's chat.
-import type { FileChange } from '../../shared/types.ts'
+import type { FileChange } from '../../shared/types/index.ts'
 import { errorText, notify } from './notify'
 
 const MAX = 12_000

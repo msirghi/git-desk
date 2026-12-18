@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { trustSystemCertificates } from '../server/systemCa.ts'
+import { trustSystemCertificates } from '../server/platform/systemCa.ts'
 
 /** A stand-in for node:tls that records what becomes the default list. */
 function fakeTls(lists: Record<string, string[]>) {

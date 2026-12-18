@@ -1,7 +1,7 @@
 // Put changes aside: a message, all files or some of them, new files included or not.
 import { useState } from 'react'
 import { Archive, Loader2 } from 'lucide-react'
-import type { FileChange, RepoSummary } from '../../../../../../shared/types.ts'
+import type { FileChange, RepoSummary } from '../../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../../lib/api'
 import { Button, FileIcon } from '../../../../../ui'
 import { useDeskContext } from '../../../../../app/DeskContext'

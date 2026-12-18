@@ -1,5 +1,5 @@
-import type { JiraSettings } from '../../../../../../shared/types.ts'
-import type { PullLists, PullRequest, RepoSummary } from '../../../../../../shared/types.ts'
+import type { JiraSettings } from '../../../../../../shared/types/index.ts'
+import type { PullLists, PullRequest, RepoSummary } from '../../../../../../shared/types/index.ts'
 
 import { isFavorite } from '../../../../../lib/favorites'
 import { issueKeysFor, jiraOn, knownIssues } from '../../../../../lib/jira'

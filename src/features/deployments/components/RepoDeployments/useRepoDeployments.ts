@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 
 import { api, useApi } from '../../../../lib/api'
 

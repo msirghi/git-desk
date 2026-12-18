@@ -1,6 +1,6 @@
 import { GitPullRequest, MessageSquare } from 'lucide-react'
 
-import type { PullRequest } from '../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../shared/types/index.ts'
 
 import { cx, pullHash } from '../../../../lib/format'
 import { ago } from '../../../../lib/time'

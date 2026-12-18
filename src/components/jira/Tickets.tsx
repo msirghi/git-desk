@@ -1,21 +1,14 @@
 // The start page's left side: your open Jira issues, each with where its work is
 // (a branch, a pull request) or nothing yet. Click one to open it.
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ArrowDownUp,
-  CalendarRange,
-  GitBranch,
-  GitPullRequest,
-  ListTodo,
-  Loader2,
-  MoreHorizontal,
-  RefreshCw,
-} from 'lucide-react'
+import { ArrowDownUp, CalendarRange, ListTodo, Loader2, MoreHorizontal, RefreshCw } from 'lucide-react'
 import type { JiraIssue, JiraLinks } from '../../../shared/types.ts'
+import { cx } from '../../lib/format'
 import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from '../MenuButton'
 import { jiraApi, openIssue, rememberIssues } from '../../lib/jira'
 import { errorText } from '../../lib/notify'
 import { useListNav } from '../../lib/useListNav'
+import { CARD } from '../../ui'
 import { StatusPill } from './IssueChip'
 import { TicketMenu } from './TicketMenu'
 import { oneOf, readStored, useStored, writeStored } from '../../lib/storage'
@@ -117,9 +110,9 @@ export function Tickets({ version }: { version: number }) {
   const nav = useListNav<HTMLDivElement>()
   const fallback = t.view === 'sprint' && !t.sprints
   return (
-    <section aria-label="Jira issues">
+    <section aria-label="Jira issues" className={CARD}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+        <h2 className="flex items-center gap-2 text-[14px] font-semibold">
           Tickets
           {t.issues && <span className="font-normal text-ink3 tabular-nums">{t.issues.length}</span>}
           {t.loading && <Loader2 size={13} className="animate-spin text-ink3" aria-label="Reading Jira" />}
@@ -173,7 +166,7 @@ export function Tickets({ version }: { version: number }) {
               )}
               <ul aria-label={g.title ?? 'Tickets'}>
                 {g.issues.map((i) => (
-                  <Ticket key={i.key} issue={i} links={t.links[i.key]} hideStatus={!!g.title} />
+                  <Ticket key={i.key} issue={i} links={t.links[i.key]} />
                 ))}
               </ul>
             </div>
@@ -184,14 +177,23 @@ export function Tickets({ version }: { version: number }) {
   )
 }
 
-/** One ticket on one quiet line, and where its work is under it; type and priority in the tooltip. */
-function Ticket({ issue, links, hideStatus }: { issue: JiraIssue; links?: JiraLinks; hideStatus?: boolean }) {
+/** A ticket's status as a short bar beside it: in progress, still to do, done. */
+const BAR: Record<JiraIssue['status']['category'], string> = {
+  indeterminate: 'bg-acc',
+  new: 'bg-line2',
+  done: 'bg-add/50',
+}
+
+/** One ticket on one quiet line; its status, type, priority, branch and pull request in the tooltip. */
+function Ticket({ issue, links }: { issue: JiraIssue; links?: JiraLinks }) {
   const branch = links?.branches.find((b) => b.current) ?? links?.branches[0]
   const pull = links?.pulls[0]
+  const done = issue.status.category === 'done'
   const tip = [
     `${issue.key} ${issue.summary}`,
-    [issue.type, issue.priority, issue.status.name].filter(Boolean).join(' · '),
-    branch && `${branch.repoName}: ${branch.branch}`,
+    [issue.status.name, issue.type, issue.priority].filter(Boolean).join(' · '),
+    branch ? `${branch.repoName}: ${branch.branch}` : 'Not started',
+    pull && `Pull request #${pull.number}${pull.draft ? ' (draft)' : ''}`,
   ]
     .filter(Boolean)
     .join('\n')
@@ -203,33 +205,19 @@ function Ticket({ issue, links, hideStatus }: { issue: JiraIssue; links?: JiraLi
         onClick={() => openIssue(issue.key)}
         title={tip}
         data-tip-info
-        className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
+        className="-mx-2 flex h-[34px] w-[calc(100%+1rem)] items-center gap-2.5 rounded-md px-2 text-left hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
       >
-        <span className="flex w-full min-w-0 items-center gap-2.5">
-          <span className="w-[4.5rem] shrink-0 truncate font-mono text-[11px] text-ink3" data-no-translate>
-            {issue.key}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-[13px]" data-no-translate>
-            {issue.summary}
-          </span>
-          {!hideStatus && <StatusPill status={issue.status} />}
+        <span
+          aria-label={issue.status.name}
+          className={cx('h-4 w-[3px] shrink-0 rounded-full', BAR[issue.status.category])}
+        />
+        <span className={cx('min-w-0 flex-1 truncate text-[13px]', done && 'text-ink3')} data-no-translate>
+          {issue.summary}
         </span>
-        {(branch || pull) && (
-          <span className="ml-[5.125rem] flex min-w-0 items-center gap-3 text-[11px] text-ink3">
-            {branch && (
-              <span className="flex min-w-0 items-center gap-1">
-                <GitBranch size={11} className="shrink-0" />
-                <span className="min-w-0 truncate font-mono">{branch.branch}</span>
-              </span>
-            )}
-            {pull && (
-              <span className="flex shrink-0 items-center gap-1">
-                <GitPullRequest size={11} /> #{pull.number}
-                {pull.draft && ' draft'}
-              </span>
-            )}
-          </span>
-        )}
+        {pull && <span className="shrink-0 text-[11px] text-ink3">#{pull.number}</span>}
+        <span className="shrink-0 font-mono text-[11px] text-ink3" data-no-translate>
+          {issue.key}
+        </span>
       </button>
     </li>
   )

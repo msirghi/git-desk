@@ -7,6 +7,7 @@ import type { PullRequest } from '../../../shared/types.ts'
 import { cx, pullHash } from '../../lib/format'
 import { ago, waited } from '../../lib/time'
 import { useDeskContext } from '../../app/DeskContext'
+import { CARD } from '../../ui'
 
 const DAY = 24 * 3600_000
 const FIRST = 5
@@ -140,9 +141,11 @@ export function PullsSection({ compact = false }: { compact?: boolean }) {
   })
 
   return (
-    <section aria-label="Pull requests">
+    <section aria-label="Pull requests" className={CARD}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">Pull requests</h2>
+        <h2 className="text-[14px] font-semibold">
+          Pull requests <span className="font-normal text-ink3 tabular-nums">{asked.length + mine.length}</span>
+        </h2>
         <a href="#/pulls" className="text-[12px] text-ink3 hover:text-acc">
           All →
         </a>

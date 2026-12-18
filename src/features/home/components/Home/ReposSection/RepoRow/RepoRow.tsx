@@ -30,7 +30,7 @@ export function RepoRow({ r, wt = [], open = false, list, onOpen }: RepoRowProps
       key={r.id}
       {...(movable(r.id) && !isHidden && !sub ? order.props(r.id) : {})}
       className={cx(
-        'group relative flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line px-2 hover:bg-surface @min-[38rem]:flex-nowrap',
+        'group relative flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border-b border-line/50 px-2 last:border-b-0 hover:bg-sunken @min-[38rem]:flex-nowrap',
         compact ? 'min-h-9 py-1' : 'min-h-11 py-1.5',
         sub && 'pl-8',
         movable(r.id) && order.line(r.id),

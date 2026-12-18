@@ -138,13 +138,13 @@ export function Home({ onOpen, onSettings, onPulls }: HomeProps) {
       {arranging ? (
         <Customize onDone={() => setArranging(false)} />
       ) : (
-        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
+        <div className="mt-7 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
           {layout.columns.map((ids, col) => (
             <div
               key={col}
               // on a phone the column with the repositories comes first
               className={cx(
-                'flex min-w-0 flex-col gap-9',
+                'flex min-w-0 flex-col gap-5',
                 ids.includes('repos') ? 'order-1' : 'order-2',
                 col === 0 ? 'lg:order-1' : 'lg:order-2',
               )}

@@ -3,7 +3,8 @@
 // is sent as JSON. The helpers below read a body's fields and refuse bad ones with a 400.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { imageType } from './files.ts'
-import { findRepo, summarize, type RepoRef } from './repos.ts'
+import { findRepo, summarize } from './repos.ts'
+import { mutateRepository, type RepoRef } from './repository.ts'
 
 export class HttpError extends Error {
   status: number
@@ -65,7 +66,10 @@ type RepoHandler = (repo: RepoRef, c: Ctx) => unknown
 export const repoGet = (action: string, handler: RepoHandler) =>
   get(`/api/repos/:repo/${action}`, (c) => handler(findRepo(c.params.repo), c))
 export const repoPost = (action: string, handler: RepoHandler) =>
-  post(`/api/repos/:repo/${action}`, (c) => handler(findRepo(c.params.repo), c))
+  post(`/api/repos/:repo/${action}`, (c) => {
+    const repo = findRepo(c.params.repo)
+    return mutateRepository(repo, () => handler(repo, c))
+  })
 
 /** A change to a repository that answers with its fresh summary. */
 export const repoChange = (action: string, run: (repo: RepoRef, c: Ctx) => unknown) =>
@@ -131,8 +135,13 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
     raw += chunk
     if (raw.length > 100_000) throw new HttpError(413, 'Body too large')
   }
-  const parsed: unknown = JSON.parse(raw || '{}')
-  if (!parsed || typeof parsed !== 'object') throw new HttpError(400, 'Bad body')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw || '{}')
+  } catch {
+    throw new HttpError(400, 'Invalid JSON body')
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new HttpError(400, 'Bad body')
   return parsed as Record<string, unknown>
 }
 

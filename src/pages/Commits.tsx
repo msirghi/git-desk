@@ -13,7 +13,7 @@ import { api } from '../lib/api'
 import { ago } from '../lib/time'
 import { Refs } from '../ui'
 import { JiraLink } from '../components/jira/IssueChip'
-import { EnvRefs } from './Deployments'
+import { EnvRefs } from '../features/deployments'
 import { useEnvMarks } from '../lib/deployments'
 import { cx, short } from '../lib/format'
 import { useDeskContext } from '../app/DeskContext'
@@ -29,7 +29,8 @@ export function Commits({ repo }: { repo: RepoSummary }) {
   const nav = useListNav<HTMLDivElement>({ primary: true })
   const [list, setList] = useState<Commit[] | null>(null)
   const envMarks = useEnvMarks(repo)
-  const { toast, version } = desk
+  const { toast } = desk
+  const version = desk.repoVersion(repo.id)
   const [picked, setPicked] = useState<string | null>(null)
   const [rewrite, setRewrite] = useState<number | null>(null)
   // Without a query the list is the current branch, newest first: rewritable.

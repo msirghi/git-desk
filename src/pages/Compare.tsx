@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowRight, Download, FolderGit2, GitCompare, Loader2 } from 'lucide-react'
 import type { FileChange, RepoSummary, Worktree } from '../../shared/types.ts'
 import { Button, Confirm, Empty } from '../ui'
-import { Review } from '../components/Review'
+import { Review } from '../features/review'
 import { MergePreviewCard } from '../components/compare/MergePreviewCard'
 import { api, useApi } from '../lib/api'
 import { useDeskContext } from '../app/DeskContext'
@@ -72,7 +72,7 @@ export function Compare({
     <>
       <MergePreviewCard
         repo={repo}
-        version={desk.version}
+        version={desk.repoVersion(repo.id)}
         onCompare={(a, b) => {
           setFrom(a)
           setTo(b)
@@ -161,7 +161,7 @@ export function Compare({
                             void api.takeFile(repo.id, other.commit, f.path).then(
                               () => {
                                 desk.toast(`Took ${f.path.split('/').pop()} from ${other.name}`)
-                                desk.bump()
+                                desk.bumpRepo(repo.id)
                               },
                               (e: Error) => desk.toast(e.message, 'error'),
                             )

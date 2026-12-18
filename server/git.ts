@@ -3,7 +3,14 @@ import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import type { Commit, DiffLine, FileChange, FileStatus, Hunk } from '../shared/types.ts'
 
-export class GitError extends Error {}
+export class GitError extends Error {
+  exitCode?: number
+
+  constructor(message: string, exitCode?: number) {
+    super(message)
+    this.exitCode = exitCode
+  }
+}
 
 const ENV = {
   ...process.env,
@@ -49,18 +56,33 @@ function explain(stderr: string): string {
     .replace(/^(fatal|error): /, '')
 }
 
-export function git(cwd: string, args: string[], timeoutMs = 20_000, env?: Record<string, string>): Promise<string> {
+export function git(
+  cwd: string,
+  args: string[],
+  timeoutMs = 20_000,
+  env?: Record<string, string>,
+  input?: string,
+): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(
+    const child = execFile(
       'git',
       args,
       { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
       (err, stdout, stderr) => {
         if (err) {
-          reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
+          reject(
+            new GitError(
+              explain(stderr || err.message) || `git ${args[0]} failed`,
+              typeof err.code === 'number' ? err.code : undefined,
+            ),
+          )
         } else resolve(stdout)
       },
     )
+    if (input !== undefined) {
+      child.stdin?.on('error', () => {}) // execFile reports the command failure
+      child.stdin?.end(input)
+    }
   })
 }
 
@@ -72,11 +94,27 @@ export function gitBytes(cwd: string, args: string[], timeoutMs = 30_000): Promi
       args,
       { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' },
       (err, stdout, stderr) => {
-        if (err) reject(new GitError(explain(stderr.toString() || err.message) || `git ${args[0]} failed`))
+        if (err)
+          reject(
+            new GitError(
+              explain(stderr.toString() || err.message) || `git ${args[0]} failed`,
+              typeof err.code === 'number' ? err.code : undefined,
+            ),
+          )
         else resolve(stdout)
       },
     )
   })
+}
+
+/** Only the explicitly expected exit codes mean absence; operational failures still propagate. */
+export async function gitOptional(cwd: string, args: string[], absent: number[]): Promise<string | null> {
+  try {
+    return await git(cwd, args)
+  } catch (error) {
+    if (error instanceof GitError && error.exitCode !== undefined && absent.includes(error.exitCode)) return null
+    throw error
+  }
 }
 
 /** Like git(), but resolves to null instead of throwing. */
@@ -126,6 +164,35 @@ export function parseStatus(out: string): Status {
 
 const MAX_LINES_PER_FILE = 2000
 
+/** Git quotes unusual paths using C escapes and octal UTF-8 bytes. */
+function diffPath(value: string): string {
+  if (!value.startsWith('"')) return value.replace(/\t$/, '')
+  const quoted = /^"((?:[^"\\]|\\.)*)"/.exec(value)
+  if (!quoted) return value
+  const bytes: number[] = []
+  const escapes: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 }
+  for (const part of quoted[1].matchAll(/\\([0-7]{3}|.)|([^\\]+)/g)) {
+    if (part[2]) bytes.push(...Buffer.from(part[2]))
+    else bytes.push(part[1].length === 3 ? parseInt(part[1], 8) : escapes[part[1]])
+  }
+  return Buffer.from(bytes).toString('utf8')
+}
+
+function headerPath(head: string): string {
+  const quoted = /^(?:"(?:[^"\\]|\\.)*"|a\/.*?) ("b\/.*"|b\/.*)$/.exec(head)
+  if (!quoted) return head
+  // For unquoted mode-only/binary paths, prefer the separator that repeats the same path.
+  for (const match of head.matchAll(/ b\//g)) {
+    const left = head.slice(2, match.index)
+    const right = head.slice(match.index + 3)
+    if (left === right) return right
+  }
+  return diffPath(quoted[1]).slice(2)
+}
+
+/** An exact file name, never a Git wildcard or pathspec magic. */
+export const literalPath = (path: string) => `:(literal)${path}`
+
 /** `git diff HEAD` (unified, no colour) → one FileChange per file. */
 export function parseDiff(out: string): FileChange[] {
   const files: FileChange[] = []
@@ -133,7 +200,7 @@ export function parseDiff(out: string): FileChange[] {
   for (const chunk of chunks) {
     const lines = chunk.split('\n')
     const head = lines[0]
-    let path = /^a\/(.*) b\/(.*)$/.exec(head)?.[2] ?? head
+    let path = headerPath(head)
     let oldPath: string | undefined
     let status: FileStatus = 'modified'
     let binary = false
@@ -142,12 +209,13 @@ export function parseDiff(out: string): FileChange[] {
       const l = lines[i]
       if (l.startsWith('new file')) status = 'added'
       else if (l.startsWith('deleted file')) status = 'deleted'
-      else if (l.startsWith('rename from ')) oldPath = l.slice(12)
+      else if (l.startsWith('rename from ')) oldPath = diffPath(l.slice(12))
       else if (l.startsWith('rename to ')) {
-        path = l.slice(10)
+        path = diffPath(l.slice(10))
         status = 'renamed'
-      } else if (l.startsWith('Binary files')) binary = true
-      else if (l.startsWith('+++ b/')) path = l.slice(6)
+      } else if (l.startsWith('Binary files') || l === 'GIT binary patch') binary = true
+      else if (l.startsWith('+++ ') && l !== '+++ /dev/null') path = diffPath(l.slice(4)).slice(2)
+      else if (l.startsWith('--- ') && status === 'deleted') path = diffPath(l.slice(4)).slice(2)
     }
     const { hunks, additions, deletions, truncated } = parseHunks(lines.slice(i))
     files.push({

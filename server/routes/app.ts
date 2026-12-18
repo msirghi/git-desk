@@ -10,6 +10,7 @@ import { HttpError, eventStream, get, obj, post, str, strs, type Route } from '.
 import { scheduleSnapshots } from '../snapshots.ts'
 import { addRoot, readConfig, removeRoot, setFetchEvery, setSnapshotEvery } from '../store.ts'
 import { PACKAGED, VERSION, install, latestVersion, newer, releaseNotes } from '../update.ts'
+import { mutateRepository } from '../repository.ts'
 import { subscribe } from '../watch.ts'
 
 export const appRoutes: Route[] = [
@@ -57,10 +58,16 @@ export const appRoutes: Route[] = [
   get('/api/cleanup', () => cleanupList()),
   post('/api/cleanup', async (c) => {
     const deleted: Record<string, string[]> = {}
-    for (const id of strs(c.body.repoIds)) deleted[id] = await deleteMerged(findRepo(id))
+    for (const id of strs(c.body.repoIds)) {
+      const repo = findRepo(id)
+      deleted[id] = await mutateRepository(repo, () => deleteMerged(repo))
+    }
     const removed: Record<string, string[]> = {}
     for (const [id, paths] of Object.entries(obj(c.body.worktrees) ?? {}))
-      if (Array.isArray(paths)) removed[id] = await removeWorktrees(findRepo(id), strs(paths))
+      if (Array.isArray(paths)) {
+        const repo = findRepo(id)
+        removed[id] = await mutateRepository(repo, () => removeWorktrees(repo, strs(paths)))
+      }
     return { deleted, removed }
   }),
 

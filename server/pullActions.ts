@@ -2,7 +2,7 @@
 // reading why a check failed, and merging.
 import type { CheckRun, FileChange, Label, PullCommit, PullThreadInfo, Reviewer } from '../shared/types.ts'
 import { parseDiff } from './git.ts'
-import { GhError, filesToDiff, gh, withHost, type PullRef, type RawFile } from './github.ts'
+import { GhError, filesToDiff, gh, withHost, type PullRef, type RawFile } from './githubClient.ts'
 
 const [OWNER, NAME] = [0, 1]
 

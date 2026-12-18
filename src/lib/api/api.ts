@@ -80,7 +80,7 @@ export function withSignal<T>(signal: AbortSignal, request: () => T): T {
   }
 }
 
-async function call<T>(path: string, init?: { body: unknown }): Promise<T> {
+export async function call<T>(path: string, init?: { body: unknown }): Promise<T> {
   const signal = ambient // read before the first await: the caller's, not a later one's
   const res = await fetch(path, {
     signal,
@@ -122,6 +122,7 @@ export const api = {
   update: () => call<{ version: string }>('/api/update', { body: {} }),
   releases: (refresh = false) => call<ReleaseNote[]>(`/api/releases${refresh ? '?refresh' : ''}`),
   repos: () => call<RepoSummary[]>('/api/repos'),
+  repoSummary: (id: string) => call<RepoSummary>(`${repo(id)}/summary`),
   config: () => call<{ roots: string[]; fetchEvery: number; snapshotEvery: number }>('/api/config'),
   setSnapshotEvery: (minutes: number) =>
     call<{ snapshotEvery: number }>('/api/config/snapshots', { body: { minutes } }),

@@ -1,13 +1,23 @@
 // The start page's left side: your open Jira issues, each with where its work is
 // (a branch, a pull request) or nothing yet. Click one to open it.
 import { useCallback, useEffect, useState } from 'react'
-import { GitBranch, GitPullRequest, Loader2, RefreshCw } from 'lucide-react'
+import {
+  ArrowDownUp,
+  CalendarRange,
+  GitBranch,
+  GitPullRequest,
+  ListTodo,
+  Loader2,
+  MoreHorizontal,
+  RefreshCw,
+} from 'lucide-react'
 import type { JiraIssue, JiraLinks } from '../../../shared/types.ts'
-import { cx } from '../../lib/format'
+import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from '../MenuButton'
 import { jiraApi, openIssue, rememberIssues } from '../../lib/jira'
 import { errorText } from '../../lib/notify'
 import { useListNav } from '../../lib/useListNav'
 import { StatusPill } from './IssueChip'
+import { TicketMenu } from './TicketMenu'
 import { oneOf, readStored, useStored, writeStored } from '../../lib/storage'
 
 type View = 'sprint' | 'open'
@@ -105,69 +115,63 @@ function useTickets(version: number) {
 export function Tickets({ version }: { version: number }) {
   const t = useTickets(version)
   const nav = useListNav<HTMLDivElement>()
+  const fallback = t.view === 'sprint' && !t.sprints
   return (
     <section aria-label="Jira issues">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-[15px] font-semibold">Tickets</h2>
-        <div className="flex flex-wrap items-center gap-1">
-          <select
-            aria-label="Order"
-            value={t.order}
-            onChange={(e) => t.setOrder(e.target.value as Order)}
-            className="h-7 rounded-md border border-line2 bg-surface px-1.5 text-[12px] text-ink2 outline-none focus:border-acc"
-          >
-            {ORDERS.map(([o, label]) => (
-              <option key={o} value={o}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <div role="group" aria-label="Which issues" className="flex rounded-md border border-line2 p-0.5">
-            {(['sprint', 'open'] as const).map((v) => (
-              <button
-                key={v}
-                aria-pressed={t.view === v}
-                onClick={() => t.setView(v)}
-                className={cx(
-                  'h-6 rounded px-2 text-[12px]',
-                  t.view === v ? 'bg-sunken text-ink' : 'text-ink3 hover:text-ink2',
-                )}
-              >
-                {v === 'sprint' ? 'Current sprint' : 'All open'}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={t.refresh}
-            title="Reload from Jira"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
-          >
-            {t.loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+          Tickets
+          {t.issues && <span className="font-normal text-ink3 tabular-nums">{t.issues.length}</span>}
+          {t.loading && <Loader2 size={13} className="animate-spin text-ink3" aria-label="Reading Jira" />}
+        </h2>
+        <MenuButton title="Which tickets, in what order" icon={<MoreHorizontal size={16} />} width="w-56">
+          {(['sprint', 'open'] as const).map((v) => (
+            <MenuToggle
+              key={v}
+              on={t.view === v}
+              onChange={() => t.setView(v)}
+              icon={v === 'sprint' ? <CalendarRange size={14} /> : <ListTodo size={14} />}
+              label={v === 'sprint' ? 'Current sprint' : 'All open'}
+            />
+          ))}
+          <MenuLine />
+          {ORDERS.map(([o, label]) => (
+            <MenuToggle
+              key={o}
+              on={t.order === o}
+              onChange={() => t.setOrder(o)}
+              icon={<ArrowDownUp size={14} />}
+              label={label}
+            />
+          ))}
+          <MenuLine />
+          <button role="menuitem" onClick={t.refresh} className={MENU_ITEM}>
+            <RefreshCw size={14} /> Reload from Jira
           </button>
-        </div>
+        </MenuButton>
       </div>
-      <p className="mt-1 text-[13px] text-ink2">
-        {t.issues === null
-          ? 'Reading Jira…'
-          : `${t.issues.length} assigned to you${t.view === 'sprint' && !t.sprints ? ' · no sprints here, showing all open' : ''}`}
-      </p>
+      {(t.issues === null || fallback) && (
+        <p className="mt-1 text-[12px] text-ink3">
+          {t.issues === null ? 'Reading Jira…' : 'No sprints here, showing all open'}
+        </p>
+      )}
       {t.error && <p className="mt-3 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{t.error}</p>}
       {t.issues && t.issues.length === 0 && !t.error && (
-        <p className="mt-6 text-[13px] text-ink3">
+        <p className="mt-3 text-[13px] text-ink3">
           Nothing assigned to you{t.view === 'sprint' ? ' in this sprint' : ''}.
         </p>
       )}
-      <div ref={nav} className="mt-4">
+      <div ref={nav} className="mt-2">
         {t.issues &&
           arrange(t.issues, t.order).map((g) => (
-            <div key={g.title ?? 'all'} className={g.title ? 'mt-5 first:mt-0' : undefined}>
+            <div key={g.title ?? 'all'} className={g.title ? 'mt-4 first:mt-0' : undefined}>
               {g.title && (
-                <h3 className="mb-1 flex items-center gap-2 text-[12px] font-medium text-ink2">
+                <h3 className="mb-0.5 flex items-center gap-2 text-[12px] font-medium text-ink2">
                   <StatusPill status={g.issues[0].status} />
-                  <span className="tabular-nums">{g.issues.length}</span>
+                  <span className="text-ink3 tabular-nums">{g.issues.length}</span>
                 </h3>
               )}
-              <ul aria-label={g.title ?? 'Tickets'} className="divide-y divide-line border-y border-line">
+              <ul aria-label={g.title ?? 'Tickets'}>
                 {g.issues.map((i) => (
                   <Ticket key={i.key} issue={i} links={t.links[i.key]} hideStatus={!!g.title} />
                 ))}
@@ -175,48 +179,57 @@ export function Tickets({ version }: { version: number }) {
             </div>
           ))}
       </div>
+      <TicketMenu issues={t.issues} links={t.links} />
     </section>
   )
 }
 
+/** One ticket on one quiet line, and where its work is under it; type and priority in the tooltip. */
 function Ticket({ issue, links, hideStatus }: { issue: JiraIssue; links?: JiraLinks; hideStatus?: boolean }) {
   const branch = links?.branches.find((b) => b.current) ?? links?.branches[0]
   const pull = links?.pulls[0]
+  const tip = [
+    `${issue.key} ${issue.summary}`,
+    [issue.type, issue.priority, issue.status.name].filter(Boolean).join(' · '),
+    branch && `${branch.repoName}: ${branch.branch}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
   return (
     <li>
       <button
         data-nav
+        data-ticket={issue.key}
         onClick={() => openIssue(issue.key)}
-        className="-mx-3 flex w-[calc(100%+1.5rem)] flex-col gap-1 rounded-lg px-3 py-3 text-left hover:bg-surface"
+        title={tip}
+        data-tip-info
+        className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
       >
-        <span className="flex w-full min-w-0 items-center gap-2">
-          <span className="shrink-0 font-mono text-[12px] text-ink2" data-no-translate>
+        <span className="flex w-full min-w-0 items-center gap-2.5">
+          <span className="w-[4.5rem] shrink-0 truncate font-mono text-[11px] text-ink3" data-no-translate>
             {issue.key}
           </span>
-          <span className="min-w-0 flex-1 truncate font-medium" data-no-translate>
+          <span className="min-w-0 flex-1 truncate text-[13px]" data-no-translate>
             {issue.summary}
           </span>
           {!hideStatus && <StatusPill status={issue.status} />}
         </span>
-        <span className="flex w-full min-w-0 items-center gap-3 text-[12px] text-ink3">
-          <span className="shrink-0">{issue.type}</span>
-          {issue.priority && <span className="shrink-0">{issue.priority}</span>}
-          {branch ? (
-            <span className="flex min-w-0 items-center gap-1" title={`${branch.repoName}: ${branch.branch}`}>
-              <GitBranch size={12} className="shrink-0" />
-              <span className="shrink-0 text-ink2">{branch.repoName}</span>
-              <span className="min-w-0 truncate font-mono">{branch.branch}</span>
-            </span>
-          ) : (
-            <span className="text-acc">Not started</span>
-          )}
-          {pull && (
-            <span className="flex shrink-0 items-center gap-1 text-ink2">
-              <GitPullRequest size={12} /> #{pull.number}
-              {pull.draft && ' draft'}
-            </span>
-          )}
-        </span>
+        {(branch || pull) && (
+          <span className="ml-[5.125rem] flex min-w-0 items-center gap-3 text-[11px] text-ink3">
+            {branch && (
+              <span className="flex min-w-0 items-center gap-1">
+                <GitBranch size={11} className="shrink-0" />
+                <span className="min-w-0 truncate font-mono">{branch.branch}</span>
+              </span>
+            )}
+            {pull && (
+              <span className="flex shrink-0 items-center gap-1">
+                <GitPullRequest size={11} /> #{pull.number}
+                {pull.draft && ' draft'}
+              </span>
+            )}
+          </span>
+        )}
       </button>
     </li>
   )

@@ -1,8 +1,7 @@
 // What the UI asks for, answered from the real repositories.
-import { changedSince } from './housekeeping.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { open, stat } from 'node:fs/promises'
+import { lstat, open, readlink, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type {
   Commit,
@@ -14,15 +13,22 @@ import type {
   SyncOp,
   Worktree,
 } from '../shared/types.ts'
-import { GitError, LOG_FORMAT, fingerprint, git, gitMaybe, parseDiff, parseLog, parseStatus } from './git.ts'
+import {
+  GitError,
+  LOG_FORMAT,
+  fingerprint,
+  git,
+  gitMaybe,
+  gitOptional,
+  parseDiff,
+  parseLog,
+  parseStatus,
+} from './git.ts'
 import { isReviewed, pruneReviewed, readConfig, setReviewed, wasReviewed } from './store.ts'
 import { execFileSync } from 'node:child_process'
-
-export interface RepoRef {
-  id: string
-  name: string
-  path: string
-}
+import { headTree, treeHasFile, verifyRef, type RepoRef } from './repository.ts'
+import { inTree } from './repoPaths.ts'
+export { verifyRef, type RepoRef } from './repository.ts'
 
 const SKIP = new Set(['node_modules', 'vendor', 'dist', 'build', 'target', 'Library'])
 
@@ -221,7 +227,25 @@ async function untrackedFile(repoPath: string, path: string): Promise<FileChange
   }
   // git lists an untracked folder it won't look into (e.g. a nested repo) as "dir/".
   if (path.endsWith('/')) return { ...file, path: path.slice(0, -1), directory: true, key: fingerprint(path) }
-  const handle = await open(join(repoPath, path), 'r').catch(() => null)
+  const full = join(repoPath, path)
+  const info = await lstat(full)
+  // Git stores a symlink's target string, never the target file's contents.
+  if (info.isSymbolicLink()) {
+    const target = await readlink(full)
+    return {
+      ...file,
+      additions: 1,
+      key: fingerprint(target),
+      hunks: [
+        {
+          header: '@@ -0,0 +1 @@ new symlink',
+          lines: [{ type: 'add', newNo: 1, text: target }],
+        },
+      ],
+    }
+  }
+  if (!info.isFile()) return { ...file, binary: true, key: fingerprint(path) }
+  const handle = await open(inTree({ path: repoPath }, path), 'r').catch(() => null)
   if (!handle) return { ...file, key: fingerprint(path) }
   try {
     const { size } = await handle.stat()
@@ -249,11 +273,14 @@ async function untrackedFile(repoPath: string, path: string): Promise<FileChange
 
 /** Everything that differs from HEAD: staged, unstaged and untracked. */
 export async function changesOf(repo: RepoRef): Promise<FileChange[]> {
+  const head = await headTree(repo)
+  const base =
+    head ?? (await git(repo.path, ['hash-object', '-w', '-t', 'tree', '--stdin'], 20_000, undefined, '')).trim()
   const [diff, untracked] = await Promise.all([
-    gitMaybe(repo.path, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '-M', '-U3']),
+    git(repo.path, ['diff', base, '--no-color', '--no-ext-diff', '-M', '-U3']),
     git(repo.path, ['ls-files', '--others', '--exclude-standard', '-z']),
   ])
-  const files = parseDiff(diff ?? '')
+  const files = parseDiff(diff)
   const extra = untracked.split('\0').filter(Boolean).slice(0, 200)
   // One unreadable file must never hide the whole repository.
   const safe = (p: string) =>
@@ -297,7 +324,12 @@ function matches(c: Commit, q: string): boolean {
 }
 
 /** Branches, tags and remotes; not stashes or Reef's own checkpoints. */
-const EVERY_BRANCH = ['--exclude=refs/stash', '--exclude=refs/git-desk/*', '--all']
+const EVERY_BRANCH = [
+  '--exclude=refs/stash',
+  '--exclude=refs/git-desk/*',
+  '--exclude=refs/worktree/git-desk/*',
+  '--all',
+]
 
 /** Current branch history, or — with a query — search across all branches. */
 export async function commitsOf(repo: RepoRef, query = '', limit = 300, allBranches = false): Promise<Commit[]> {
@@ -384,7 +416,7 @@ export async function createBranch(repo: RepoRef, name: string, hash: string): P
   await git(repo.path, ['check-ref-format', '--branch', name]).catch(() => {
     throw new GitError(`“${name}” is not a valid branch name`)
   })
-  const resolve = () => gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `${hash}^{commit}`])
+  const resolve = () => gitOptional(repo.path, ['rev-parse', '--verify', '--quiet', `${hash}^{commit}`], [1])
   let full = await resolve()
   if (!full) {
     await git(repo.path, ['fetch', '--all'], 120_000)
@@ -396,30 +428,20 @@ export async function createBranch(repo: RepoRef, name: string, hash: string): P
 
 // ---- discard, compare, stash, worktrees ---------------------------------------------
 
-const inHead = (repo: RepoRef, p: string) =>
-  gitMaybe(repo.path, ['cat-file', '-e', `HEAD:${p}`]).then((r) => r !== null)
-
 /** Puts one changed file back as it is in HEAD; a new file is deleted. */
 export async function discardFile(repo: RepoRef, path: string): Promise<void> {
   const file = (await changesOf(repo)).find((f) => f.path === path)
   if (!file) throw new GitError('That file has no changes')
   if (file.directory) throw new GitError('This is a whole folder (or a nested repository): delete it yourself')
+  const head = await headTree(repo)
   for (const p of [file.path, file.oldPath].filter((x): x is string => !!x)) {
-    if (await inHead(repo, p)) {
+    if (head && (await treeHasFile(repo, head, p))) {
       await git(repo.path, ['--literal-pathspecs', 'restore', '--source=HEAD', '--staged', '--worktree', '--', p])
     } else {
       await git(repo.path, ['--literal-pathspecs', 'rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', p])
       await git(repo.path, ['--literal-pathspecs', 'clean', '-f', '-q', '--', p])
     }
   }
-}
-
-export async function verifyRef(repo: RepoRef, ref: string): Promise<string> {
-  const r = ref.trim()
-  if (!r || r.startsWith('-') || /\s/.test(r)) throw new GitError(`“${ref}” is not a branch, tag or commit`)
-  const full = await gitMaybe(repo.path, ['rev-parse', '--verify', '--quiet', `${r}^{commit}`])
-  if (!full) throw new GitError(`“${r}” is not a branch, tag or commit here`)
-  return full.trim()
 }
 
 /** Differences between two points; without `to`, up to the files as they are now. */
@@ -480,4 +502,14 @@ export async function worktrees(repo: RepoRef): Promise<Worktree[]> {
         repoId: known.has(id) ? id : undefined,
       }
     })
+}
+
+/** When the oldest of these changed files was last written. */
+async function changedSince(repo: RepoRef, paths: string[]): Promise<string | null> {
+  let oldest = Infinity
+  for (const p of paths.slice(0, 200)) {
+    const s = await stat(join(repo.path, p)).catch(() => null)
+    if (s && s.mtimeMs < oldest) oldest = s.mtimeMs
+  }
+  return Number.isFinite(oldest) ? new Date(oldest).toISOString() : null
 }

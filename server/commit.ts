@@ -5,7 +5,7 @@ import { rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { LastCommit } from '../shared/types.ts'
-import { GitError, git, gitMaybe, literalPath } from './git.ts'
+import { GitError, git, gitOptional, literalPath } from './git.ts'
 import { changesOf, type RepoRef } from './repos.ts'
 
 export interface CommitRequest {
@@ -17,10 +17,11 @@ export interface CommitRequest {
 }
 
 export async function lastCommit(repo: RepoRef): Promise<LastCommit | null> {
-  const out = await gitMaybe(repo.path, ['log', '-1', '--format=%H%x1f%P%x1f%B'])
-  if (!out) return null
+  const head = await gitOptional(repo.path, ['rev-parse', '--verify', '--quiet', 'HEAD'], [1])
+  if (!head) return null
+  const out = await git(repo.path, ['log', '-1', '--format=%H%x1f%P%x1f%B', head.trim()])
   const [hash, parents, message] = out.split('\x1f')
-  const remote = await gitMaybe(repo.path, ['branch', '-r', '--contains', hash])
+  const remote = await git(repo.path, ['branch', '-r', '--contains', hash])
   return {
     hash,
     message: message.trim(),

@@ -3,7 +3,14 @@ import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import type { Commit, DiffLine, FileChange, FileStatus, Hunk } from '../shared/types.ts'
 
-export class GitError extends Error {}
+export class GitError extends Error {
+  exitCode?: number
+
+  constructor(message: string, exitCode?: number) {
+    super(message)
+    this.exitCode = exitCode
+  }
+}
 
 const ENV = {
   ...process.env,
@@ -63,7 +70,12 @@ export function git(
       { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
       (err, stdout, stderr) => {
         if (err) {
-          reject(new GitError(explain(stderr || err.message) || `git ${args[0]} failed`))
+          reject(
+            new GitError(
+              explain(stderr || err.message) || `git ${args[0]} failed`,
+              typeof err.code === 'number' ? err.code : undefined,
+            ),
+          )
         } else resolve(stdout)
       },
     )
@@ -82,11 +94,27 @@ export function gitBytes(cwd: string, args: string[], timeoutMs = 30_000): Promi
       args,
       { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' },
       (err, stdout, stderr) => {
-        if (err) reject(new GitError(explain(stderr.toString() || err.message) || `git ${args[0]} failed`))
+        if (err)
+          reject(
+            new GitError(
+              explain(stderr.toString() || err.message) || `git ${args[0]} failed`,
+              typeof err.code === 'number' ? err.code : undefined,
+            ),
+          )
         else resolve(stdout)
       },
     )
   })
+}
+
+/** Only the explicitly expected exit codes mean absence; operational failures still propagate. */
+export async function gitOptional(cwd: string, args: string[], absent: number[]): Promise<string | null> {
+  try {
+    return await git(cwd, args)
+  } catch (error) {
+    if (error instanceof GitError && error.exitCode !== undefined && absent.includes(error.exitCode)) return null
+    throw error
+  }
 }
 
 /** Like git(), but resolves to null instead of throwing. */

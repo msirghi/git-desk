@@ -106,6 +106,13 @@ describe('dispatch', () => {
     assert.equal(res.status, 415)
   })
 
+  it('rejects malformed JSON and array bodies as bad requests', async () => {
+    for (const body of ['{', '[]']) {
+      const res = await fetch(`${base}/api/echo`, { method: 'POST', headers: json, body })
+      assert.equal(res.status, 400)
+    }
+  })
+
   it('passes path parameters that fit their pattern, and nothing else', async () => {
     assert.deepEqual(await (await fetch(`${base}/api/repos/0123456789/thing`)).json(), { repo: '0123456789' })
     assert.equal((await fetch(`${base}/api/repos/not-an-id/thing`)).status, 404)

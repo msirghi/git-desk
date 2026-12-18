@@ -470,14 +470,14 @@ site.
 | Cherry-pick / Revert  | `git cherry-pick <hash>` / `git revert --no-edit <hash>`                                                    |
 | Rewrite from here     | `git rebase -i --autostash <parent>` with your plan as the todo list, no editor                             |
 | Stash changes         | `git stash push [-m <message>] [--include-untracked] [-- <files>]`                                          |
-| Checkpoint            | a commit of the files as they are, under `refs/git-desk/checkpoint` (no branch moves)                       |
+| Checkpoint            | a commit of the files as they are, under `refs/git-desk/checkpoint` (linked worktrees use `refs/worktree/git-desk/checkpoint`)                       |
 | Reviewers / labels    | `gh pr edit --add-reviewer\|--remove-reviewer\|--add-label\|--remove-label`                                 |
 | Undo… / Go back       | `git log -g` (the reflog) / `git reset --keep <hash>`                                                       |
 | Discard this part     | `git apply -R` of that hunk                                                                                 |
 | Undo this step        | `git apply -R` of the diff between the snapshot before and that one                                         |
 | Checks                | `<runner> run <script>` for each script you tick, side by side                                              |
 | Clean up task folders | `git worktree remove` (never with uncommitted files), then `git branch -d` / `-D`                           |
-| Snapshot              | a commit of the files under `refs/git-desk/snapshots`; restore: `git restore --source=<snapshot> -- <file>` |
+| Snapshot              | a commit of the files under `refs/git-desk/snapshots` (linked worktrees keep their own refs under `refs/worktree/git-desk/`); restore: `git restore --source=<snapshot> -- <file>` |
 | New task              | `git worktree add -b <branch> ../<repo>--<branch>`                                                          |
 | Tags                  | `git tag [-a -m]`, `git push origin refs/tags/<tag>`, `git tag -d` / `git push origin :refs/tags/<tag>`     |
 | Find when it broke    | `git bisect start <bad> <good>`, `good` / `bad` / `skip`, `run <runner> run <script>`, `reset`              |

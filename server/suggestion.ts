@@ -2,7 +2,7 @@
 // is on are replaced with the suggested text, in the working copy (commit it yourself).
 import { readFile, writeFile } from 'node:fs/promises'
 import { GitError, git } from './git.ts'
-import { checkPath, inTree } from './files.ts'
+import { checkPath, inTree } from './repoPaths.ts'
 import type { RepoRef } from './repos.ts'
 
 export async function applySuggestion(

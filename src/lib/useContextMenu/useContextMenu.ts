@@ -1,6 +1,6 @@
 // A menu at the pointer on right-click: it closes on a click elsewhere, Esc, scrolling, resizing or
 // leaving the window; ↑ ↓ move between its items, and the first one has the focus when it opens.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export interface MenuAt<T> {
   /** What was right-clicked, as `pick` read it. */
@@ -62,13 +62,37 @@ export function useContextMenu<T>(pick: (target: HTMLElement) => T | null) {
     }
   }, [at, close])
 
+  // placed by its real size before it is painted, and again when its content changes
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!at || !el) return
+    const place = () => {
+      const r = el.getBoundingClientRect()
+      // the interface zoom (Settings → Appearance): the page's own pixels are this much bigger
+      const zoom = el.offsetWidth ? r.width / el.offsetWidth : 1
+      const p = fitMenu(at, r, { width: window.innerWidth, height: window.innerHeight })
+      el.style.left = `${p.left / zoom}px`
+      el.style.top = `${p.top / zoom}px`
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(place)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [at])
+
   return { at, box, close }
 }
 
-/** Where a menu of this size goes so it stays on screen: up or to the left near an edge. */
-export function placeMenu(at: { x: number; y: number }, width: number, height: number) {
+/** Where a menu of this size goes, in screen pixels: below the pointer, else above it; never off screen. */
+export function fitMenu(
+  at: { x: number; y: number },
+  size: { width: number; height: number },
+  screen: { width: number; height: number },
+) {
+  const below = at.y + size.height <= screen.height - 8
   return {
-    left: Math.max(8, Math.min(at.x, window.innerWidth - width - 8)),
-    top: at.y + height > window.innerHeight - 8 ? Math.max(8, at.y - height) : at.y,
+    left: Math.max(8, Math.min(at.x, screen.width - size.width - 8)),
+    top: below ? at.y : Math.max(8, Math.min(at.y, screen.height - 8) - size.height),
   }
 }

@@ -7,10 +7,11 @@
 //   reef version | stop
 // Start options: --port <port> (default 4321), --no-open, --dev (API only; the UI comes from Vite)
 import { execFile, spawn } from 'node:child_process'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { startServer } from './http.ts'
-import { HOME_DIR, addRoot, readConfig, readToken } from './store.ts'
+import { addRoot, readConfig, readToken } from './store.ts'
+import { HOME_DIR, writeFileAtomic } from './storage.ts'
 import { APP_DIR, PACKAGED, UI_DIR, VERSION, install, latestVersion, newer } from './update.ts'
 import { setupLaunch } from './autostart.ts'
 
@@ -132,7 +133,7 @@ async function start() {
   }
 
   if (!dev) {
-    writeFileSync(PID_FILE, String(process.pid))
+    writeFileAtomic(PID_FILE, String(process.pid))
     const cleanup = () => {
       if (runningPid() === process.pid) rmSync(PID_FILE, { force: true })
       process.exit(0)

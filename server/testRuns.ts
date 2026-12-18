@@ -1,11 +1,11 @@
 // Branch tests that have finished, kept on disk: the report, the screenshots Copilot took,
 // and how it went, in ~/.git-desk/test-runs/<id>/. Newest 200 are kept.
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { TestRun, TestVerdict } from '../shared/types.ts'
 import { GitError } from './git.ts'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR, readJson, writeFileAtomic, writeJson } from './storage.ts'
 
 export const REPORT_START = '=== TEST REPORT ==='
 export const REPORT_END = '=== END TEST REPORT ==='
@@ -51,17 +51,9 @@ export function problemsOf(report: string): string {
   return (m?.[1] ?? '').trim()
 }
 
-function read(id: string): TestRun | null {
-  try {
-    return JSON.parse(readFileSync(join(DIR, id, 'run.json'), 'utf8')) as TestRun
-  } catch {
-    return null
-  }
-}
+const read = (id: string) => readJson<TestRun | null>(join(DIR, id, 'run.json'), null)
 
-function write(run: TestRun) {
-  writeFileSync(join(runDir(run.id), 'run.json'), JSON.stringify(run, null, 2))
-}
+const write = (run: TestRun) => writeJson(join(runDir(run.id), 'run.json'), run)
 
 /** Saves a run when it ends, from its output. */
 export function saveRun(
@@ -81,7 +73,7 @@ export function saveRun(
     shots,
     posted: {},
   }
-  writeFileSync(join(dir, 'report.md'), report ?? '')
+  writeFileAtomic(join(dir, 'report.md'), report ?? '')
   write(run)
   prune()
   return run

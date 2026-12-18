@@ -2,7 +2,6 @@
 // in a branch name, a commit or a pull request links them; starting an issue makes its branch;
 // opening the pull request and merging it move the issue along. The API token stays in
 // ~/.git-desk/jira.json, readable by you only, and is only ever sent to your Jira site.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
   JiraIssue,
@@ -16,7 +15,7 @@ import type {
 } from '../shared/types.ts'
 import { GitError, git, gitMaybe } from './git.ts'
 import { pullLists } from './github.ts'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR, readJson, writeJson } from './storage.ts'
 import { baseBranch, listRepos, repoId, verifyRef, type RepoRef } from './repos.ts'
 import { addTask } from './tasks.ts'
 import { writeLocalFile } from './notesFile.ts'
@@ -47,18 +46,11 @@ const DEFAULTS: Stored = {
 }
 
 function read(): Stored {
-  try {
-    const raw = JSON.parse(readFileSync(FILE, 'utf8')) as Partial<Stored>
-    return { ...DEFAULTS, ...raw, moves: { ...DEFAULTS.moves, ...raw.moves } }
-  } catch {
-    return { ...DEFAULTS }
-  }
+  const raw = readJson<Partial<Stored> | null>(FILE, null) ?? {}
+  return { ...DEFAULTS, ...raw, moves: { ...DEFAULTS.moves, ...raw.moves } }
 }
 
-function write(s: Stored) {
-  if (!existsSync(HOME_DIR)) mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 })
-  writeFileSync(FILE, JSON.stringify(s, null, 2) + '\n', { mode: 0o600 })
-}
+const write = (s: Stored) => writeJson(FILE, s)
 
 const view = (s: Stored): JiraSettings => ({
   site: s.site,

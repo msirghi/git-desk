@@ -9,7 +9,7 @@ import { GitError } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { startJob } from './scripts.ts'
 import { takeSnapshot } from './snapshots.ts'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR } from './storage.ts'
 
 /** The Copilot CLI's command: GIT_DESK_COPILOT points to another one. */
 const bin = () => process.env.GIT_DESK_COPILOT || 'copilot'

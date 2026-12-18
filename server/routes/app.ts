@@ -13,7 +13,7 @@ import { PACKAGED, VERSION, install, latestVersion, newer, releaseNotes } from '
 import { subscribe } from '../watch.ts'
 
 export const appRoutes: Route[] = [
-  get('/api/repos', () => Promise.all(listRepos().map(summarize))),
+  get('/api/repos', () => Promise.all(listRepos(true).map(summarize))),
   get('/api/config', () => readConfig()),
   get('/api/code-search', (c) => codeSearch(c.q.get('q') ?? '')),
   get('/api/search', (c) => searchAll(c.q.get('q') ?? '')),

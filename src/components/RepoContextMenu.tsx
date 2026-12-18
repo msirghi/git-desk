@@ -1,7 +1,10 @@
 // Right-click a project anywhere (the sidebar, the start page, open tabs, a switcher) to
-// open it straight on one of its tabs. A menu at the pointer; ↑ ↓ and Enter work too.
+// open it straight on one of its tabs, or to hide it from the start page and the sidebar.
+// A menu at the pointer; ↑ ↓ and Enter work too.
+import { Eye, EyeOff } from 'lucide-react'
 import type { RepoSummary } from '../../shared/types.ts'
 import { cx } from '../lib/format'
+import { setRepoHidden, useHiddenRepos } from '../lib/hiddenRepos'
 import { useContextMenu } from '../lib/useContextMenu'
 import { REPO_TAB_GROUPS, REPO_TAB_ICON, REPO_TAB_LABEL, type RepoTab } from '../lib/repoTabs'
 import { MENU_ITEM, MenuLine } from './MenuButton'
@@ -9,6 +12,7 @@ import { MENU_ITEM, MenuLine } from './MenuButton'
 const W = 208
 
 export function RepoContextMenu({ repos }: { repos: RepoSummary[] | null }) {
+  const hidden = useHiddenRepos()
   const { at, box, close } = useContextMenu((target) => {
     const link = target.closest<HTMLAnchorElement>('a[href*="#/repo/"]')
     const id = link && /#\/repo\/([0-9a-f]{10})/.exec(link.getAttribute('href') ?? '')?.[1]
@@ -18,6 +22,7 @@ export function RepoContextMenu({ repos }: { repos: RepoSummary[] | null }) {
   if (!at) return null
   const repo = repos?.find((r) => r.id === at.value)
   if (!repo) return null
+  const isHidden = hidden.includes(repo.id)
   const open = (t: RepoTab) => {
     close()
     location.hash = `/repo/${repo.id}?tab=${t}`
@@ -51,6 +56,18 @@ export function RepoContextMenu({ repos }: { repos: RepoSummary[] | null }) {
           })}
         </div>
       ))}
+      <MenuLine />
+      <button
+        role="menuitem"
+        onClick={() => {
+          close()
+          setRepoHidden(repo.id, !isHidden)
+        }}
+        className={cx(MENU_ITEM, 'focus:bg-sunken')}
+      >
+        {isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
+        <span className="flex-1">{isHidden ? 'Show again' : 'Hide'}</span>
+      </button>
     </div>
   )
 }

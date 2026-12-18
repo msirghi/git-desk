@@ -25,9 +25,11 @@ when the change needs a _why_.
 | `chore`    | Dependencies, build, release               |
 | `style`    | Formatting only                            |
 
-**Release notes are built from commit subjects** (`server/update.ts` drops the `feat:` prefix and
-capitalises the rest), so a `feat` or `fix` subject is written for the person reading
-_What's new_: what they get, not what the code does.
+**Release notes are built from the `feat` and `fix` commits only** (`scripts/releaseNotes.mjs`): the
+subject without its prefix, and the **first paragraph** of the body. They are what GitHub shows
+and what Settings → _What's new_ lists, so both are written for the person using Reef: what
+they get, not what the code does. Module names, hooks and files go in the later paragraphs,
+which stay in Git. `refactor`, `test`, `docs`, `chore` and merges never reach the notes.
 
 ```
 feat: the branch's open pull request beside its name

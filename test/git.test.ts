@@ -1,7 +1,10 @@
 // Parsers of git's output in server/git.ts.
 import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { fingerprint, parseDiff, parseLog, parseStatus } from '../server/git.ts'
+import { fingerprint, git, parseDiff, parseLog, parseStatus, withGitConfig } from '../server/git.ts'
 
 /** `git status --porcelain=v2 --branch -z` joins its entries with NUL. */
 const status = (...entries: string[]) => entries.join('\0') + '\0'
@@ -225,5 +228,27 @@ describe('fingerprint', () => {
     assert.match(fingerprint('hello'), /^[0-9a-f]{16}$/)
     assert.equal(fingerprint('hello'), fingerprint('hello'))
     assert.notEqual(fingerprint('hello'), fingerprint('hello!'))
+  })
+})
+
+describe('withGitConfig', () => {
+  it('adds settings after the ones already in the environment', () => {
+    const env = withGitConfig({ GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'a.b', GIT_CONFIG_VALUE_0: '1' }, [
+      ['core.fsmonitor', 'false'],
+    ])
+    assert.equal(env.GIT_CONFIG_COUNT, '2')
+    assert.equal(env.GIT_CONFIG_KEY_0, 'a.b')
+    assert.equal(env.GIT_CONFIG_KEY_1, 'core.fsmonitor')
+    assert.equal(env.GIT_CONFIG_VALUE_1, 'false')
+  })
+
+  it('keeps a repository’s fsmonitor program from running', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'reef-fsmonitor-'))
+    const marker = join(dir, 'ran')
+    await git(dir, ['init', '-q'])
+    await git(dir, ['config', 'core.fsmonitor', `touch ${marker} #`])
+    await git(dir, ['status', '--porcelain'])
+    assert.equal(existsSync(marker), false)
+    rmSync(dir, { recursive: true, force: true })
   })
 })

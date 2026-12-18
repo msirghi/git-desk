@@ -5,12 +5,13 @@
 //   reef update              install the latest release and restart
 //   reef update --from <tgz> install a release archive from disk
 //   reef version | stop
+//   reef reset-token         sign every browser out (a new link is printed)
 // Start options: --port <port> (default 4321), --no-open, --dev (API only; the UI comes from Vite)
 import { execFile, spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { startServer } from './http.ts'
-import { addRoot, readConfig, readToken } from './store.ts'
+import { addRoot, readConfig, readToken, resetToken } from './store.ts'
 import { HOME_DIR, writeFileAtomic } from './storage.ts'
 import { APP_DIR, PACKAGED, UI_DIR, VERSION, install, latestVersion, newer } from './update.ts'
 import { setupLaunch } from './autostart.ts'
@@ -64,6 +65,7 @@ if (command === 'help' || flag('--help') || flag('-h')) {
 reef update [--from <archive.tgz>]
 reef version
 reef stop
+reef reset-token
 
 git-desk is the same command under its old name.`)
 } else if (command === 'version') {
@@ -71,6 +73,13 @@ git-desk is the same command under its old name.`)
   console.log(`Reef ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: reef update` : ''}`)
 } else if (command === 'stop') {
   console.log((await stop()) ? 'Stopped.' : 'Reef is not running.')
+} else if (command === 'reset-token') {
+  const wasRunning = await stop()
+  const token = resetToken()
+  const restart = wasRunning && PACKAGED
+  if (restart) startInstalled(['--no-open'])
+  console.log(`New token made: every browser is signed out.
+Sign in again with http://localhost:${port}/auth?token=${token}${wasRunning && !restart ? '\n(Reef was stopped: start it again.)' : ''}`)
 } else if (command === 'update') {
   const from = value('--from')
   console.log(from ? `Installing ${from}…` : 'Downloading the latest release…')

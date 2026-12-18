@@ -1,6 +1,7 @@
 // Thin wrapper over the git CLI: no shell, no prompts, and parsers for its output.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { devNull } from 'node:os'
 import type { Commit, DiffLine, FileChange, FileStatus, Hunk } from '../shared/types.ts'
 
 export class GitError extends Error {
@@ -12,13 +13,38 @@ export class GitError extends Error {
   }
 }
 
-const ENV = {
-  ...process.env,
-  // Never wait for a password prompt in a server: fail instead.
-  GIT_TERMINAL_PROMPT: '0',
-  GIT_OPTIONAL_LOCKS: '0',
-  LC_ALL: 'C',
+/** Adds settings for every git call through the environment, after any already there. */
+export function withGitConfig(env: NodeJS.ProcessEnv, pairs: [string, string][]): NodeJS.ProcessEnv {
+  const out = { ...env }
+  let n = Number(env.GIT_CONFIG_COUNT) || 0
+  for (const [key, value] of pairs) {
+    out[`GIT_CONFIG_KEY_${n}`] = key
+    out[`GIT_CONFIG_VALUE_${n}`] = value
+    n++
+  }
+  out.GIT_CONFIG_COUNT = String(n)
+  return out
 }
+
+export const GIT_ENV = withGitConfig(
+  {
+    ...process.env,
+    // Never wait for a password prompt in a server: fail instead.
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_OPTIONAL_LOCKS: '0',
+    LC_ALL: 'C',
+  },
+  // A repository's own .git/config may name a program as its fsmonitor; Reef reads
+  // every repository in the background, so it never starts one.
+  [['core.fsmonitor', 'false']],
+)
+const ENV = GIT_ENV
+
+/**
+ * For what Reef does by itself, in the background (fetch, snapshots): no hooks. A hook
+ * is a repository's own program, and should run only when you act on the repository.
+ */
+export const NO_HOOKS = ['-c', `core.hooksPath=${devNull}`]
 
 const FRIENDLY: [RegExp, string][] = [
   [

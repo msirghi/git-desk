@@ -109,6 +109,12 @@ export function readToken(): string {
     const t = readFileSync(TOKEN, 'utf8').trim()
     if (t.length >= 32) return t
   }
+  return resetToken()
+}
+
+/** A new token: every browser signed in with the old one is signed out. */
+export function resetToken(): string {
+  ensureHome()
   const t = randomBytes(24).toString('hex')
   writeFileAtomic(TOKEN, t + '\n')
   return t

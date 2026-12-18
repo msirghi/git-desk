@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, before, describe, it } from 'node:test'
-import { HttpError, SENT, dispatch, duplicates, get, post, send, type Route } from '../server/router.ts'
+import { Readable } from 'node:stream'
+import type { IncomingMessage } from 'node:http'
+import { contentPolicy } from '../server/http.ts'
+import { HttpError, SENT, dispatch, duplicates, get, post, readBody, send, type Route } from '../server/router.ts'
 import { ROUTES } from '../server/routes/index.ts'
 
 describe('the route table', () => {
@@ -132,5 +135,38 @@ describe('dispatch', () => {
     const res = await fetch(`${base}/api/fail`)
     assert.equal(res.status, 400)
     assert.deepEqual(await res.json(), { error: 'nope' })
+  })
+})
+
+describe('readBody', () => {
+  const request = (chunks: Buffer[], headers: Record<string, string> = {}) =>
+    Object.assign(Readable.from(chunks), {
+      headers: { 'content-type': 'application/json', ...headers },
+    }) as unknown as IncomingMessage
+
+  it('keeps a character whole when the chunks split it', async () => {
+    const bytes = Buffer.from(JSON.stringify({ text: 'Привет 👋' }))
+    const cut = bytes.indexOf(Buffer.from('👋')) + 2 // inside the emoji's four bytes
+    const body = await readBody(request([bytes.subarray(0, cut), bytes.subarray(cut)]))
+    assert.deepEqual(body, { text: 'Привет 👋' })
+  })
+
+  it('counts bytes, not characters, and refuses a body over the limit', async () => {
+    const bytes = Buffer.from(JSON.stringify({ text: 'ж'.repeat(60) })) // 120 bytes of text
+    await assert.rejects(readBody(request([bytes]), 100), (e: unknown) => e instanceof HttpError && e.status === 413)
+    await assert.rejects(
+      readBody(request([], { 'content-length': '101' }), 100),
+      (e: unknown) => e instanceof HttpError && e.status === 413,
+    )
+  })
+})
+
+describe('the page policy', () => {
+  it('allows no inline script and no framing, and lets the terminal reach its own server', () => {
+    const csp = contentPolicy('localhost:4321')
+    assert.match(csp, /script-src 'self'(;|$)/)
+    assert.match(csp, /frame-ancestors 'none'/)
+    assert.match(csp, /object-src 'none'/)
+    assert.match(csp, /connect-src 'self' ws:\/\/localhost:4321/)
   })
 })

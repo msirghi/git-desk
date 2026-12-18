@@ -1,10 +1,11 @@
 // GitHub Copilot CLI as an agent the app can start: a task runs as `copilot -p` in the
 // repository (or a task folder), its output is a job like a script's, and a snapshot is
 // taken before and after so the run shows as one step to look at or undo.
-import { execFile, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CopilotInfo, CopilotMode, Job, TestBrowser } from '../shared/types.ts'
+import { execCommand } from './command.ts'
 import { GitError } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { startJob } from './scripts.ts'
@@ -19,7 +20,7 @@ let version: { at: number; value: string | null } | null = null
 function copilotVersion(): Promise<string | null> {
   if (version && Date.now() - version.at < 60_000) return Promise.resolve(version.value)
   return new Promise((resolve) => {
-    execFile(bin(), ['--version'], { timeout: 10_000, shell: process.platform === 'win32' }, (err, out) => {
+    execCommand(bin(), ['--version'], { timeout: 10_000 }, (err, out) => {
       const value = err ? null : String(out).trim().split('\n')[0] || 'installed'
       version = { at: Date.now(), value }
       resolve(value)
@@ -44,12 +45,16 @@ export async function copilotInfo(repo: RepoRef): Promise<CopilotInfo> {
   return { version: await copilotVersion(), rules: rulesOf(repo) }
 }
 
-/** What the agent may do without asking: it cannot ask here, so anything else is refused. */
+/**
+ * What the agent may do without asking: it cannot ask here, so anything else is refused.
+ * The denials are a guard rail against mistakes, not a sandbox: a command that is allowed
+ * (node, a package script…) can still do anything you can. The UI says so.
+ */
 export function permissions(mode: CopilotMode): string[] {
   if (mode === 'edit') return ['--allow-tool=write']
   const all = ['--allow-all-tools']
   if (mode === 'all') return all
-  const safe = [...all, '--deny-tool=shell(git push)', '--deny-tool=shell(rm)']
+  const safe = [...all, '--deny-tool=shell(git push)', '--deny-tool=shell(rm)', '--deny-tool=shell(sudo)']
   if (mode === 'safe') return safe
   // test: it looks, runs and clicks, but leaves the files and the branch as they are
   return [

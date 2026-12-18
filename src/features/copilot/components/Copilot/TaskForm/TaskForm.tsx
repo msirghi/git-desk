@@ -13,10 +13,16 @@ const MODES: { id: CopilotMode; label: string; hint: string }[] = [
   {
     id: 'safe',
     label: 'Edits + commands',
-    hint: 'Changes files and runs commands, except git push and rm',
+    hint:
+      'Changes files and runs commands. git push, rm and sudo are refused, but this is a guard rail, not a sandbox: ' +
+      'a command can still do what you can. Give it tasks from text you trust.',
   },
   { id: 'edit', label: 'Only edits', hint: 'Changes files; every command is refused' },
-  { id: 'all', label: 'Everything', hint: 'Anything you could do in a terminal, push included' },
+  {
+    id: 'all',
+    label: 'Everything',
+    hint: 'Anything you could do in a terminal, push included. Only for tasks whose text you wrote or read through.',
+  },
 ]
 
 interface TaskFormProps {

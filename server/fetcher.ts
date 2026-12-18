@@ -1,6 +1,6 @@
 // Background fetch: every few minutes (Settings), fetch every repository so "behind"
 // counts are current without pressing Fetch. Quiet: a failing remote is skipped.
-import { git } from './git.ts'
+import { NO_HOOKS, git } from './git.ts'
 import { mutateRepository } from './repository.ts'
 import { listRepos } from './repos.ts'
 import { readConfig } from './store.ts'
@@ -19,7 +19,9 @@ async function fetchAll() {
         repos
           .slice(i, i + 4)
           .map((r) =>
-            mutateRepository(r, () => git(r.path, ['fetch', '--all', '--prune', '--quiet'], 120_000)).catch(() => {}),
+            mutateRepository(r, () =>
+              git(r.path, [...NO_HOOKS, 'fetch', '--all', '--prune', '--quiet'], 120_000),
+            ).catch(() => {}),
           ),
       )
     lastFetch = new Date().toISOString()

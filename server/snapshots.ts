@@ -2,7 +2,7 @@
 // outside every branch (refs/git-desk/snapshots). Any file can go back to how it was then.
 import type { FileChange, Snapshot } from '../shared/types.ts'
 import { snapshot } from './checkpoint.ts'
-import { GitError, git, gitOptional, parseDiff } from './git.ts'
+import { GitError, NO_HOOKS, git, gitOptional, parseDiff } from './git.ts'
 import { treeEntry } from './repoPaths.ts'
 import { headTree, mutateRepository, recoveryRefs, type RepoRef } from './repository.ts'
 import { listRepos } from './repos.ts'
@@ -73,7 +73,7 @@ export async function takeSnapshot(repo: RepoRef, force = false): Promise<Snapsh
   updates.push(`update ${ref} ${commit} ${last || '0'.repeat(40)}`)
   for (const entry of refs.slice(KEEP - 1)) updates.push(`delete ${entry.ref} ${entry.hash}`)
   // Publish both the latest snapshot and its history entry together, or neither.
-  await git(repo.path, ['update-ref', '--stdin'], 60_000, undefined, updates.join('\n') + '\n')
+  await git(repo.path, [...NO_HOOKS, 'update-ref', '--stdin'], 60_000, undefined, updates.join('\n') + '\n')
   return (await snapshotsOf(repo, 1))[0] ?? null
 }
 

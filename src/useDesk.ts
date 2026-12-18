@@ -149,6 +149,7 @@ export function useDesk(): Desk {
   }, [load])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- load sets state only once its request answers
     void load()
     void loadPulls()
     const timer = setInterval(() => {

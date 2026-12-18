@@ -52,7 +52,7 @@ export function RepoRow({ r, wt = [], open = false, list, onOpen }: RepoRowProps
       >
         <Star size={14} fill={favs.includes(r.id) ? 'currentColor' : 'none'} />
       </button>
-      <span className="flex min-w-0 flex-1 items-center gap-2 @min-[38rem]:w-40 @min-[38rem]:flex-none">
+      <span className="flex min-w-0 flex-1 items-center gap-2 @min-[38rem]:w-56 @min-[38rem]:flex-none">
         {/* The whole row opens the repository; f / p / P fetch, pull, push it; s stars it; h hides it. */}
         <a
           href={`#/repo/${r.id}`}

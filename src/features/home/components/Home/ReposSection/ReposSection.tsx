@@ -87,7 +87,7 @@ export function ReposSection({ list, onOpen, onSettings }: ReposSectionProps) {
           className="mt-2 hidden items-center gap-2.5 border-b border-line/70 px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase @min-[38rem]:flex"
         >
           <span className="w-5" />
-          <span className="w-40">Name</span>
+          <span className="w-56">Name</span>
           <span className="flex-1">Branch</span>
           <span className="hidden w-24 @4xl:block">Fetched</span>
           <span className="w-24" />

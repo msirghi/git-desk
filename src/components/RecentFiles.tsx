@@ -37,6 +37,8 @@ export function RecentFiles({ onClose }: { onClose: () => void }) {
     >
       <input
         autoFocus
+        // no list of past entries from the browser: its Esc would only close that list
+        autoComplete="off"
         value={q}
         onChange={(e) => {
           setQ(e.target.value)

@@ -44,11 +44,7 @@ export function RepoItem({ r, active, sub, open, onToggle }: RepoItemProps) {
       >
         {r.name}
       </a>
-      {r.changed > 0 ? (
-        <span className="shrink-0 text-[11px] text-warn tabular-nums">{r.changed}</span>
-      ) : (
-        !sub && <span className="max-w-[5rem] shrink-0 truncate font-mono text-[11px] text-ink3">{r.branch}</span>
-      )}
+      {r.changed > 0 && <span className="shrink-0 text-[11px] text-warn tabular-nums">{r.changed}</span>}
       {onToggle && (
         <button
           onClick={onToggle}

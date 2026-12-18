@@ -76,6 +76,8 @@ function Palette({ repo, onClose }: { repo: RepoSummary | null; onClose: () => v
         <CommandIcon size={16} className="text-ink3" />
         <input
           autoFocus
+          // no list of past entries from the browser: its Esc would only close that list
+          autoComplete="off"
           value={q}
           onChange={(e) => {
             setQ(e.target.value)

@@ -52,6 +52,8 @@ export function GlobalSearch(props: GlobalSearchProps) {
       <input
         ref={input}
         autoFocus={popup}
+        // no list of past entries from the browser: its Esc would only close that list
+        autoComplete="off"
         value={query}
         onChange={change}
         onKeyDown={onKeyDown}

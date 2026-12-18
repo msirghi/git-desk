@@ -105,7 +105,7 @@ export function NarrowNav({ tabs, repos, hash, repoHere, waiting, failed, onSear
         })}
       </ul>
       <div className="flex-1" />
-      <button onClick={onSearch} className={cx(rail, 'mt-3')} title="Search (⇧U)" aria-label="Search">
+      <button onClick={onSearch} className={cx(rail, 'mt-3')} title="Search (⌘U)" aria-label="Search">
         <Search size={16} />
       </button>
       {link('#/settings', hash === '#/settings', 'Settings (g s)', <Settings size={16} />)}

@@ -83,7 +83,7 @@ export function Info() {
             [
               'A small server',
               <>
-                {code('git-desk')} starts a Node.js server on your computer. For your repositories it runs the same{' '}
+                {code('reef')} starts a Node.js server on your computer. For your repositories it runs the same{' '}
                 {code('git')} you use in a terminal: it does not talk to your Git host by itself.
               </>,
             ],
@@ -116,7 +116,7 @@ export function Info() {
             [
               'Only signed-in browsers',
               <>
-                The link {code('git-desk')} prints holds a random token. Opening it stores the token in a cookie that
+                The link {code('reef')} prints holds a random token. Opening it stores the token in a cookie that
                 scripts cannot read ({code('HttpOnly')}) and that other sites never send ({code('SameSite=Strict')}).
                 Every request without it is refused.
               </>,
@@ -184,8 +184,7 @@ export function Info() {
         title="What it keeps"
         lead={
           <>
-            Everything Reef saves is in {code('~/.git-desk')}. Settings files are readable only by you (
-            {code('0600')}).
+            Everything Reef saves is in {code('~/.git-desk')}. Settings files are readable only by you ({code('0600')}).
           </>
         }
       >
@@ -224,8 +223,18 @@ export function Info() {
             [
               'Start with the computer',
               <>
-                adds one file: a LaunchAgent in {code('~/Library/LaunchAgents')} on macOS, or an entry in{' '}
-                {code('~/.config/autostart')} on Linux. Turning it off removes it.
+                adds one file: a LaunchAgent in {code('~/Library/LaunchAgents')} on macOS (started again if it crashes),
+                an entry in {code('~/.config/autostart')} on Linux, or {code('Reef.vbs')} in the Startup folder on
+                Windows. It is on after the first start; turning it off removes it, and Reef leaves it off.
+              </>,
+            ],
+            [
+              'The reef:// link',
+              <>
+                lets the “not running” page start Reef. On macOS it is a small {code('Reef.app')} in{' '}
+                {code('~/.git-desk')} (opening it from Spotlight starts Reef too), on Linux a {code('.desktop')} file,
+                on Windows a key under {code('HKCU\\Software\\Classes\\reef')}. It only starts Reef: the link carries
+                nothing it acts on, and your browser asks before opening it.
               </>,
             ],
           ]}
@@ -250,7 +259,7 @@ export function Info() {
           ]}
         />
         <a
-          href="https://github.com/msirghi/git-desk#safety"
+          href="https://github.com/msirghi/reef#safety"
           target="_blank"
           rel="noreferrer"
           className="mt-4 inline-flex items-center gap-1 text-[13px] text-acc hover:underline"

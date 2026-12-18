@@ -7,7 +7,7 @@
 See every repo at a glance · fetch, pull and push one or all · review changes file by file ·
 hand tasks to GitHub Copilot and test the branch in a browser
 
-[![Latest release](https://img.shields.io/github/v/release/msirghi/git-desk?label=release)](https://github.com/msirghi/git-desk/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/msirghi/reef?label=release)](https://github.com/msirghi/reef/releases/latest)
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-3c873a)
 
 [Install](#install) · [Features](#features) · [Keyboard](#keyboard) · [Safety](#safety) · [Develop](#develop-and-release)
@@ -45,10 +45,10 @@ hand tasks to GitHub Copilot and test the branch in a browser
 Needs Node.js 22+, git and curl. One command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/msirghi/git-desk/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh
 ```
 
-It puts the app in `~/.git-desk/app` and a `git-desk` command in `~/.local/bin` (it tells you if that
+It puts the app in `~/.git-desk/app` and a `reef` command in `~/.local/bin` (`git-desk` too, the same command under its old name) (it tells you if that
 folder is not on your `PATH` yet).
 
 No access to GitHub from that machine? Copy `git-desk.tgz` and `git-desk.tgz.sha256` from a release over and
@@ -57,12 +57,12 @@ run `sh install.sh ./git-desk.tgz` (the checksum is checked when it lies next to
 ### Run
 
 ```bash
-git-desk --root ~/work   # first time: the folder that holds your repos (saved)
-git-desk                 # every other time
+reef --root ~/work   # first time: the folder that holds your repos (saved)
+reef                 # when it is not running
 ```
 
 It prints a link and opens it. The link carries a private token and signs this browser in (a cookie kept
-for a year). After that `http://localhost:4321` is enough — bookmark it. Running `git-desk` again while it
+for a year). After that `http://localhost:4321` is enough — bookmark it. Running `reef` again while it
 is already running just opens the page.
 
 On first run the app asks where your repositories are: press **Choose a folder…** (Finder / Explorer
@@ -76,23 +76,30 @@ each folder and up to two levels below it.
 | `--port <port>` | Another port (default 4321)   |
 | `--no-open`     | Do not open the browser       |
 
-Other commands: `git-desk version`, `git-desk stop`, `git-desk update`.
+Other commands: `reef version`, `reef stop`, `reef update`.
 
-**Keep it running.** Tick **Start Reef when I log in** in Settings: a LaunchAgent on macOS
-(`~/Library/LaunchAgents/dev.git-desk.plist`), an autostart entry on Linux. It runs with `--no-open`.
+**Keep it running.** After its first start Reef starts by itself when you log in, in the background
+(`--no-open`): a LaunchAgent on macOS (`~/Library/LaunchAgents/dev.git-desk.plist`, started again if it
+crashes), an autostart entry on Linux, `Reef.vbs` in the Startup folder on Windows. Turn it off in
+Settings → App; Reef leaves it off.
+
+**When it is not running**, the page shows **Start Reef**: a `reef://start` link that Reef registers
+with the system (a small `Reef.app` in `~/.git-desk` on macOS, a `.desktop` handler on Linux, an
+`HKCU\Software\Classes\reef` key on Windows). The browser asks once; the page opens Reef as soon as it
+answers.
 
 **Install as an app.** In Chrome or Edge, the install icon in the address bar, or the button in Settings.
-It opens in its own window; `git-desk` still has to be running.
+It opens in its own window; Reef still has to be running (see above).
 
 ### Update
 
 ```bash
-git-desk update
+reef update
 ```
 
 Or press **Update** in the app — on the start page or in **Settings → About**. It checks GitHub once a day.
 Updating replaces only `~/.git-desk/app` and restarts the server; your folders, "Viewed" marks and sign-in
-stay. `git-desk update --from ./git-desk.tgz` installs an archive from disk (checked against
+stay. `reef update --from ./git-desk.tgz` installs an archive from disk (checked against
 `git-desk.tgz.sha256` when that lies next to it).
 
 ## Features
@@ -477,7 +484,7 @@ Reef is meant to be safe on a work laptop.
   checked to stay inside the repository before a file is read or opened.
 - **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`.
   Delete `token` to sign every browser out.
-- **Checked updates.** Every release carries `git-desk.tgz.sha256`. The installer and `git-desk update` take
+- **Checked updates.** Every release carries `git-desk.tgz.sha256`. The installer and `reef update` take
   both files from the same tag and install nothing whose SHA-256 does not match, or that has no checksum. This
   catches a broken or swapped download; it does not stand in for a signature, since both files live in the
   same GitHub release.

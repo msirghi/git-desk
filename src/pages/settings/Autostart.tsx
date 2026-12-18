@@ -28,7 +28,8 @@ export function Autostart() {
       <span>
         Start Reef when I log in
         <span className="block text-[12px] text-ink3">
-          In the background, without opening a tab: the app or a bookmark finds it running.
+          In the background, without opening a tab: the app or a bookmark finds it running. If it stops, the “Start
+          Reef” button on the “not running” page starts it again.
         </span>
       </span>
     </label>

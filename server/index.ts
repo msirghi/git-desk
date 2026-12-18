@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// git-desk — the command.
-//   git-desk                     start the app (or just open it, when it is already running)
-//   git-desk --root ~/work       also scan ~/work for repositories (saved)
-//   git-desk update              install the latest release and restart
-//   git-desk update --from <tgz> install a release archive from disk
-//   git-desk version | stop
+// reef — the command (git-desk is the same command under its old name).
+//   reef                     start the app (or just open it, when it is already running)
+//   reef --root ~/work       also scan ~/work for repositories (saved)
+//   reef update              install the latest release and restart
+//   reef update --from <tgz> install a release archive from disk
+//   reef version | stop
 // Start options: --port <port> (default 4321), --no-open, --dev (API only; the UI comes from Vite)
 import { execFile, spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { startServer } from './http.ts'
 import { HOME_DIR, addRoot, readConfig, readToken } from './store.ts'
-import { APP_DIR, UI_DIR, VERSION, install, latestVersion, newer } from './update.ts'
+import { APP_DIR, PACKAGED, UI_DIR, VERSION, install, latestVersion, newer } from './update.ts'
+import { setupLaunch } from './autostart.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string) => args.includes(name)
@@ -58,15 +59,15 @@ function openBrowser(url: string) {
 const command = args[0] && !args[0].startsWith('-') ? args[0] : 'start'
 
 if (command === 'help' || flag('--help') || flag('-h')) {
-  console.log(`git-desk [--root <folder>] [--port <port>] [--no-open]
-git-desk update [--from <archive.tgz>]
-git-desk version
-git-desk stop`)
+  console.log(`reef [--root <folder>] [--port <port>] [--no-open]
+reef update [--from <archive.tgz>]
+reef version
+reef stop
+
+git-desk is the same command under its old name.`)
 } else if (command === 'version') {
   const latest = await latestVersion(true)
-  console.log(
-    `Reef ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: git-desk update` : ''}`,
-  )
+  console.log(`Reef ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: reef update` : ''}`)
 } else if (command === 'stop') {
   console.log((await stop()) ? 'Stopped.' : 'Reef is not running.')
 } else if (command === 'update') {
@@ -79,7 +80,7 @@ git-desk stop`)
 } else if (command === 'start') {
   await start()
 } else {
-  console.error(`Unknown command “${command}”. Try git-desk help.`)
+  console.error(`Unknown command “${command}”. Try reef help.`)
   process.exit(1)
 }
 
@@ -100,7 +101,7 @@ async function start() {
   const link = `http://localhost:${uiPort}/auth?token=${token}`
 
   if (!dev && !existsSync(join(UI_DIR, 'index.html'))) {
-    console.error('The UI is not built yet: run `pnpm build` in the git-desk folder first.')
+    console.error('The UI is not built yet: run `pnpm build` in the source folder first.')
     process.exit(1)
   }
 
@@ -148,4 +149,5 @@ async function start() {
       : `  No folders yet: add one in the app or with --root <folder>\n`,
   )
   openBrowser(link)
+  if (PACKAGED && !dev) void setupLaunch(port)
 }

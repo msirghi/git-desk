@@ -455,8 +455,8 @@ function InstallApp() {
       ) : (
         <>
           <p className="mt-1 text-[13px] text-ink2">
-            Install Reef as an app: its own window and Dock / taskbar icon, no browser tabs. It still needs{' '}
-            <code className="font-mono">git-desk</code> running.
+            Install Reef as an app: its own window and Dock / taskbar icon, no browser tabs. It needs Reef running: it
+            starts when you log in, or with <code className="font-mono">reef</code>.
           </p>
           {state === 'available' ? (
             <Button kind="primary" className="mt-3" onClick={() => void install()}>
@@ -514,7 +514,7 @@ function About() {
                 </Button>
               ) : (
                 <span className="text-ink2">
-                  — run <code className="font-mono">git-desk update</code>
+                  — run <code className="font-mono">reef update</code>
                 </span>
               )}
             </span>

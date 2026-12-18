@@ -4,6 +4,7 @@ import type { RepoSummary } from '../../../../../../shared/types.ts'
 
 import { cx } from '../../../../../lib/format'
 
+import { RepoMark } from '../RepoMark'
 import { item, here } from '../styles'
 
 interface RepoItemProps {
@@ -15,7 +16,8 @@ interface RepoItemProps {
 }
 
 export function RepoItem({ r, active, sub, open, onToggle }: RepoItemProps) {
-  const dot = r.error ? 'bg-del' : r.changed ? 'bg-warn' : r.behind || r.ahead ? 'bg-acc' : 'bg-add'
+  // the mark says which repository; a dot on it only when something is off (changes have their count)
+  const dot = r.error ? 'bg-del' : r.behind || r.ahead ? 'bg-acc' : null
   const state = r.error
     ? "can't read"
     : r.changed
@@ -27,7 +29,12 @@ export function RepoItem({ r, active, sub, open, onToggle }: RepoItemProps) {
           : 'up to date'
   return (
     <div className={cx('relative', item, sub && 'h-6 text-[12px]', active && here)}>
-      <span aria-hidden className={cx('size-1.5 shrink-0 rounded-full', dot)} />
+      <span className="relative shrink-0">
+        <RepoMark name={r.name} sub={sub} />
+        {dot && (
+          <span aria-hidden className={cx('absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2 ring-bg', dot)} />
+        )}
+      </span>
       <a
         href={`#/repo/${r.id}`}
         aria-current={active ? 'page' : undefined}

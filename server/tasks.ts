@@ -70,7 +70,7 @@ export async function takeFile(repo: RepoRef, commit: string, path: string): Pro
   checkPath(path)
   if ((await gitMaybe(repo.path, ['cat-file', '-e', `${hash}:${path}`])) === null)
     await rm(join(repo.path, path), { force: true })
-  else await git(repo.path, ['restore', `--source=${hash}`, '--worktree', '--', path])
+  else await git(repo.path, ['--literal-pathspecs', 'restore', `--source=${hash}`, '--worktree', '--', path])
 }
 
 // ---- tags --------------------------------------------------------------------------------

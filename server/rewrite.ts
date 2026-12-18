@@ -55,7 +55,7 @@ export async function revertCommit(repo: RepoRef, ref: string) {
 }
 
 export async function createStash(repo: RepoRef, o: { message: string; untracked: boolean; paths: string[] }) {
-  const args = ['stash', 'push']
+  const args = ['--literal-pathspecs', 'stash', 'push']
   if (o.message.trim()) args.push('-m', o.message.trim())
   if (o.untracked) args.push('--include-untracked')
   if (o.paths.length) args.push('--', ...o.paths.map((p) => checkPath(p)))

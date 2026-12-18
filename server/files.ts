@@ -71,7 +71,7 @@ export async function imageBytes(repo: RepoRef, path: string, rev: string | null
 
 /** Who last changed each line; without rev, the working copy (uncommitted lines included). */
 export async function blame(repo: RepoRef, path: string, rev: string | null): Promise<BlameLine[]> {
-  const args = ['blame', '--porcelain']
+  const args = ['--literal-pathspecs', 'blame', '--porcelain']
   if (rev) args.push(await verifyRef(repo, rev))
   const out = await git(repo.path, [...args, '--', checkPath(path)], 60_000)
   const info = new Map<string, { author: string; time: string; summary: string }>()
@@ -107,7 +107,7 @@ export async function blame(repo: RepoRef, path: string, rev: string | null): Pr
 
 /** Commits that touched the file, following renames. */
 export async function history(repo: RepoRef, path: string): Promise<Commit[]> {
-  const out = await git(repo.path, ['log', '--follow', '-n', '200', LOG_FORMAT, '--', checkPath(path)], 60_000)
+  const out = await git(repo.path, ['--literal-pathspecs', 'log', '--follow', '-n', '200', LOG_FORMAT, '--', checkPath(path)], 60_000)
   return parseLog(out)
 }
 

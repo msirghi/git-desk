@@ -5,7 +5,7 @@ import { rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { LastCommit } from '../shared/types.ts'
-import { GitError, git, gitMaybe } from './git.ts'
+import { GitError, git, gitMaybe, literalPath } from './git.ts'
 import { changesOf, type RepoRef } from './repos.ts'
 
 export interface CommitRequest {
@@ -32,7 +32,7 @@ export async function lastCommit(repo: RepoRef): Promise<LastCommit | null> {
 
 /** Raw `git diff` of one file, split into the part before the hunks and each hunk. */
 export async function rawHunks(repo: RepoRef, path: string) {
-  const out = await git(repo.path, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '-U3', '--', path])
+  const out = await git(repo.path, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '-U3', '--', literalPath(path)])
   const lines = out.split('\n')
   const first = lines.findIndex((l) => l.startsWith('@@'))
   if (first < 0) throw new GitError(`${path} has no changes any more: reload`)
@@ -59,11 +59,17 @@ export async function commitChanges(repo: RepoRef, req: CommitRequest): Promise<
   const partial = Object.entries(req.hunks).filter(([path, headers]) => {
     const f = byPath.get(path)
     if (!f || !req.paths.includes(path)) return false
+    if (
+      !headers.length ||
+      new Set(headers).size !== headers.length ||
+      headers.some((header) => !f.hunks.some((h) => h.header === header))
+    )
+      throw new GitError(`${path} changed since you opened it: reload`)
     return headers.length < f.hunks.length
   })
   const whole = picked.filter((f) => !partial.some(([p]) => p === f!.path))
   const specs = (list: typeof picked) => [
-    ...new Set(list.flatMap((f) => [f!.path, f!.oldPath].filter((x): x is string => !!x))),
+    ...new Set(list.flatMap((f) => [f!.path, f!.oldPath].filter((x): x is string => !!x).map(literalPath))),
   ]
   const amend = req.amend ? ['--amend'] : []
 
@@ -79,6 +85,8 @@ export async function commitChanges(repo: RepoRef, req: CommitRequest): Promise<
     // Build the commit in a throwaway index: HEAD + whole files + the chosen hunks.
     const index = join(tmpdir(), `git-desk-index-${randomBytes(6).toString('hex')}`)
     const patchFile = `${index}.patch`
+    const stagedIndex = `${index}.staged`
+    const stagedEnv = { GIT_INDEX_FILE: stagedIndex }
     const env = { GIT_INDEX_FILE: index }
     try {
       await git(repo.path, ['read-tree', 'HEAD'], 60_000, env)
@@ -93,14 +101,35 @@ export async function commitChanges(repo: RepoRef, req: CommitRequest): Promise<
       }
       await writeFile(patchFile, patch)
       await git(repo.path, ['apply', '--cached', '--recount', '--whitespace=nowarn', patchFile], 60_000, env)
+      // Merge the selected hunks into the existing index before moving HEAD. This keeps
+      // previously staged edits and refuses incompatible staged content before committing.
+      const stagedTree = (await git(repo.path, ['write-tree'])).trim()
+      await git(repo.path, ['read-tree', stagedTree], 60_000, stagedEnv)
+      try {
+        await git(
+          repo.path,
+          ['apply', '--cached', '--3way', '--recount', '--whitespace=nowarn', patchFile],
+          60_000,
+          stagedEnv,
+        )
+      } catch {
+        throw new GitError('Selected hunks conflict with staged changes. Resolve the staging differences first.')
+      }
+      const mergedTree = (await git(repo.path, ['write-tree'], 60_000, stagedEnv)).trim()
       await git(repo.path, ['commit', ...amend, '-m', message], 180_000, env)
+      await git(repo.path, [
+        'restore',
+        `--source=${mergedTree}`,
+        '--staged',
+        '--',
+        ...partial.map(([path]) => literalPath(path)),
+      ])
+      if (s.length) await git(repo.path, ['reset', '-q', 'HEAD', '--', ...s])
     } finally {
       await rm(index, { force: true })
       await rm(patchFile, { force: true })
+      await rm(stagedIndex, { force: true })
     }
-    // The real index still has the old version of these files: bring it to the new HEAD,
-    // so what is left shows as uncommitted changes again.
-    await git(repo.path, ['reset', '-q', 'HEAD', '--', ...specs(picked)])
   }
   return (await git(repo.path, ['rev-parse', '--short', 'HEAD'])).trim()
 }

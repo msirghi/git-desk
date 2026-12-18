@@ -1,9 +1,9 @@
 // Issues assigned to you on GitHub, and a new issue in one of your repositories
 // (for something you noticed in a review that is not for this pull request).
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, CircleDot, ExternalLink, Loader2, Plus, RefreshCw } from 'lucide-react'
 import type { Issue } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { errorText, notify } from '../lib/notify'
 import { ago } from '../lib/time'
 import { useListNav } from '../lib/useListNav'
@@ -16,20 +16,12 @@ const field =
 
 export function Issues({ onBack, backLabel = 'Your work' }: { onBack: () => void; backLabel?: string }) {
   usePageKeys({ u: onBack })
-  const [list, setList] = useState<Issue[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const issues = useApi(() => api.issues(), [])
+  const list: Issue[] | null = issues.error ? [] : issues.data
+  const { error } = issues
   const [adding, setAdding] = useState(false)
   const nav = useListNav({ primary: true })
-  const fetchList = () =>
-    api.issues().then(
-      (l) => (setList(l), setError(null)),
-      (e) => (setList([]), setError(errorText(e))),
-    )
-  const load = () => {
-    setList(null)
-    void fetchList()
-  }
-  useEffect(() => void fetchList(), [])
+  const load = issues.reload
 
   const byRepo = new Map<string, Issue[]>()
   for (const i of list ?? []) byRepo.set(i.repo, [...(byRepo.get(i.repo) ?? []), i])
@@ -45,7 +37,7 @@ export function Issues({ onBack, backLabel = 'Your work' }: { onBack: () => void
           <p className="mt-1 text-[13px] text-ink2">Open, assigned to you, on every GitHub you are signed in to.</p>
         </div>
         <div className="flex gap-2">
-          <Button kind="ghost" onClick={load} disabled={!list}>
+          <Button kind="ghost" onClick={load} disabled={issues.loading}>
             <RefreshCw size={14} /> Refresh
           </Button>
           <Button onClick={() => setAdding(!adding)} aria-expanded={adding}>

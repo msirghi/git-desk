@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import type { GrepHit, RepoSummary } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { OPEN_FILE_EVENT, filesOf, findFiles } from '../lib/repoFiles'
 import { cx } from '../lib/format'
 import { highlightFile } from '../lib/highlight'
@@ -574,22 +574,12 @@ function Mark({ text, q, regex, caseSensitive }: { text: string; q: string; rege
 // ---------- the file ----------
 
 function Viewer({ repo, file, path }: { repo: RepoSummary; file: Open; path: ReactNode }) {
-  const [text, setText] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const image = isImage(file.path)
-
-  useEffect(() => {
-    if (image) return
-    let stale = false
-    api.fileText({ kind: 'local', repoId: repo.id }, file.path).then(
-      (t) => !stale && setText(t),
-      (e: Error) => !stale && setError(e.message),
-    )
-    return () => {
-      stale = true
-    }
-  }, [repo.id, file.path, image])
+  const { data: text, error } = useApi(
+    image ? null : () => api.fileText({ kind: 'local', repoId: repo.id }, file.path),
+    [repo.id, file.path, image],
+  )
 
   const binary = text !== null && text.slice(0, 8000).includes('\0')
   const lines = useMemo(() => (text === null || binary ? [] : text.replace(/\n$/, '').split('\n')), [text, binary])

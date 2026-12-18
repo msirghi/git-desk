@@ -1,10 +1,10 @@
 // One ticket across every repository: the branches named after it, the pull requests about
 // it and the commits that mention it. Opened from the search with a key like PROJ-123.
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Loader2, Ticket } from 'lucide-react'
 import type { TicketRepo, TicketResult } from '../../shared/types.ts'
 import { IssueLine } from '../components/jira/IssueChip'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { cx, pullHash, short } from '../lib/format'
 import { jiraOn, openIssue, useJiraSettings } from '../lib/jira'
 import { errorText } from '../lib/notify'
@@ -15,16 +15,9 @@ import { Button } from '../ui'
 import { useDeskContext } from '../app/DeskContext'
 
 function useTicket(key: string) {
-  const [result, setResult] = useState<TicketResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const load = useCallback(() => {
-    api.ticket(key).then(
-      (r) => (setResult(r), setError(null)),
-      (e) => setError(errorText(e)),
-    )
-  }, [key])
-  useEffect(load, [load])
-  return { result, error, load }
+  const ticket = useApi(() => api.ticket(key), [key])
+  const result: TicketResult | null = ticket.data
+  return { result, error: ticket.error, load: ticket.reload }
 }
 
 export function TicketPage({

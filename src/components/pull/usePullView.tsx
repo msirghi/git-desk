@@ -2,22 +2,18 @@
 // last review, or one commit.
 import { useEffect, useState } from 'react'
 import type { FileChange, PullCommit, PullDetail } from '../../../shared/types.ts'
-import { api, type PullKey } from '../../lib/api'
+import { api, type PullKey, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 
 type View = 'all' | 'since' | `commit:${string}`
 
 export function usePullView(pr: PullKey, detail: PullDetail | null) {
   const [view, setView] = useState<View>('all')
-  const [commits, setCommits] = useState<PullCommit[]>([])
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const head = detail?.headSha
   const since = detail?.myReviewSha && detail.myReviewSha !== head ? detail.myReviewSha : null
 
-  useEffect(() => {
-    if (!head) return
-    api.pullCommits(pr).then(setCommits, () => setCommits([]))
-  }, [pr, head])
+  const commits: PullCommit[] = useApi(head ? () => api.pullCommits(pr).catch(() => []) : null, [pr, head]).data ?? []
 
   useEffect(() => {
     if (view === 'all' || !head) return

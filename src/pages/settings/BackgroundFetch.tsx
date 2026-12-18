@@ -1,22 +1,23 @@
 // Fetch every repository in the background, so "behind" is current without pressing Fetch.
-import { useEffect, useState } from 'react'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 
 const OPTIONS = [0, 5, 15, 30, 60]
 
 export function BackgroundFetch() {
-  const [every, setEvery] = useState<number | null>(null)
-  useEffect(() => {
-    api.config().then(
-      (c) => setEvery(c.fetchEvery ?? 0),
-      () => setEvery(0),
-    )
-  }, [])
+  const config = useApi(
+    () =>
+      api
+        .config()
+        .then((c) => c.fetchEvery ?? 0)
+        .catch(() => 0),
+    [],
+  )
+  const every = config.data
   const pick = (n: number) =>
     api.setFetchEvery(n).then(
-      (c) => setEvery(c.fetchEvery),
+      (c) => config.setData(c.fetchEvery),
       (e) => notify(errorText(e), 'error'),
     )
   return (
@@ -51,16 +52,18 @@ export function BackgroundFetch() {
 
 /** Snapshots of changed files on a schedule (Changes → Snapshots). */
 export function AutoSnapshots() {
-  const [every, setEvery] = useState<number | null>(null)
-  useEffect(() => {
-    api.config().then(
-      (c) => setEvery(c.snapshotEvery ?? 0),
-      () => setEvery(0),
-    )
-  }, [])
+  const config = useApi(
+    () =>
+      api
+        .config()
+        .then((c) => c.snapshotEvery ?? 0)
+        .catch(() => 0),
+    [],
+  )
+  const every = config.data
   const pick = (n: number) =>
     api.setSnapshotEvery(n).then(
-      (c) => setEvery(c.snapshotEvery),
+      (c) => config.setData(c.snapshotEvery),
       (e) => notify(errorText(e), 'error'),
     )
   return (

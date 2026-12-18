@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import type { BranchPull, Commit, ConflictState, FileChange, RepoSummary } from '../../shared/types.ts'
 import { Review } from '../components/Review'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { cx } from '../lib/format'
 import type { Desk } from '../useDesk'
 import { BranchDialog, BranchName, Button, Confirm, Empty, SyncButtons } from '../ui'
@@ -206,21 +206,13 @@ function useBranchPull(desk: Desk, repo: RepoSummary): BranchPull | null {
   const known = pullOfBranch(desk, repo)
   const branch = repo.detached || repo.branch === repo.base ? '' : repo.branch
   const key = `${repo.id}:${branch}`
-  const [asked, setAsked] = useState<{ key: string; pull: BranchPull | null } | null>(null)
   const fetchedAt = desk.pulls?.fetchedAt
-  useEffect(() => {
-    if (!branch || !repo.remote) return
-    let stale = false
-    api.branchPull(repo.id, branch).then(
-      (pull) => !stale && setAsked({ key, pull }),
-      () => {},
-    )
-    return () => {
-      stale = true
-    }
-  }, [repo.id, repo.remote, branch, key, fetchedAt])
+  const asked = useApi(
+    branch && repo.remote ? () => api.branchPull(repo.id, branch).then((pull) => ({ key, pull })) : null,
+    [repo.id, repo.remote, branch, key, fetchedAt],
+  )
   if (!branch) return null
-  if (asked?.key === key) return asked.pull
+  if (asked.data?.key === key) return asked.data.pull
   return known
 }
 
@@ -461,11 +453,9 @@ export function RepoPage({
 
 function Changes({ repo, onBack, backLabel }: { repo: RepoSummary; onBack: () => void; backLabel: string }) {
   const desk = useDeskContext()
-  const [files, setFiles] = useState<FileChange[] | null>(null)
   const [committing, setCommitting] = useState(false)
   useAsk('commit', () => setCommitting(true))
   const [tick, setTick] = useState(0)
-  const [conflicts, setConflicts] = useState<ConflictState | null>(null)
   const notes = useAgentNotes(repo)
   const cp = useCheckpoint(repo, tick)
   const { toast, version, bump } = desk
@@ -477,28 +467,15 @@ function Changes({ repo, onBack, backLabel }: { repo: RepoSummary; onBack: () =>
     return () => events.close()
   }, [repo.id])
 
-  useEffect(() => {
-    let stale = false
-    api
-      .changes(repo.id)
-      .then((f) => !stale && setFiles(f))
-      .catch((e: Error) => !stale && (setFiles([]), toast(e.message, 'error')))
-    return () => {
-      stale = true
-    }
-    // reload after any action and when the window regains focus
-  }, [repo.id, version, tick, toast])
-
-  useEffect(() => {
-    let stale = false
-    api.conflicts(repo.id).then(
-      (c) => !stale && setConflicts(c.op || c.files.length ? c : null),
-      () => !stale && setConflicts(null),
-    )
-    return () => {
-      stale = true
-    }
-  }, [repo.id, version, tick])
+  // reread after any action, when the window regains focus, and when files change on disk
+  const changes = useApi(() => api.changes(repo.id), [repo.id, version, tick], {
+    onError: (m) => toast(m, 'error'),
+  })
+  const files = changes.error ? [] : changes.data
+  const setFiles = changes.setData
+  const stopped = useApi(() => api.conflicts(repo.id).catch(() => null), [repo.id, version, tick])
+  const conflicts: ConflictState | null =
+    stopped.data && (stopped.data.op || stopped.data.files.length) ? stopped.data : null
   const conflictPanel = conflicts && <Conflicts repo={repo} state={conflicts} onChange={bump} />
 
   if (!files)

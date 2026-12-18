@@ -7,14 +7,14 @@ import { usePullView } from '../components/pull/usePullView'
 import { Checks } from '../components/pull/Checks'
 import { MergeButton } from '../components/pull/MergeButton'
 import { Thread } from '../components/pull/Thread'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, ExternalLink, FlaskConical, GitBranch, Loader2, MessageSquarePlus, Send, Wand2 } from 'lucide-react'
 import { ask } from '../lib/commands'
 import { CommentBody } from '../components/pull/CommentBody'
 import { People } from '../components/pull/People'
-import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
+import type { DiffLine, DraftComment, PullComment, ReviewDraft } from '../../shared/types.ts'
 import { Review } from '../components/Review'
-import { api, type PullKey } from '../lib/api'
+import { api, type PullKey, useApi } from '../lib/api'
 import { Button } from '../ui'
 import { PullMeta } from '../components/pull/PullMeta'
 import { ForAgentButton } from '../components/pull/ForAgent'
@@ -67,8 +67,6 @@ export function PullPage({
 }) {
   const desk = useDeskContext()
   usePageKeys({ u: onBack })
-  const [detail, setDetail] = useState<PullDetail | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [drafts, setDrafts] = useDrafts(`git-desk:review:${pr.host}/${pr.repo}#${pr.number}`)
   const [editing, setEditing] = useState<{ path: string; side: DraftComment['side']; line: number } | null>(null)
   const [lineText, setLineText] = useState('')
@@ -76,18 +74,9 @@ export function PullPage({
   const [submitOpen, setSubmitOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const { toast, version, bump, loadPulls } = desk
+  const pull = useApi(() => api.pull(pr), [pr, version])
+  const { data: detail, error, setData: setDetail, reload: load } = pull
   const pv = usePullView(pr, detail)
-
-  const load = useCallback(() => {
-    api
-      .pull(pr)
-      .then((d) => (setDetail(d), setError(null)))
-      .catch((e: Error) => setError(e.message))
-  }, [pr])
-
-  useEffect(() => {
-    load()
-  }, [load, version])
 
   const listed = [...(desk.pulls?.reviewRequested ?? []), ...(desk.pulls?.reviewed ?? []), ...(desk.pulls?.mine ?? [])]
   const summary = listed.find((p) => p.repo === pr.repo && p.number === pr.number && p.host === pr.host)

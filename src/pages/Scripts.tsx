@@ -1,9 +1,9 @@
 // The project's scripts (package.json): run one and read its output here.
 import { BeforePush } from './scripts/BeforePush'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CircleCheck, CircleX, Loader2, Play, Square } from 'lucide-react'
 import type { Job, ProjectScripts, RepoSummary } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { cx } from '../lib/format'
 import { errorText, notify } from '../lib/notify'
 import { Empty } from '../ui'
@@ -14,21 +14,22 @@ import { useListNav } from '../lib/useListNav'
 const FIRST = ['test', 'lint', 'typecheck', 'type-check', 'check', 'build', 'format', 'dev']
 
 export function Scripts({ repo }: { repo: RepoSummary }) {
-  const [info, setInfo] = useState<ProjectScripts | null>(null)
   const [job, setJob] = useState<Job | null>(null)
   const { out, status } = useJob(job)
   const nav = useListNav<HTMLUListElement>({ primary: true })
 
-  useEffect(() => {
-    api.scripts(repo.id).then(setInfo, (e) => (notify(errorText(e), 'error'), setInfo({ runner: null, scripts: [] })))
-    api.jobs(repo.id).then(
-      (list) => {
+  const scripts = useApi(() => api.scripts(repo.id), [repo.id], { onError: (m) => notify(m, 'error') })
+  const info: ProjectScripts | null = scripts.error ? { runner: null, scripts: [] } : scripts.data
+  // the last script run here is shown again, still running or with its output
+  useApi(
+    () =>
+      api.jobs(repo.id).then((list) => {
         const last = list.filter((j) => j.kind !== 'copilot').at(-1)
         if (last) setJob(last)
-      },
-      () => {},
-    )
-  }, [repo.id])
+        return list
+      }),
+    [repo.id],
+  )
 
   if (!info)
     return (

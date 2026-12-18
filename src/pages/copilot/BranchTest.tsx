@@ -2,7 +2,7 @@
 // changed (and what its ticket asks for), and ends with a report. The task is put together
 // by the server; you can read and change it before it starts. Where the app runs, the
 // browser, the screen sizes, your own instructions and the rest are kept per repository.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ExternalLink, FlaskConical, Loader2, LogIn, Play, Plus, TriangleAlert, X } from 'lucide-react'
 import type {
   BranchTest,
@@ -13,7 +13,7 @@ import type {
   TestScope,
   TestScreens,
 } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
 import { ago } from '../../lib/time'
@@ -87,7 +87,6 @@ export function TestBranchDialog({
   onStarted: (job: Job) => void
   onClose: () => void
 }) {
-  const [plan, setPlan] = useState<BranchTest | null>(null)
   // null: the one kept for this repository, until you pick one
   const [scope, setScope] = useState<TestScope | null>(null)
   const [prompt, setPrompt] = useState('')
@@ -100,10 +99,10 @@ export function TestBranchDialog({
   const [envs, setEnvs] = useState<TestEnv[]>([])
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    api.branchTest(repo.id, scope ?? undefined).then(
-      (p) => {
-        setPlan(p)
+  // the plan for this scope fills the form; you edit from there
+  const { data: plan, setData: setPlan } = useApi(
+    () =>
+      api.branchTest(repo.id, scope ?? undefined).then((p) => {
         setPrompt(p.prompt)
         setUrl(p.url)
         setBrowser(p.browser)
@@ -112,13 +111,16 @@ export function TestBranchDialog({
         setStart(p.start)
         setRounds(p.rounds)
         setEnvs(p.envs)
-      },
-      (e) => {
-        notify(errorText(e), 'error')
+        return p
+      }),
+    [repo.id, scope],
+    {
+      onError: (m) => {
+        notify(m, 'error')
         onClose()
       },
-    )
-  }, [repo.id, scope, onClose])
+    },
+  )
 
   // the task is written for the scope: a new one comes with it (your edits to the task go)
   const changeScope = (next: TestScope) => {

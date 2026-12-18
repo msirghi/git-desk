@@ -20,6 +20,7 @@ import { Dialog } from './ui/Dialog'
 import { GlobalSearch } from './pages/Search'
 import { commandsFor } from './lib/commands'
 import { RepoContextMenu } from './components/RepoContextMenu'
+import { SettingsMenu } from './features/update'
 
 export function App() {
   return (
@@ -82,6 +83,7 @@ function Shell() {
       </div>
       <TabSwitcher />
       <RepoContextMenu repos={desk.repos} />
+      <SettingsMenu />
       <main className={`mx-auto ${PAGES[route.page].width} px-5 py-8 sm:px-8 sm:py-10`}>
         {renderPage(route, { go, back, repo: open })}
       </main>

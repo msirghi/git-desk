@@ -40,13 +40,12 @@ import { cx } from '../lib/format'
 import { EDITORS, editor, setEditor } from '../lib/editor'
 import { notifyOn, notifySupported, setNotify } from '../lib/desktopNotify'
 import { FolderPicker } from '../components/FolderPicker'
-import { runUpdate } from '../lib/update'
-import { notify } from '../lib/notify'
-import { api, useApi } from '../lib/api'
+import { api } from '../lib/api'
 import { Button } from '../ui'
 import { keys } from '../lib/keyLabel'
 import { START_TABS, setStartTab, startTabSetting, type StartTab } from '../lib/repoTabs'
 import { useDeskContext } from '../app/DeskContext'
+import { useUpdate } from '../features/update'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
@@ -470,18 +469,7 @@ function InstallApp() {
 }
 
 function About() {
-  // offline, or GitHub out of reach: no version news until Check again
-  const { data: info, setData: setInfo } = useApi(() => api.release(), [])
-  const [checking, setChecking] = useState(false)
-  const [updating, setUpdating] = useState(false)
-  const [checked, setChecked] = useState(0)
-
-  const check = async () => {
-    setChecking(true)
-    setInfo(await api.release(true).catch(() => info))
-    setChecked((n) => n + 1)
-    setChecking(false)
-  }
+  const { info, checking, error, updating, checks, check, update } = useUpdate()
 
   return (
     <section className="mt-12 border-t border-line pt-6">
@@ -493,12 +481,7 @@ function About() {
             <span className="flex flex-wrap items-center gap-2 text-acc">
               {info.latest} is available
               {info.canUpdate ? (
-                <Button
-                  kind="primary"
-                  className="h-7"
-                  disabled={updating}
-                  onClick={() => void runUpdate(setUpdating, (m) => notify(m, 'error'))}
-                >
+                <Button kind="primary" className="h-7" disabled={updating} onClick={update}>
                   {updating && <Loader2 size={13} className="animate-spin" />}
                   {updating ? 'Updating…' : `Update to ${info.latest}`}
                 </Button>
@@ -511,6 +494,7 @@ function About() {
           ) : (
             info.latest && <span>Up to date</span>
           ))}
+        {error && !checking && <span className="text-del">Can't check for updates: {error}</span>}
         <Button kind="ghost" className="h-7 px-2 text-[12px]" disabled={checking} onClick={() => void check()}>
           {checking ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Check for updates
         </Button>
@@ -518,7 +502,7 @@ function About() {
       <p className="mt-2 text-[12px] text-ink3">
         Settings, “Viewed” marks and sign-in live in <code className="font-mono">~/.git-desk</code>.
       </p>
-      <Changelog current={info?.current} refresh={checked} />
+      <Changelog current={info?.current} refresh={checks} />
     </section>
   )
 }

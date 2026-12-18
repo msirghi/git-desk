@@ -7,7 +7,7 @@ import { cx } from '../../../../../lib/format'
 import { keys } from '../../../../../lib/keyLabel'
 import { closeTab, currentTab, tabLabel, type Tab } from '../../../../../lib/tabs'
 
-import type { Desk } from '../../../../../useDesk'
+import type { Desk } from '../../../../../lib/types'
 import { item, here } from '../styles'
 
 /** A repository tab says which part of it is open, when that is not the first one. */

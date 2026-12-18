@@ -7,7 +7,7 @@ import { api, type PullKey, useApi } from '../../../../lib/api'
 import { ask } from '../../../../lib/commands'
 import { usePageKeys } from '../../../../lib/usePageKeys'
 
-import { usePullView } from '../../../../components/pull/usePullView'
+import { usePullView } from '../../hooks/usePullView'
 
 import { useDrafts, sideOf, lineOf, keyOf } from './drafts'
 

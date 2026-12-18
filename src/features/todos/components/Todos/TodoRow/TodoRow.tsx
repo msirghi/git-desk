@@ -2,7 +2,7 @@ import { FileCode2, Ticket, X } from 'lucide-react'
 
 import { cx } from '../../../../../lib/format'
 
-import { IssueChip } from '../../../../../components/jira/IssueChip'
+import { IssueChip } from '../../../../jira'
 import { openCode, where } from '../source'
 
 import type { TodoRowProps } from './types'

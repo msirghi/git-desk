@@ -47,6 +47,9 @@ refactor: split the HTTP API into a route table and per-domain routers
 
 Code is organised by **feature**, not by file type. Each feature is a folder whose `index.ts` is
 its only public surface.
+`test/clientBoundaries.test.ts` keeps it so: it fails when code sits outside `features/`, `ui/`,
+`lib/` and `app/`, when a feature or the app reaches past another feature's `index.ts`, when `ui/`
+or `lib/` imports a feature or the app, and when two features depend on each other.
 
 ```
 src/
@@ -68,7 +71,8 @@ src/
 │   │   ├── types.ts
 │   │   └── index.ts
 │   ├── review/  files/  pulls/  jira/  copilot/  terminal/  settings/
-│   └── home/  search/  deployments/  todos/  branches/  commits/  stash/  snapshots/
+│   ├── home/  search/  deployments/  todos/  branches/  commits/  stash/  snapshots/
+│   └── navigation/  update/  scripts/  compare/  bisect/  impact/  undo/
 ├── ui/                     # the component library: no feature knowledge
 │   ├── Button/  Dialog/  Confirm/  Empty/  Skeleton/  Toasts/  Count/  DiffView/ ...
 │   └── README.md           # what is there and how to use it

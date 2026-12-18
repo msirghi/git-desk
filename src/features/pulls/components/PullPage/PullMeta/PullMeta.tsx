@@ -5,7 +5,7 @@ import type { PullDetail, PullRequest } from '../../../../../../shared/types.ts'
 import { cx } from '../../../../../lib/format'
 import { notify } from '../../../../../lib/notify'
 import { PullStatus } from '../../PullStatus'
-import { IssueChip } from '../../../../../components/jira/IssueChip'
+import { IssueChip } from '../../../../jira'
 
 interface PullMetaProps {
   repo: string

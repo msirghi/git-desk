@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { cx } from '../../../../../lib/format'
 import { type Group } from '../../../../../lib/terminalLayout'
 
-import { TerminalView } from '../../../../../components/terminal/TerminalView'
+import { TerminalView } from '../../TerminalView'
 
 /** One terminal in a tab: its share of the room, the border before it, and a close button. */
 interface PaneProps {

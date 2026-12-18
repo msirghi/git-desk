@@ -2,7 +2,7 @@ import { Folder, Loader2, X } from 'lucide-react'
 
 import { Button } from '../../../../../ui'
 
-import { FolderPicker } from '../../../../../components/FolderPicker'
+import { FolderPicker } from '../../FolderPicker'
 
 import { useFolders } from './useFolders'
 

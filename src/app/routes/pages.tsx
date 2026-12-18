@@ -3,11 +3,11 @@ import type { RepoSummary } from '../../../shared/types.ts'
 import { Home } from '../../features/home'
 import { RepoPage } from '../../features/repo'
 import { Deployments } from '../../features/deployments'
-import { Issues } from '../../pages/Issues'
+import { Issues } from '../../features/jira'
 import { PullPage } from '../../features/pulls'
 import { Pulls } from '../../features/pulls'
 import { Settings } from '../../features/settings'
-import { TicketPage } from '../../pages/Ticket'
+import { TicketPage } from '../../features/jira'
 import type { Page, Route, RouteOf } from './routes'
 
 /** What every page gets from the shell. */

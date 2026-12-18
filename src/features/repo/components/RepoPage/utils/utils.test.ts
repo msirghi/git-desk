@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PullRequest, RepoSummary } from '../../../../../../shared/types.ts'
-import type { Desk } from '../../../../../useDesk'
+import type { Desk } from '../../../../../lib/types'
 import { openPullsOf, pullOfBranch } from './utils'
 
 const pr = (o: Partial<PullRequest>) =>

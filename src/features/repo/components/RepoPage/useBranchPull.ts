@@ -1,6 +1,6 @@
 import type { BranchPull, RepoSummary } from '../../../../../shared/types.ts'
 import { api, useApi } from '../../../../lib/api'
-import type { Desk } from '../../../../useDesk'
+import type { Desk } from '../../../../lib/types'
 import { pullOfBranch } from './utils'
 
 /** The open pull request from this branch: from the lists already loaded at once, then asked of GitHub. */

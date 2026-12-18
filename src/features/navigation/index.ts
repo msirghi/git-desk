@@ -1,1 +1,7 @@
 export { Sidebar } from './components/Sidebar'
+export { CommandPalette } from './components/CommandPalette'
+export { RecentFiles } from './components/RecentFiles'
+export { RepoContextMenu } from './components/RepoContextMenu'
+export { ShortcutSheet } from './components/ShortcutSheet'
+export { TabBar } from './components/TabBar'
+export { TabSwitcher } from './components/TabSwitcher'

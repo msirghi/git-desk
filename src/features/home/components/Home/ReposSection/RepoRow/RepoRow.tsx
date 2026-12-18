@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, Eye, EyeOff, GitPullRequest, Star } from 'lucide-react'
 import type { RepoSummary } from '../../../../../../../shared/types.ts'
 import { useDeskContext } from '../../../../../../app/DeskContext'
-import { IssueChip } from '../../../../../../components/jira/IssueChip'
+import { IssueChip } from '../../../../../jira'
 import { toggleFavorite } from '../../../../../../lib/favorites'
 import { cx } from '../../../../../../lib/format'
 import { setRepoHidden } from '../../../../../../lib/hiddenRepos'

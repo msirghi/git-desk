@@ -4,7 +4,7 @@ import { Copy, ExternalLink, FolderGit2, GitBranch, GitPullRequest, Hash, Link }
 
 import type { PullLists } from '../../../../../shared/types.ts'
 
-import { MENU_ITEM, MenuLine } from '../../../../components/MenuButton'
+import { MENU_ITEM, MenuLine } from '../../../../ui/MenuButton'
 import { cx } from '../../../../lib/format'
 
 import { usePullContextMenu } from './usePullContextMenu'

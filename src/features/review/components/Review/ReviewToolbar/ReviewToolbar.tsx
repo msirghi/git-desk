@@ -19,8 +19,8 @@ import {
 import { cx } from '../../../../../lib/format'
 import { Button } from '../../../../../ui'
 
-import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from '../../../../../components/MenuButton'
-import { FindBar } from '../../../../../components/review/FindBar'
+import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from '../../../../../ui/MenuButton'
+import { FindBar } from '../../FindBar'
 import { Kbd } from '../../Kbd'
 import type { ReviewProps } from '../types'
 import type { ReviewState } from '../useReview'

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useDesk } from '../../useDesk'
+import { useDesk } from './useDesk'
 import { DeskContext } from './context'
 
 interface DeskProviderProps {

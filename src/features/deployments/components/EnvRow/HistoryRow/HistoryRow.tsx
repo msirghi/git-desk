@@ -3,7 +3,7 @@ import type { Deployment, RepoDeploys } from '../../../../../../shared/types.ts'
 import { cx, short } from '../../../../../lib/format'
 import { ago } from '../../../../../lib/time'
 
-import { JiraLink } from '../../../../../components/jira/IssueChip'
+import { JiraLink } from '../../../../jira'
 import { DOT, WORD, when } from '../../../deploymentLabels'
 
 interface HistoryRowProps {

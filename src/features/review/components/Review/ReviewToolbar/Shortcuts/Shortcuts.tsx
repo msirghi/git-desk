@@ -1,7 +1,7 @@
 import { keys } from '../../../../../../lib/keyLabel'
 import { useDialog } from '../../../../../../lib/useDialog'
 
-import { SHORTCUTS } from '../../../../../../components/review/useReviewNav'
+import { SHORTCUTS } from '../../../../hooks/useReviewNav'
 import { Kbd } from '../../../Kbd'
 
 interface ShortcutsProps {

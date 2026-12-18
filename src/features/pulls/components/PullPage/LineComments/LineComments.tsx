@@ -4,8 +4,8 @@ import { type PullKey } from '../../../../../lib/api'
 import { keys } from '../../../../../lib/keyLabel'
 import { Button } from '../../../../../ui'
 
-import { CommentBody } from '../../../../../components/pull/CommentBody'
-import { Thread } from '../../../../../components/pull/Thread'
+import { CommentBody } from '../../CommentBody'
+import { Thread } from '../../Thread'
 import { type commentsOnLine, threadsOf } from '../drafts'
 import type { LoadedPullPage } from '../usePullPage'
 

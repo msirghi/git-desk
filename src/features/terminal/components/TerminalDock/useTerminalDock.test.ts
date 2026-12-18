@@ -8,7 +8,7 @@ import { repoFixture } from '../../../../test/fixtures'
 
 import { useTerminalDock } from './useTerminalDock'
 
-vi.mock('../../../../components/terminal/liveTerminal', () => ({ dropTerminal: vi.fn() }))
+vi.mock('../../utils/liveTerminal', () => ({ dropTerminal: vi.fn() }))
 
 afterEach(() => {
   vi.restoreAllMocks()

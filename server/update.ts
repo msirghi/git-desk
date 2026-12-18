@@ -1,8 +1,9 @@
 // Versions and self-update. A release is one archive on GitHub (git-desk.tgz) holding
 // git-desk/git-desk.mjs (the whole server) and git-desk/ui (the built UI). Installing
 // unpacks it into ~/.git-desk/app; settings next to it are never touched.
-// Next to the archive is git-desk.tgz.sha256: an archive whose SHA-256 does not match is
-// never unpacked.
+// Next to the archive are git-desk.tgz.sha256 and git-desk.tgz.sig (releaseKeys.ts): an
+// archive whose SHA-256 does not match, or that is not signed with a release key, is never
+// unpacked.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -11,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import type { ReleaseNote } from '../shared/types.ts'
 import { HOME_DIR, readJson, writeJson } from './storage.ts'
 import { ensureReefCommand } from './launcher.ts'
+import { RELEASE_KEYS, checkSignature } from './releaseKeys.ts'
 
 declare const __GIT_DESK_VERSION__: string | undefined
 
@@ -142,7 +144,7 @@ export function verifyChecksum(archive: Buffer, expected: string) {
     )
 }
 
-/** The latest release's archive, checked against its checksum. */
+/** The latest release's archive, checked against its checksum and its signature. */
 async function downloadLatest(): Promise<Buffer> {
   // Both files from one tag: "latest" could move between two requests.
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
@@ -158,30 +160,47 @@ async function downloadLatest(): Promise<Buffer> {
   } catch (e) {
     throw new Error(`Release ${tag} has no usable checksum, so it was not installed: ${(e as Error).message}`)
   }
+  let signature: string
+  try {
+    signature = (await download(`${base}/git-desk.tgz.sig`)).toString('utf8')
+  } catch (e) {
+    throw new Error(`Release ${tag} is not signed, so it was not installed: ${(e as Error).message}`)
+  }
   const archive = await download(`${base}/git-desk.tgz`)
   verifyChecksum(archive, expected)
+  checkSignature(archive, signature)
   return archive
+}
+
+/** A release archive from disk, checked against the .sha256 and .sig next to it. */
+export function checkedLocal(path: string, unsigned = false, keys: readonly string[] = RELEASE_KEYS): Buffer {
+  const bytes = readFileSync(path)
+  const sum = `${path}.sha256`
+  if (existsSync(sum)) verifyChecksum(bytes, parseChecksum(readFileSync(sum, 'utf8')))
+  const sig = `${path}.sig`
+  if (existsSync(sig)) checkSignature(bytes, readFileSync(sig, 'utf8'), keys)
+  else if (!unsigned)
+    throw new Error(
+      `There is no signature next to the archive (${sig}), so it was not installed. Your own build? Add --unsigned.`,
+    )
+  return bytes
 }
 
 /**
  * Install a release archive into ~/.git-desk/app. `source` is a local .tgz path, or
  * omitted for the latest release on GitHub. Returns the installed version.
- * The latest release is always checked against its checksum; a local archive is when a
- * `<archive>.sha256` lies next to it.
+ * The latest release is always checked against its checksum and its signature. A local
+ * archive needs `<archive>.sig` next to it, unless `unsigned` (your own build); its
+ * `<archive>.sha256` is checked when it lies there too.
  */
-export async function install(source?: string): Promise<string> {
+export async function install(source?: string, opts: { unsigned?: boolean } = {}): Promise<string> {
   // Unpack next to the app (same disk), so the final rename is atomic.
   mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 })
   const work = mkdtempSync(join(HOME_DIR, 'tmp-'))
   try {
-    let archive = source
-    if (archive) {
-      const sidecar = `${archive}.sha256`
-      if (existsSync(sidecar)) verifyChecksum(readFileSync(archive), parseChecksum(readFileSync(sidecar, 'utf8')))
-    } else {
-      archive = join(work, 'git-desk.tgz')
-      writeFileSync(archive, await downloadLatest())
-    }
+    // What is unpacked is the copy that was checked, never the file again.
+    const archive = join(work, 'git-desk.tgz')
+    writeFileSync(archive, source ? checkedLocal(source, opts.unsigned) : await downloadLatest())
     await run('tar', ['-xzf', archive, '-C', work])
     const unpacked = join(work, 'git-desk')
     if (!existsSync(join(unpacked, 'git-desk.mjs')) || !existsSync(join(unpacked, 'ui', 'index.html')))

@@ -1,7 +1,7 @@
 // Starting programs on Windows without cmd.exe reading their arguments (server/command.ts).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findOnPath, quoteForCmd, shimScript, windowsLaunch } from '../server/command.ts'
+import { findOnPath, findProgram, notOnPath, quoteForCmd, shimScript, windowsLaunch } from '../server/command.ts'
 
 const env = { PATH: 'C:\\repo;C:\\Program Files\\nodejs;C:\\tools', PATHEXT: '.COM;.EXE;.BAT;.CMD' }
 
@@ -37,6 +37,33 @@ describe('findOnPath', () => {
   })
 })
 
+describe('findProgram', () => {
+  const node = 'C:\\node\\node.exe'
+
+  it('gives git by its full path on PATH, never a git.exe in the repository', () => {
+    const files = new Set(['git.exe', 'C:\\repo\\git.exe', 'C:\\tools\\git.exe'])
+    const io = { platform: 'win32' as const, exists: (p: string) => files.has(p), node }
+    assert.equal(findProgram('git', { PATH: 'C:\\tools' }, io), 'C:\\tools\\git.exe')
+  })
+
+  it('takes only programs that start without cmd.exe', () => {
+    const files = new Set(['C:\\a\\gh.cmd', 'C:\\b\\gh.exe'])
+    const io = { platform: 'win32' as const, exists: (p: string) => files.has(p), node }
+    assert.equal(findProgram('gh', { PATH: 'C:\\a;C:\\b', PATHEXT: '.CMD;.EXE' }, io), 'C:\\b\\gh.exe')
+  })
+
+  it('names a path that cannot exist when the program is not on PATH', () => {
+    const io = { platform: 'win32' as const, exists: (p: string) => p === 'git.exe', node }
+    const path = findProgram('git', { PATH: 'C:\\tools' }, io)
+    assert.equal(path, notOnPath('git', node))
+    assert.ok(path.startsWith(`${node}\\`), path)
+  })
+
+  it('keeps the bare name on macOS and Linux', () => {
+    assert.equal(findProgram('git', { PATH: '/usr/bin' }, { platform: 'darwin' }), 'git')
+  })
+})
+
 describe('shimScript', () => {
   it('reads the script an npm or pnpm shim runs', () => {
     const npm = '@ECHO off\r\n"%_prog%"  "%dp0%\\node_modules\\@github\\copilot\\npm-loader.js" %*\r\n'
@@ -67,6 +94,11 @@ describe('windowsLaunch', () => {
       node: 'C:\\node\\node.exe',
     })
     assert.deepEqual(l, { file: 'C:\\node\\node.exe', args: [script, '-p', task], verbatim: false })
+  })
+
+  it('never falls back to a bare name, which Windows would try in the working folder', () => {
+    const l = windowsLaunch('npm', ['test'], { PATH: 'C:\\tools' }, { exists: () => false, node: 'C:\\node\\node.exe' })
+    assert.deepEqual(l, { file: notOnPath('npm', 'C:\\node\\node.exe'), args: ['test'], verbatim: false })
   })
 
   it('escapes every argument for any other .cmd', () => {

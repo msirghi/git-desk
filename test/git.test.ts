@@ -1,10 +1,10 @@
 // Parsers of git's output in server/git.ts.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { fingerprint, git, parseDiff, parseLog, parseStatus, withGitConfig } from '../server/git.ts'
+import { fingerprint, git, gitRun, gitSync, parseDiff, parseLog, parseStatus, withGitConfig } from '../server/git.ts'
 
 /** `git status --porcelain=v2 --branch -z` joins its entries with NUL. */
 const status = (...entries: string[]) => entries.join('\0') + '\0'
@@ -250,5 +250,42 @@ describe('withGitConfig', () => {
     await git(dir, ['status', '--porcelain'])
     assert.equal(existsSync(marker), false)
     rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('keeps it from running through gitRun and gitSync too', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'reef-fsmonitor-'))
+    const marker = join(dir, 'ran')
+    await git(dir, ['init', '-q'])
+    await git(dir, ['config', 'core.fsmonitor', `touch ${marker} #`])
+    assert.equal((await gitRun(dir, ['status', '--porcelain'])).code, 0)
+    assert.notEqual(gitSync(dir, ['status', '--porcelain']), null)
+    assert.equal(existsSync(marker), false)
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('gitRun', () => {
+  it('answers with the exit code instead of failing', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'reef-gitrun-'))
+    await git(dir, ['init', '-q'])
+    const r = await gitRun(dir, ['grep', '-e', 'nothing-here'])
+    assert.equal(r.code, 1)
+    assert.equal(r.stdout, '')
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('starting git', () => {
+  it('happens in server/git.ts only, so every call gets its program and environment', () => {
+    const dir = join(import.meta.dirname, '..', 'server')
+    const files = readdirSync(dir, { recursive: true }) as string[]
+    const offenders = files
+      .filter((f) => f.endsWith('.ts') && f !== 'git.ts')
+      .filter((f) =>
+        /\b(execFile|execFileSync|spawn|spawnSync)\(\s*(['"`]git['"`]|gitProgram\(\))/.test(
+          readFileSync(join(dir, f), 'utf8'),
+        ),
+      )
+    assert.deepEqual(offenders, [])
   })
 })

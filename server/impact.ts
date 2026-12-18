@@ -1,11 +1,10 @@
 // What a change can break: the files that import a changed file, and the tests to run for
 // it. JavaScript and TypeScript only: imports are found with git grep and resolved by path,
 // with the "paths" aliases of the nearest tsconfig.json / jsconfig.json.
-import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { posix } from 'node:path'
 import type { Impact, ImpactFile, Job } from '../shared/types.ts'
-import { GIT_ENV, GitError } from './git.ts'
+import { GitError, gitRun } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { scriptsOf, startJob } from './scripts.ts'
 
@@ -20,13 +19,8 @@ const MAX_IMPORTERS = 200
 
 const noExt = (p: string) => p.replace(/\.(d\.)?[cm]?[jt]sx?$|\.(vue|svelte)$/, '')
 
-function run(cwd: string, args: string[]): Promise<string> {
-  return new Promise((resolve) => {
-    execFile('git', args, { cwd, env: GIT_ENV, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 }, (_e, out) =>
-      resolve(out ?? ''),
-    )
-  })
-}
+const run = async (cwd: string, args: string[]) =>
+  (await gitRun(cwd, args, { timeoutMs: 15_000, maxBuffer: 32 * 1024 * 1024 })).stdout
 
 /** JSON with comments and trailing commas (tsconfig) to plain JSON; strings stay as they are. */
 function stripJsonc(text: string): string {

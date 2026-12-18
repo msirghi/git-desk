@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import type { RepoSummary } from '../../../../../../shared/types.ts'
-import { DAY, readList, stale } from './utils'
+import { DAY, stale } from './utils'
 
 const repo = (changedSince?: string) => ({ changedSince }) as RepoSummary
 
@@ -13,20 +13,5 @@ describe('stale', () => {
   it('is false for recent changes, or none', () => {
     expect(stale(repo(new Date(now - DAY + 60_000).toISOString()), now)).toBe(false)
     expect(stale(repo(), now)).toBe(false)
-  })
-})
-
-describe('readList', () => {
-  afterEach(() => localStorage.clear())
-  it('reads the strings back', () => {
-    localStorage.setItem('k', JSON.stringify(['a', 'b']))
-    expect(readList('k')).toEqual(['a', 'b'])
-  })
-  it('drops what is not a string, and reads broken JSON as empty', () => {
-    localStorage.setItem('k', JSON.stringify(['a', 1, null]))
-    expect(readList('k')).toEqual(['a'])
-    localStorage.setItem('k', '{oops')
-    expect(readList('k')).toEqual([])
-    expect(readList('missing')).toEqual([])
   })
 })

@@ -5,6 +5,7 @@ import { cx } from '../lib/format'
 import { filesOf, findFiles, openFile } from '../lib/repoFiles'
 import { Dialog } from '../ui/Dialog'
 import { keys } from '../lib/keyLabel'
+import { asStrings, useStored } from '../lib/storage'
 
 const RECENT = (id: string) => `git-desk:quick-open:${id}`
 
@@ -12,13 +13,7 @@ export function QuickOpen({ repoId, repoName, onClose }: { repoId: string; repoN
   const [files, setFiles] = useState<string[] | null>(null)
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)
-  const recent = useMemo<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(RECENT(repoId)) ?? '[]') as string[]
-    } catch {
-      return []
-    }
-  }, [repoId])
+  const [recent, setRecent] = useStored<string[]>(RECENT(repoId), [], { parse: asStrings })
 
   useEffect(() => {
     let stale = false
@@ -39,7 +34,7 @@ export function QuickOpen({ repoId, repoName, onClose }: { repoId: string; repoN
   }, [files, q, recent])
   const pick = (path: string | undefined) => {
     if (!path) return
-    localStorage.setItem(RECENT(repoId), JSON.stringify([path, ...recent.filter((p) => p !== path)].slice(0, 12)))
+    setRecent([path, ...recent.filter((p) => p !== path)].slice(0, 12))
     openFile(repoId, path)
     onClose()
   }

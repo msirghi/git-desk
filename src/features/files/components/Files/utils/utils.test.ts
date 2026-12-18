@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { clearStoredCache } from '../../../../../lib/storage'
 import { buildTree, loadState, stateKey, withParents } from './utils'
 
 describe('buildTree', () => {
@@ -28,7 +29,10 @@ describe('withParents', () => {
 })
 
 describe('loadState', () => {
-  afterEach(() => sessionStorage.clear())
+  afterEach(() => {
+    sessionStorage.clear()
+    clearStoredCache()
+  })
   it('keeps the open file, and always comes back to the finder', () => {
     sessionStorage.setItem(stateKey('r1'), JSON.stringify({ mode: 'search', open: { path: 'a.ts', line: 3 } }))
     expect(loadState('r1')).toEqual({ mode: 'files', open: { path: 'a.ts', line: 3 }, q: '' })

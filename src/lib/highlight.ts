@@ -137,6 +137,7 @@ export function highlightHunk(path: string, lines: DiffLine[]): string[] | null 
       return newSide[n++]
     })
   } catch {
+    // highlight.js gave up on this text: the diff shows plain
     return null
   }
 }
@@ -148,6 +149,7 @@ export function highlightFile(path: string, text: string): string[] | null {
   try {
     return splitLines(hljs.highlight(text, { language: lang, ignoreIllegals: true }).value)
   } catch {
+    // highlight.js gave up on this text: the file shows plain
     return null
   }
 }

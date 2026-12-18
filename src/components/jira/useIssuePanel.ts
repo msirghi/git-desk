@@ -5,6 +5,7 @@ import type { JiraLinks, RepoSummary } from '../../../shared/types.ts'
 import { jiraApi, rememberIssues } from '../../lib/jira'
 import { errorText, notify } from '../../lib/notify'
 import { useApi } from '../../lib/api'
+import { asBool, asString, readStored, useStored, writeStored } from '../../lib/storage'
 
 const LAST_REPO = 'git-desk:jira-repo'
 const WORKTREE = 'git-desk:jira-worktree'
@@ -18,6 +19,7 @@ function fileName(src: string): string | null {
     const last = decodeURIComponent(new URL(src, 'https://x').pathname.split('/').pop() ?? '')
     return /\.[a-z0-9]{2,5}$/i.test(last) ? last : null
   } catch {
+    // not an address: no file name
     return null
   }
 }
@@ -100,18 +102,14 @@ export function useIssuePanel(key: string, repos: RepoSummary[], site: string) {
 
   // ---- start form
   const [repoId, setRepoIdState] = useState(() => {
-    const last = localStorage.getItem(LAST_REPO)
+    const last = readStored(LAST_REPO, '', { parse: asString })
     return repos.find((r) => r.id === last)?.id ?? repos[0]?.id ?? ''
   })
   const setRepoId = (id: string) => {
     setRepoIdState(id)
-    localStorage.setItem(LAST_REPO, id)
+    writeStored(LAST_REPO, id)
   }
-  const [worktree, setWorktreeState] = useState(() => localStorage.getItem(WORKTREE) === '1')
-  const setWorktree = (v: boolean) => {
-    setWorktreeState(v)
-    localStorage.setItem(WORKTREE, v ? '1' : '0')
-  }
+  const [worktree, setWorktree] = useStored(WORKTREE, false, { parse: asBool })
   const [taskFile, setTaskFile] = useState(true)
   const [branch, setBranch] = useState('')
   const [starting, setStarting] = useState(false)

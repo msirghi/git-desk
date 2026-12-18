@@ -7,6 +7,7 @@ import { GitMerge, Loader2 } from 'lucide-react'
 import { api, type PullKey } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
+import { oneOf, readStored, writeStored } from '../../lib/storage'
 
 type Method = 'squash' | 'merge' | 'rebase'
 const LABEL: Record<Method, string> = {
@@ -18,12 +19,14 @@ const KEY = 'git-desk:merge-method'
 
 export function MergeButton({ pr, blocked, onDone }: { pr: PullKey; blocked: string | null; onDone: () => void }) {
   const [open, setOpen] = useState(false)
-  const [method, setMethod] = useState<Method>(() => (localStorage.getItem(KEY) as Method) || 'squash')
+  const [method, setMethod] = useState<Method>(() =>
+    readStored<Method>(KEY, 'squash', { parse: oneOf(['squash', 'merge', 'rebase']) }),
+  )
   const [del, setDel] = useState(true)
   const [busy, setBusy] = useState(false)
   const merge = async () => {
     setBusy(true)
-    localStorage.setItem(KEY, method)
+    writeStored(KEY, method)
     try {
       const r = await api.merge(pr, method, del)
       notify(`Merged #${pr.number}`)

@@ -17,17 +17,15 @@ import { EnvRefs } from './Deployments'
 import { useEnvMarks } from '../lib/deployments'
 import { cx, short } from '../lib/format'
 import { useDeskContext } from '../app/DeskContext'
+import { asBool, useStored, writeStored } from '../lib/storage'
 
 export function Commits({ repo }: { repo: RepoSummary }) {
   const desk = useDeskContext()
   const [query, setQuery] = useState('')
   const graphKey = `git-desk:graph:${repo.id}`
-  const [all, setAllState] = useState(() => localStorage.getItem(graphKey) === '1')
-  const setAll = (on: boolean) => {
-    setAllState(on)
-    if (on) localStorage.setItem(graphKey, '1')
-    else localStorage.removeItem(graphKey)
-  }
+  const [all] = useStored(graphKey, false, { parse: asBool })
+  // off is the default: not kept
+  const setAll = (on: boolean) => writeStored(graphKey, on || null)
   const nav = useListNav<HTMLDivElement>({ primary: true })
   const [list, setList] = useState<Commit[] | null>(null)
   const envMarks = useEnvMarks(repo)

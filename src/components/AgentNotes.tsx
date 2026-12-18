@@ -1,6 +1,6 @@
 // Notes for the agent: comment on lines of your local changes as you review them, then
 // copy all of them as one message to paste back to the agent that wrote the code.
-import { useCallback, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { MessageSquareText } from 'lucide-react'
 import type { DiffLine, RepoSummary } from '../../shared/types.ts'
 import { notesText, type Note } from '../lib/notes'
@@ -9,32 +9,20 @@ import { Button, type Annotations } from '../ui'
 import { errorText, notify } from '../lib/notify'
 import { api } from '../lib/api'
 import { keys } from '../lib/keyLabel'
+import { asList, useStored, writeStored } from '../lib/storage'
 
 const keyOf = (path: string, side: Note['side'], line: number) => `${side}:${line}:${path}`
 const where = (l: DiffLine) =>
   l.newNo !== undefined ? { side: 'new' as const, line: l.newNo } : { side: 'old' as const, line: l.oldNo ?? 0 }
 
-function useStored(key: string) {
-  const [notes, setNotes] = useState<Note[]>(() => {
-    try {
-      return (JSON.parse(localStorage.getItem(key) ?? '[]') as Note[]) ?? []
-    } catch {
-      return []
-    }
-  })
-  const save = useCallback(
-    (next: Note[]) => {
-      setNotes(next)
-      if (next.length) localStorage.setItem(key, JSON.stringify(next))
-      else localStorage.removeItem(key)
-    },
-    [key],
-  )
-  return [notes, save] as const
+/** The notes kept for a repository; an empty list is not kept. */
+function useNotes(key: string) {
+  const [notes] = useStored<Note[]>(key, [], { parse: asList })
+  return [notes, (next: Note[]) => writeStored(key, next.length ? next : null)] as const
 }
 
 export function useAgentNotes(repo: RepoSummary) {
-  const [notes, setNotes] = useStored(`git-desk:notes:${repo.id}`)
+  const [notes, setNotes] = useNotes(`git-desk:notes:${repo.id}`)
   const [editing, setEditing] = useState<{ path: string; side: Note['side']; line: number; code: string } | null>(null)
   const [text, setText] = useState('')
   const [panel, setPanel] = useState(false)

@@ -5,6 +5,7 @@ import { notifyPulls, notifyRepos, seenRepo } from './lib/desktopNotify'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PullLists, RepoSummary, SyncOp } from '../shared/types.ts'
 import { ApiError, api } from './lib/api'
+import { readStored, writeStored } from './lib/storage'
 
 /** A message in the corner. Messages of one tone that come together share one toast. */
 export interface Toast {
@@ -26,20 +27,9 @@ const POLL_MS = 60_000
 
 // The last answers, kept in this browser: the page shows them at once, then the fresh ones.
 const CACHE = 'git-desk:cache:'
-function cached<T>(key: string): T | null {
-  try {
-    return JSON.parse(localStorage.getItem(CACHE + key) ?? 'null') as T | null
-  } catch {
-    return null
-  }
-}
-function keep(key: string, value: unknown) {
-  try {
-    localStorage.setItem(CACHE + key, JSON.stringify(value))
-  } catch {
-    /* full: the cache is only a head start */
-  }
-}
+const cached = <T>(key: string): T | null => readStored<T | null>(CACHE + key, null)
+// when the browser is full, writeStored says so; the cache is only a head start
+const keep = (key: string, value: unknown) => writeStored(CACHE + key, value)
 
 export interface Desk {
   repos: RepoSummary[] | null

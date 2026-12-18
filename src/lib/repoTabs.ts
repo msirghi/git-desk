@@ -10,6 +10,7 @@ import {
   Play,
   Rocket,
 } from 'lucide-react'
+import { oneOf, readStored, writeStored } from './storage'
 
 export type RepoTab =
   'changes' | 'files' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot' | 'deployments'
@@ -58,11 +59,10 @@ export const START_TABS: StartTab[] = ['files', 'changes', 'auto', 'commits']
 const KEY = 'git-desk:start-tab'
 
 export function startTabSetting(): StartTab {
-  const v = localStorage.getItem(KEY) as StartTab | null
-  return v && START_TABS.includes(v) ? v : 'files'
+  return readStored<StartTab>(KEY, 'files', { parse: oneOf(START_TABS) })
 }
 export function setStartTab(v: StartTab) {
-  localStorage.setItem(KEY, v)
+  writeStored(KEY, v)
 }
 /** The tab a project opens on when the address names none. */
 export function startTab(changed: number): RepoTab {

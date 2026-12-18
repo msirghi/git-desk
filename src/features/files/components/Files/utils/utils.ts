@@ -1,15 +1,12 @@
 import type { Dir } from '../PathBar'
 import type { Mode, Open } from '../types'
+import { asObject, readStored } from '../../../../../lib/storage'
 
 export const stateKey = (id: string) => `git-desk:files:${id}`
 export function loadState(id: string): { mode: Mode; open: Open | null; q: string } {
-  try {
-    // the file stays open; the finder, not the text search, is what you come back to
-    const saved = JSON.parse(sessionStorage.getItem(stateKey(id)) ?? '{}') as { open?: Open | null }
-    return { mode: 'files', open: saved.open ?? null, q: '' }
-  } catch {
-    return { mode: 'files', open: null, q: '' }
-  }
+  // the file stays open; the finder, not the text search, is what you come back to
+  const saved = readStored<{ open?: Open | null }>(stateKey(id), {}, { area: 'session', parse: asObject })
+  return { mode: 'files', open: saved.open ?? null, q: '' }
 }
 
 export function buildTree(paths: string[]): Dir {

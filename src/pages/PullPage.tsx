@@ -20,6 +20,7 @@ import { PullMeta } from '../components/pull/PullMeta'
 import { ForAgentButton } from '../components/pull/ForAgent'
 import { keys } from '../lib/keyLabel'
 import { useDeskContext } from '../app/DeskContext'
+import { asObject, useStored, writeStored } from '../lib/storage'
 
 const sideOf = (l: DiffLine): DraftComment['side'] => (l.type === 'del' ? 'LEFT' : 'RIGHT')
 const lineOf = (l: DiffLine) => (l.type === 'del' ? l.oldNo : l.newNo) ?? 0
@@ -30,19 +31,16 @@ interface Drafts {
   comments: DraftComment[]
 }
 
+const NO_DRAFTS: Drafts = { body: '', comments: [] }
+const asDrafts = (v: unknown): Drafts | undefined => {
+  const d = asObject<Partial<Drafts>>(v)
+  return d && typeof d.body === 'string' && Array.isArray(d.comments) ? (d as Drafts) : undefined
+}
+
 function useDrafts(storageKey: string) {
-  const [drafts, setDrafts] = useState<Drafts>(() => {
-    try {
-      return (JSON.parse(localStorage.getItem(storageKey) ?? '') as Drafts) ?? { body: '', comments: [] }
-    } catch {
-      return { body: '', comments: [] }
-    }
-  })
-  const save = (next: Drafts) => {
-    setDrafts(next)
-    if (next.body || next.comments.length) localStorage.setItem(storageKey, JSON.stringify(next))
-    else localStorage.removeItem(storageKey)
-  }
+  const [drafts] = useStored<Drafts>(storageKey, NO_DRAFTS, { parse: asDrafts })
+  // nothing written is not kept
+  const save = (next: Drafts) => writeStored(storageKey, next.body || next.comments.length ? next : null)
   return [drafts, save] as const
 }
 

@@ -44,6 +44,7 @@ import { recordFile } from '../lib/recentFiles'
 import { Deps } from './review/Deps'
 import { keys } from '../lib/keyLabel'
 import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from './MenuButton'
+import { asBool, asNumber, readStored, useStored, writeStored } from '../lib/storage'
 
 const WIDTH_KEY = 'git-desk:tree-width'
 const HIDDEN_KEY = 'git-desk:tree-hidden'
@@ -51,8 +52,9 @@ const MIN = 180
 const MAX = 640
 
 function useTreeWidth() {
-  const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || 300)
-  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN_KEY) === '1')
+  // the width follows the pointer as state, and is kept when the drag ends
+  const [width, setWidth] = useState(() => readStored(WIDTH_KEY, 300, { parse: asNumber }) || 300)
+  const [hidden, setHidden] = useStored(HIDDEN_KEY, false, { parse: asBool })
   const drag = useRef<{ x: number; w: number } | null>(null)
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -68,12 +70,9 @@ function useTreeWidth() {
   const onPointerUp = () => {
     if (!drag.current) return
     drag.current = null
-    localStorage.setItem(WIDTH_KEY, String(width))
+    writeStored(WIDTH_KEY, width)
   }
-  const toggle = () => {
-    localStorage.setItem(HIDDEN_KEY, hidden ? '0' : '1')
-    setHidden(!hidden)
-  }
+  const toggle = () => setHidden(!hidden)
   return { width, hidden, toggle, handle: { onPointerDown, onPointerMove, onPointerUp } }
 }
 
@@ -124,10 +123,10 @@ export function Review({
     [annotations, repoId],
   )
   const [open, setOpen] = useState<Record<string, boolean>>({})
-  const [split, setSplit] = useState(() => localStorage.getItem('git-desk:split') === '1')
+  const [split, setMode] = useStored('git-desk:split', false, { parse: asBool })
   const [filter, setFilter] = useState('')
   const [treeOpen, setTreeOpen] = useState(false)
-  const [ws, setWs] = useState(() => localStorage.getItem('git-desk:ws') === '1')
+  const [ws, setWhitespace] = useStored('git-desk:ws', false, { parse: asBool })
   const [help, setHelp] = useState(false)
   const tree = useTreeWidth()
 
@@ -155,18 +154,10 @@ export function Review({
     setTimeout(() => document.getElementById(fileId(path))?.scrollIntoView({ block: 'start' }), 0)
   }
   const toggleAll = () => setOpen(Object.fromEntries(shown.map((f) => [f.path, !allOpen])))
-  const setWhitespace = (v: boolean) => {
-    setWs(v)
-    localStorage.setItem('git-desk:ws', v ? '1' : '0')
-  }
   const toggleViewed = (f: FileChange) => {
     const value = !f.reviewed
     setOpen((o) => ({ ...o, [f.path]: !value }))
     onViewed?.(f, value)
-  }
-  const setMode = (v: boolean) => {
-    setSplit(v)
-    localStorage.setItem('git-desk:split', v ? '1' : '0')
   }
 
   const find = useFind(shown, setOpen)

@@ -14,6 +14,7 @@ import { FilesPane } from './FilesPane'
 import { ModeTab } from './ModeTab'
 import { SearchPane } from './SearchPane'
 import { Viewer } from './Viewer'
+import { writeStored } from '../../../../lib/storage'
 
 export function Files({ repo }: { repo: RepoSummary }) {
   const saved = useMemo(() => loadState(repo.id), [repo.id])
@@ -54,7 +55,7 @@ export function Files({ repo }: { repo: RepoSummary }) {
   }, [repo.id])
 
   useEffect(() => {
-    sessionStorage.setItem(stateKey(repo.id), JSON.stringify({ mode, open, q }))
+    writeStored(stateKey(repo.id), { mode, open, q }, 'session')
   }, [repo.id, mode, open, q])
 
   usePageKeys({

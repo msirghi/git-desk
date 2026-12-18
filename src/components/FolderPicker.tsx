@@ -1,8 +1,8 @@
 // Adding a folder to scan, three ways: pick it in Finder / Explorer, one click on a
 // suggested code folder, or type a path. Every way shows that it is working.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { Button } from '../ui'
 import { useDeskContext } from '../app/DeskContext'
 
@@ -10,16 +10,11 @@ const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
 export function FolderPicker({ big = false }: { big?: boolean }) {
   const desk = useDeskContext()
-  const [suggestions, setSuggestions] = useState<{ path: string; repos: number }[]>([])
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState<'pick' | 'add' | null>(null)
 
-  useEffect(() => {
-    api
-      .folderSuggestions()
-      .then(setSuggestions)
-      .catch(() => {})
-  }, [desk.roots])
+  // only a shortcut: without suggestions the folder is typed or picked
+  const suggestions = useApi(() => api.folderSuggestions(), [desk.roots]).data ?? []
 
   const add = async (path: string) => {
     setBusy('add')

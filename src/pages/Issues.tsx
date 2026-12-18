@@ -8,21 +8,13 @@ import { errorText, notify } from '../lib/notify'
 import { ago } from '../lib/time'
 import { useListNav } from '../lib/useListNav'
 import { usePageKeys } from '../lib/usePageKeys'
-import type { Desk } from '../useDesk'
 import { Button, Empty, Skeleton } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
 const field =
   'h-9 w-full rounded-md border border-line2 bg-surface px-3 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
-export function Issues({
-  desk,
-  onBack,
-  backLabel = 'Your work',
-}: {
-  desk: Desk
-  onBack: () => void
-  backLabel?: string
-}) {
+export function Issues({ onBack, backLabel = 'Your work' }: { onBack: () => void; backLabel?: string }) {
   usePageKeys({ u: onBack })
   const [list, setList] = useState<Issue[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +53,7 @@ export function Issues({
           </Button>
         </div>
       </div>
-      {adding && <NewIssue desk={desk} onDone={() => (setAdding(false), load())} />}
+      {adding && <NewIssue onDone={() => (setAdding(false), load())} />}
       {error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{error}</div>}
       {!list && (
         <div className="mt-6">
@@ -109,7 +101,8 @@ export function Issues({
   )
 }
 
-function NewIssue({ desk, onDone }: { desk: Desk; onDone: () => void }) {
+function NewIssue({ onDone }: { onDone: () => void }) {
+  const desk = useDeskContext()
   const repos = (desk.repos ?? []).filter((r) => r.remote && r.remoteHost)
   const [repoId, setRepoId] = useState(repos[0]?.id ?? '')
   const [title, setTitle] = useState('')

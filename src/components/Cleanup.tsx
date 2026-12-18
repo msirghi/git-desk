@@ -5,11 +5,11 @@ import { Brush, Loader2, Trash2 } from 'lucide-react'
 import type { CleanupRepo } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { errorText, notify } from '../lib/notify'
-import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { Dialog } from './Dialog'
+import { useDeskContext } from '../app/DeskContext'
 
-export function CleanupButton({ desk }: { desk: Desk }) {
+export function CleanupButton() {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -20,12 +20,13 @@ export function CleanupButton({ desk }: { desk: Desk }) {
       >
         <Brush size={14} /> Clean up
       </Button>
-      {open && <CleanupDialog desk={desk} onClose={() => setOpen(false)} />}
+      {open && <CleanupDialog onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-export function CleanupDialog({ desk, onClose }: { desk: Desk; onClose: () => void }) {
+export function CleanupDialog({ onClose }: { onClose: () => void }) {
+  const desk = useDeskContext()
   const [list, setList] = useState<CleanupRepo[] | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [trees, setTrees] = useState<Set<string>>(new Set())

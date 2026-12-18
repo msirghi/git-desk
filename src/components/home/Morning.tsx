@@ -6,8 +6,8 @@ import { Sun, X } from 'lucide-react'
 import { pullHash } from '../../lib/format'
 import { openIssue } from '../../lib/jira'
 import { ago } from '../../lib/time'
-import type { Desk } from '../../useDesk'
 import type { useMorning } from './useMorning'
+import { useDeskContext } from '../../app/DeskContext'
 
 const DAY = 24 * 3600_000
 
@@ -25,7 +25,8 @@ function Line({ tone, children }: { tone?: 'bad' | 'good'; children: ReactNode }
 
 const link = 'text-acc hover:underline'
 
-export function Morning({ desk, m }: { desk: Desk; m: ReturnType<typeof useMorning> }) {
+export function Morning({ m }: { m: ReturnType<typeof useMorning> }) {
+  const desk = useDeskContext()
   if (!m.since) return null
   const mine = desk.pulls?.mine ?? []
   const asked = desk.pulls?.reviewRequested ?? []

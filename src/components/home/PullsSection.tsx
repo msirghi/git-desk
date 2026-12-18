@@ -6,7 +6,7 @@ import { CheckCircle2, CircleDashed, Eye, Loader2, XCircle } from 'lucide-react'
 import type { PullRequest } from '../../../shared/types.ts'
 import { cx, pullHash } from '../../lib/format'
 import { ago, waited } from '../../lib/time'
-import type { Desk } from '../../useDesk'
+import { useDeskContext } from '../../app/DeskContext'
 
 const DAY = 24 * 3600_000
 const FIRST = 5
@@ -82,7 +82,8 @@ function Group({ title, items }: { title: string; items: React.ReactNode[] }) {
   )
 }
 
-export function PullsSection({ desk, compact = false }: { desk: Desk; compact?: boolean }) {
+export function PullsSection({ compact = false }: { compact?: boolean }) {
+  const desk = useDeskContext()
   if (!desk.pulls) return null
   const asked = desk.pulls.reviewRequested.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
   const mine = desk.pulls.mine

@@ -4,9 +4,10 @@ import { FolderGit2, GitPullRequest, Home, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { cx } from '../lib/format'
 import { closeTab, currentTab, pruneTabs, tabLabel, useTabs, type Tab } from '../lib/tabs'
-import type { Desk } from '../useDesk'
+import { useDeskContext } from '../app/DeskContext'
 
-export function TabBar({ desk }: { desk: Desk }) {
+export function TabBar() {
+  const desk = useDeskContext()
   const tabs = useTabs()
   const here = currentTab()
   useEffect(() => {

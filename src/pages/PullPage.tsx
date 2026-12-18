@@ -15,11 +15,11 @@ import { People } from '../components/pull/People'
 import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
 import { Review } from '../components/Review'
 import { api, type PullKey } from '../lib/api'
-import type { Desk } from '../useDesk'
 import { Button } from '../ui'
 import { PullMeta } from '../components/pull/PullMeta'
 import { ForAgentButton } from '../components/pull/ForAgent'
 import { keys } from '../lib/keyLabel'
+import { useDeskContext } from '../app/DeskContext'
 
 const sideOf = (l: DiffLine): DraftComment['side'] => (l.type === 'del' ? 'LEFT' : 'RIGHT')
 const lineOf = (l: DiffLine) => (l.type === 'del' ? l.oldNo : l.newNo) ?? 0
@@ -58,15 +58,14 @@ function threadsOf(comments: PullComment[]): PullComment[][] {
 
 export function PullPage({
   pr,
-  desk,
   onBack,
   backLabel = 'Pull requests',
 }: {
   pr: PullKey
-  desk: Desk
   onBack: () => void
   backLabel?: string
 }) {
+  const desk = useDeskContext()
   usePageKeys({ u: onBack })
   const [detail, setDetail] = useState<PullDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -323,7 +322,7 @@ export function PullPage({
               }}
             />
           )}
-          {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} desk={desk} />}
+          {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} />}
           {detail.localRepoId && detail.state === 'open' && (
             <Button
               onClick={() => void testPull()}

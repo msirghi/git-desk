@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
 import { api } from '../lib/api'
-import type { Desk } from '../useDesk'
 import { Button } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
-export function FolderPicker({ desk, big = false }: { desk: Desk; big?: boolean }) {
+export function FolderPicker({ big = false }: { big?: boolean }) {
+  const desk = useDeskContext()
   const [suggestions, setSuggestions] = useState<{ path: string; repos: number }[]>([])
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState<'pick' | 'add' | null>(null)

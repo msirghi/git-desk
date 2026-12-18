@@ -7,9 +7,9 @@ import { ArrowDown, ArrowUp, GripVertical, History, Loader2 } from 'lucide-react
 import type { Commit, RebaseStep, RepoSummary } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { cx, short } from '../../lib/format'
-import type { Desk } from '../../useDesk'
 import { Button } from '../../ui'
 import { useRebasePlan } from './useRebasePlan'
+import { useDeskContext } from '../../app/DeskContext'
 
 const ACTIONS: { id: RebaseStep['action']; label: string; hint: string }[] = [
   { id: 'pick', label: 'Keep', hint: 'Keep the commit as it is' },
@@ -24,7 +24,6 @@ export function RebaseDialog({
   commits,
   base,
   pushed,
-  desk,
   onClose,
 }: {
   repo: RepoSummary
@@ -32,9 +31,9 @@ export function RebaseDialog({
   commits: Commit[]
   base: string | null
   pushed: boolean
-  desk: Desk
   onClose: () => void
 }) {
+  const desk = useDeskContext()
   const plan = useRebasePlan(commits)
   const [busy, setBusy] = useState(false)
   const [drag, setDrag] = useState<number | null>(null)

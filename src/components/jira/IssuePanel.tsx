@@ -4,15 +4,15 @@ import { useEffect, useState } from 'react'
 import { Bot, Copy, ExternalLink, FileText, GitBranch, GitPullRequest, Loader2, Play, X } from 'lucide-react'
 import type { RepoSummary } from '../../../shared/types.ts'
 import { OPEN_ISSUE, jiraOn, useJiraSettings } from '../../lib/jira'
-import type { Desk } from '../../useDesk'
 import { Button } from '../../ui'
 import { Dialog } from '../Dialog'
 import { StatusPill } from './IssueChip'
 import { useIssuePanel } from './useIssuePanel'
 import { PostUpdate, Related } from './IssueExtras'
+import { useDeskContext } from '../../app/DeskContext'
 
 /** Listens for openIssue(key) anywhere and shows that issue. */
-export function IssueHost({ desk }: { desk: Desk }) {
+export function IssueHost() {
   const [key, setKey] = useState<string | null>(null)
   const s = useJiraSettings()
   useEffect(() => {
@@ -21,23 +21,14 @@ export function IssueHost({ desk }: { desk: Desk }) {
     return () => window.removeEventListener(OPEN_ISSUE, on)
   }, [])
   if (!key || !jiraOn(s)) return null
-  return <IssuePanel key={key} issueKey={key} desk={desk} site={s!.site} onClose={() => setKey(null)} />
+  return <IssuePanel key={key} issueKey={key} site={s!.site} onClose={() => setKey(null)} />
 }
 
 const field =
   'h-8 w-full rounded-md border border-line2 bg-surface px-2.5 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
-function IssuePanel({
-  issueKey,
-  desk,
-  site,
-  onClose,
-}: {
-  issueKey: string
-  desk: Desk
-  site: string
-  onClose: () => void
-}) {
+function IssuePanel({ issueKey, site, onClose }: { issueKey: string; site: string; onClose: () => void }) {
+  const desk = useDeskContext()
   const repos = desk.repos ?? []
   const p = useIssuePanel(issueKey, repos, site)
   const go = (hash: string) => {

@@ -13,7 +13,7 @@ describe('the route table', () => {
   })
 
   it('has a route for every call the UI makes', () => {
-    const calls = clientCalls(readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8'))
+    const calls = clientCalls(readFileSync(new URL('../src/lib/api/api.ts', import.meta.url), 'utf8'))
     assert.ok(calls.length > 100, `read only ${calls.length} calls from api.ts`)
     const missing = calls.filter((c) => !ROUTES.some((r) => r.method === c.method && fits(r.segments, c.segments)))
     assert.deepEqual(

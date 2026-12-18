@@ -27,7 +27,6 @@ import { IssueChip } from '../components/jira/IssueChip'
 import { jiraOn, useJiraSettings } from '../lib/jira'
 import type { SyncOp } from '../../shared/types.ts'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { BranchName, Button, Skeleton, SyncButtons } from '../ui'
 import { useListNav } from '../lib/useListNav'
 import { CleanupDialog } from '../components/Cleanup'
@@ -45,18 +44,18 @@ const DAY = 24 * 3600_000
 const stale = (r: RepoSummary) => !!r.changedSince && Date.now() - Date.parse(r.changedSince) > DAY
 import { FolderPicker } from '../components/FolderPicker'
 import { UpdateBanner } from '../components/UpdateBanner'
+import { useDeskContext } from '../app/DeskContext'
 
 export function Home({
-  desk,
   onOpen,
   onSettings,
   onPulls,
 }: {
-  desk: Desk
   onOpen: (id: string) => void
   onSettings: () => void
   onPulls: () => void
 }) {
+  const desk = useDeskContext()
   const favs = useFavorites()
   const layout = useHomeLayout()
   const [arranging, setArranging] = useState(false)
@@ -135,7 +134,7 @@ export function Home({
   const lead = show === 'all' && !showQuiet ? tops.filter((r) => !quiet(r)) : tops
   const quietCount = show === 'all' ? tops.filter(quiet).length : 0
 
-  if (desk.repos && !desk.roots.length) return <FirstRun desk={desk} />
+  if (desk.repos && !desk.roots.length) return <FirstRun />
 
   const summary: ReactNode[] = []
   if (waiting)
@@ -179,7 +178,7 @@ export function Home({
         <h2 className="text-[15px] font-semibold">
           Repositories <span className="font-normal text-ink3 tabular-nums">{visible.length}</span>
         </h2>
-        <SyncAllMenu desk={desk} disabled={anyBusy || !repos.length} />
+        <SyncAllMenu disabled={anyBusy || !repos.length} />
       </div>
       <div role="group" aria-label="Show" className="mt-2 flex flex-wrap items-center gap-0.5">
         {filterButton('all', 'All')}
@@ -404,9 +403,9 @@ export function Home({
 
   const sections: Record<SectionId, ReactNode> = {
     morning: null,
-    copilot: <CopilotRuns desk={desk} />,
+    copilot: <CopilotRuns />,
     todos: <Todos version={desk.version} />,
-    pulls: <PullsSection desk={desk} compact={compact} />,
+    pulls: <PullsSection compact={compact} />,
     tickets: jira ? <Tickets version={desk.version} /> : null,
     repos: reposSection,
   }
@@ -473,7 +472,7 @@ export function Home({
 
       {away && !arranging && (
         <div className="mt-5">
-          <Morning desk={desk} m={morning} />
+          <Morning m={morning} />
         </div>
       )}
 
@@ -505,7 +504,8 @@ export function Home({
 }
 
 /** Fetch, pull or push every repository, or clean them up: one button, a short menu. */
-function SyncAllMenu({ desk, disabled }: { desk: Desk; disabled: boolean }) {
+function SyncAllMenu({ disabled }: { disabled: boolean }) {
+  const desk = useDeskContext()
   const [open, setOpen] = useState(false)
   const [cleaning, setCleaning] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -563,7 +563,7 @@ function SyncAllMenu({ desk, disabled }: { desk: Desk; disabled: boolean }) {
           </button>
         </div>
       )}
-      {cleaning && <CleanupDialog desk={desk} onClose={() => setCleaning(false)} />}
+      {cleaning && <CleanupDialog onClose={() => setCleaning(false)} />}
     </div>
   )
 }
@@ -644,7 +644,7 @@ function Sync({ r, busy }: { r: RepoSummary; busy?: SyncOp }) {
   return <span className="flex min-w-0 items-center gap-1.5 text-[12px] whitespace-nowrap tabular-nums">{parts}</span>
 }
 
-function FirstRun({ desk }: { desk: Desk }) {
+function FirstRun() {
   return (
     <div className="mx-auto mt-16 max-w-md">
       <h1 className="text-2xl font-semibold tracking-tight">Where are your repositories?</h1>
@@ -652,7 +652,7 @@ function FirstRun({ desk }: { desk: Desk }) {
         Add the folder that holds them. Reef finds every repository in it, up to two levels deep.
       </p>
       <div className="mt-6">
-        <FolderPicker desk={desk} big />
+        <FolderPicker big />
       </div>
     </div>
   )

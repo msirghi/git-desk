@@ -7,22 +7,21 @@ import { Button, Confirm, Empty } from '../ui'
 import { Review } from '../components/Review'
 import { MergePreviewCard } from '../components/compare/MergePreviewCard'
 import { api } from '../lib/api'
-import type { Desk } from '../useDesk'
+import { useDeskContext } from '../app/DeskContext'
 
 const field =
   'h-8 w-full rounded-md border border-line2 bg-surface px-2.5 font-mono text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
 export function Compare({
   repo,
-  desk,
   onBack,
   backLabel = 'Your work',
 }: {
   repo: RepoSummary
-  desk: Desk
   onBack: () => void
   backLabel?: string
 }) {
+  const desk = useDeskContext()
   // "?from=v1.3&to=v1.4" in the address (Tags → since…) fills both and compares at once
   const [asked] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? ''))
   const [from, setFrom] = useState(asked.get('from') ?? (repo.base ? `origin/${repo.base}` : 'HEAD~1'))

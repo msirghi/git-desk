@@ -52,7 +52,7 @@ import type {
   Stash,
   SyncOp,
   Worktree,
-} from '../../shared/types.ts'
+} from '../../../shared/types.ts'
 
 export class ApiError extends Error {
   status: number
@@ -62,8 +62,28 @@ export class ApiError extends Error {
   }
 }
 
+// The signal of the useApi request being started, if any (see withSignal).
+let ambient: AbortSignal | undefined
+
+/**
+ * Runs `request` so that the server calls it starts right away are cancelled by `signal`.
+ * Only calls made before the first `await` inside `request` take the signal; a later one
+ * still runs, and useApi drops its answer.
+ */
+export function withSignal<T>(signal: AbortSignal, request: () => T): T {
+  const outer = ambient
+  ambient = signal
+  try {
+    return request()
+  } finally {
+    ambient = outer
+  }
+}
+
 async function call<T>(path: string, init?: { body: unknown }): Promise<T> {
+  const signal = ambient // read before the first await: the caller's, not a later one's
   const res = await fetch(path, {
+    signal,
     method: init ? 'POST' : 'GET',
     credentials: 'same-origin',
     headers: init ? { 'content-type': 'application/json', 'x-git-desk': '1' } : undefined,

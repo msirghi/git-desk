@@ -9,7 +9,7 @@ import { createPublicKey, verify, type KeyObject } from 'node:crypto'
  * Public keys (SPKI DER, base64), newest first. A new key is added by a release signed with
  * an old one; an old key leaves only once no version still in use needs it.
  */
-export const RELEASE_KEYS: string[] = []
+export const RELEASE_KEYS: string[] = ['MCowBQYDK2VwAyEARZTwxu37m8U6X/UE2yC0Z+N8G78ABKy2I5rfqBVlBIY=']
 
 /** The key's public half as it is written in RELEASE_KEYS (from either half). */
 export const keyId = (key: KeyObject) =>

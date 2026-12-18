@@ -12,18 +12,26 @@ import { useListNav } from '../../lib/useListNav'
 import { Button } from '../../ui'
 import { Dialog } from '../Dialog'
 import { useMarkdownViewer } from './useMarkdownViewer'
+import { MENU_ITEM } from '../MenuButton'
 
-export function MarkdownButton({ repo }: { repo: RepoSummary }) {
+/** `item`: drawn as a row of a menu, with its name. */
+export function MarkdownButton({ repo, item }: { repo: RepoSummary; item?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         title="Markdown: read the repository's .md files rendered, TASK.md and agents' notes included"
-        aria-label="Markdown files"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
+        aria-label={item ? undefined : 'Markdown files'}
+        role={item ? 'menuitem' : undefined}
+        className={
+          item
+            ? MENU_ITEM
+            : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
+        }
       >
         <BookOpen size={15} />
+        {item && 'Markdown files'}
       </button>
       {open && <MarkdownViewer repo={repo} onClose={() => setOpen(false)} />}
     </>

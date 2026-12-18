@@ -26,6 +26,7 @@ import { ShortcutSheet } from './components/ShortcutSheet'
 import { Dialog } from './components/Dialog'
 import { GlobalSearch } from './pages/Search'
 import { commandsFor } from './lib/commands'
+import { RepoContextMenu } from './components/RepoContextMenu'
 
 type Route =
   | { page: 'home' }
@@ -133,6 +134,7 @@ export function App() {
         <TabBar desk={desk} />
       </div>
       <TabSwitcher desk={desk} />
+      <RepoContextMenu repos={desk.repos} />
       <main
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >

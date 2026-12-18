@@ -10,6 +10,7 @@ import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
 import { Dialog } from '../Dialog'
+import { MENU_ITEM } from '../MenuButton'
 
 function useImpact(repoId: string, paths: string[] | null) {
   const [impact, setImpact] = useState<Impact | null>(null)
@@ -46,7 +47,8 @@ function useImpact(repoId: string, paths: string[] | null) {
   return { impact, error, picked, toggle, setPicked }
 }
 
-export function ImpactButton({ repoId, path }: { repoId: string; path?: string }) {
+/** `item`: drawn as a row of a menu, with its name. */
+export function ImpactButton({ repoId, path, item }: { repoId: string; path?: string; item?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -57,14 +59,18 @@ export function ImpactButton({ repoId, path }: { repoId: string; path?: string }
             ? 'What uses this file, and the tests to run for it'
             : 'What these changes can break: the files that use them, and the tests to run'
         }
-        aria-label="What these changes affect"
+        aria-label={item ? undefined : 'What these changes affect'}
+        role={item ? 'menuitem' : undefined}
         className={
-          path
-            ? 'flex h-7 w-7 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
-            : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
+          item
+            ? MENU_ITEM
+            : path
+              ? 'flex h-7 w-7 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
+              : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
         }
       >
         <Network size={15} />
+        {item && 'What these changes affect'}
       </button>
       {open &&
         createPortal(

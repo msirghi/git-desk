@@ -6,17 +6,11 @@ import { SnapshotsButton } from '../components/snapshots/Snapshots'
 import { ImpactButton } from '../components/impact/Impact'
 import { usePageKeys } from '../lib/usePageKeys'
 import {
-  Archive,
   ArrowLeft,
   Bot,
-  FileDiff,
-  FolderTree,
-  GitBranch,
-  GitCompare,
-  Play,
-  Rocket,
   Check,
   ChevronDown,
+  Ellipsis,
   FlaskConical,
   GitCommitHorizontal,
   GitPullRequest,
@@ -53,40 +47,18 @@ import { Copilot } from './copilot/Copilot'
 import { MarkdownButton } from '../components/markdown/MarkdownViewer'
 import { TerminalDock } from '../components/terminal/TerminalDock'
 import { DeployedLine, RepoDeployments } from './Deployments'
+import { MENU_ITEM, MenuButton } from '../components/MenuButton'
+import { REPO_TABS, REPO_TAB_GROUPS, REPO_TAB_ICON, REPO_TAB_LABEL, startTab, type RepoTab } from '../lib/repoTabs'
 
-type Tab = 'changes' | 'files' | 'commits' | 'branches' | 'compare' | 'stash' | 'scripts' | 'copilot' | 'deployments'
-const TABS: Tab[] = ['files', 'changes', 'commits', 'branches', 'compare', 'stash', 'scripts', 'copilot', 'deployments']
+type Tab = RepoTab
+const TABS = REPO_TABS
 const tabInHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab')
   return TABS.includes(t as Tab) ? (t as Tab) : null
 }
-/** Work on the code, then things about the project. */
-const GROUPS: Tab[][] = [
-  ['files', 'changes', 'commits', 'branches', 'compare', 'stash'],
-  ['scripts', 'copilot', 'deployments'],
-]
-const ICON: Record<Tab, typeof FileDiff> = {
-  changes: FileDiff,
-  commits: GitCommitHorizontal,
-  branches: GitBranch,
-  compare: GitCompare,
-  stash: Archive,
-  files: FolderTree,
-  scripts: Play,
-  copilot: Bot,
-  deployments: Rocket,
-}
-const LABEL: Record<Tab, string> = {
-  changes: 'Changes',
-  commits: 'Commits',
-  branches: 'Branches',
-  compare: 'Compare',
-  stash: 'Stash',
-  files: 'Files',
-  scripts: 'Scripts',
-  copilot: 'Copilot',
-  deployments: 'Deployments',
-}
+const GROUPS = REPO_TAB_GROUPS
+const ICON = REPO_TAB_ICON
+const LABEL = REPO_TAB_LABEL
 
 function TabIcon({ tab }: { tab: Tab }) {
   const Icon = ICON[tab]
@@ -286,7 +258,7 @@ export function RepoPage({
   onBack: () => void
   backLabel?: string
 }) {
-  const [tab, setTab] = useState<Tab>(() => tabInHash() ?? 'files')
+  const [tab, setTab] = useState<Tab>(() => tabInHash() ?? startTab(repo.changed))
   useEffect(() => {
     // "?tab=changes" in the address opens a tab (after a cherry-pick stopped on conflicts)
     const onHash = () => {
@@ -630,21 +602,22 @@ function Changes({
           <>
             <div className="flex items-center gap-0.5">
               {cp.controls}
-              <SnapshotsButton repo={repo} />
-              <ImpactButton repoId={repo.id} />
-              <button
-                onClick={() => {
-                  location.hash = `/repo/${repo.id}?tab=copilot`
-                  ask('test-branch')
-                }}
-                title="Test this branch: Copilot tries what it changed in a browser and reports"
-                aria-label="Test this branch"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
-              >
-                <FlaskConical size={15} />
-              </button>
-              <MarkdownButton repo={repo} />
               <ChecksButton repo={repo} />
+              <MenuButton title="More tools" icon={<Ellipsis size={15} />}>
+                <SnapshotsButton repo={repo} item />
+                <ImpactButton repoId={repo.id} item />
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    location.hash = `/repo/${repo.id}?tab=copilot`
+                    ask('test-branch')
+                  }}
+                  className={MENU_ITEM}
+                >
+                  <FlaskConical size={15} /> Test this branch
+                </button>
+                <MarkdownButton repo={repo} item />
+              </MenuButton>
             </div>
             {notes.button}
             <Button

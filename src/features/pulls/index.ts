@@ -1,4 +1,5 @@
 export { Pulls } from './components/Pulls'
+export { PullContextMenu } from './components/PullContextMenu'
 export { PullRow } from './components/PullRow'
 export { PullStatus } from './components/PullStatus'
 export { PullPage } from './components/PullPage'

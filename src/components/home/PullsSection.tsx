@@ -44,6 +44,7 @@ function Row({
       <a
         href={pullHash(p)}
         data-nav
+        data-pull-row
         title={tip}
         data-tip-info
         className={cx(

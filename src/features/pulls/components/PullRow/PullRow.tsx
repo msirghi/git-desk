@@ -15,7 +15,7 @@ interface PullRowProps {
 export function PullRow({ pull: p }: PullRowProps) {
   return (
     <li>
-      <a href={pullHash(p)} data-nav className="group flex items-start gap-3 py-2.5 hover:bg-sunken/50">
+      <a href={pullHash(p)} data-nav data-pull-row className="group flex items-start gap-3 py-2.5 hover:bg-sunken/50">
         <GitPullRequest size={16} className={cx('mt-0.5 shrink-0', p.draft ? 'text-ink3' : 'text-add')} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">

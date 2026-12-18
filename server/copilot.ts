@@ -66,6 +66,14 @@ export function permissions(mode: CopilotMode): string[] {
   ]
 }
 
+/**
+ * Playwright's packages that npx fetches for a test run, at versions picked by hand: never
+ * "latest", which would run whatever was published last, with your test browser (or your
+ * own Chrome) in reach. Move both together, to versions that have been out for some days.
+ */
+export const PLAYWRIGHT_MCP = '@playwright/mcp@0.0.87'
+export const PLAYWRIGHT_CLI = '@playwright/cli@0.1.26'
+
 /** Reef's test browser: one Chrome profile kept between runs, so a login stays. */
 export const TEST_PROFILE = join(HOME_DIR, 'test-browser')
 
@@ -79,7 +87,7 @@ export function browserMcp(browser: TestBrowser, outputDir?: string): string {
   if (outputDir) how.push(`--output-dir=${outputDir}`)
   return JSON.stringify({
     mcpServers: {
-      playwright: { type: 'local', command: 'npx', args: ['-y', '@playwright/mcp@latest', ...how], tools: ['*'] },
+      playwright: { type: 'local', command: 'npx', args: ['-y', PLAYWRIGHT_MCP, ...how], tools: ['*'] },
     },
   })
 }

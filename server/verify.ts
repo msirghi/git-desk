@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BranchTest, Job, TestBrowser, TestOptions, TestScope, TestScreens } from '../shared/types.ts'
 import { spawnCommand } from './command.ts'
-import { TEST_PROFILE, runCopilot } from './copilot.ts'
+import { PLAYWRIGHT_CLI, TEST_PROFILE, runCopilot } from './copilot.ts'
 import { jobOutput, runScript, scriptsOf, setNext, stopJob } from './scripts.ts'
 import {
   REPORT_END,
@@ -297,7 +297,7 @@ const SCREENS: Record<TestScreens, string> = {
 
 /** Playwright's command line, for a run: its own session, so runs never share a browser. */
 const cliSession = (runId: string) => `gitdesk-${runId}`
-const CLI = 'npx -y @playwright/cli@latest'
+const CLI = `npx -y ${PLAYWRIGHT_CLI}`
 
 /** How to drive the browser: Playwright's tools (MCP), or its command line in the terminal. */
 function browserHow(browser: TestBrowser, runId: string): string[] {

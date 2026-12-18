@@ -2,8 +2,8 @@
 // open it straight on one of its tabs. A menu at the pointer; ↑ ↓ and Enter work too.
 import type { RepoSummary } from '../../shared/types.ts'
 import { cx } from '../lib/format'
-import { placeMenu, useContextMenu } from '../lib/useContextMenu'
-import { REPO_TABS, REPO_TAB_GROUPS, REPO_TAB_ICON, REPO_TAB_LABEL, type RepoTab } from '../lib/repoTabs'
+import { useContextMenu } from '../lib/useContextMenu'
+import { REPO_TAB_GROUPS, REPO_TAB_ICON, REPO_TAB_LABEL, type RepoTab } from '../lib/repoTabs'
 import { MENU_ITEM, MenuLine } from './MenuButton'
 
 const W = 208
@@ -22,16 +22,13 @@ export function RepoContextMenu({ repos }: { repos: RepoSummary[] | null }) {
     close()
     location.hash = `/repo/${repo.id}?tab=${t}`
   }
-  // the menu stays on screen: it opens up or to the left near an edge
-  const h = 36 + REPO_TABS.length * 30 + 10
-  const { left, top } = placeMenu(at, W, h)
   return (
     <div
       ref={box}
       role="menu"
       aria-label={`Open ${repo.name} on a tab`}
-      style={{ left, top, width: W }}
-      className="fixed z-[60] rounded-lg border border-line bg-surface p-1 shadow-xl"
+      style={{ width: W }}
+      className="fixed top-0 left-0 z-[60] rounded-lg border border-line bg-surface p-1 shadow-xl"
       onContextMenu={(e) => e.preventDefault()}
     >
       <p className="truncate px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase">

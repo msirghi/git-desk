@@ -1,1 +1,1 @@
-export { placeMenu, useContextMenu, type MenuAt } from './useContextMenu'
+export { fitMenu, useContextMenu, type MenuAt } from './useContextMenu'

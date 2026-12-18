@@ -20,7 +20,7 @@ import { Issues } from './pages/Issues'
 import { Deployments } from './pages/Deployments'
 import { TicketPage } from './pages/Ticket'
 import { BranchDialog, Empty, Toasts } from './ui'
-import { useDesk } from './useDesk'
+import { DeskProvider, useDeskContext } from './app/DeskContext'
 import { CommandPalette } from './components/CommandPalette'
 import { ShortcutSheet } from './components/ShortcutSheet'
 import { Dialog } from './components/Dialog'
@@ -85,7 +85,15 @@ function useRoute(): [Route, (to: Route) => void] {
 }
 
 export function App() {
-  const desk = useDesk()
+  return (
+    <DeskProvider>
+      <Shell />
+    </DeskProvider>
+  )
+}
+
+function Shell() {
+  const desk = useDeskContext()
   useAgentQuiet(desk.repos)
   useTooltips()
   const [route, go] = useRoute()
@@ -129,38 +137,36 @@ export function App() {
 
   return (
     <div className="min-h-full md:pl-[var(--side-w)]">
-      <Sidebar desk={desk} onSearch={() => setSearching(true)} />
+      <Sidebar onSearch={() => setSearching(true)} />
       <div className="md:hidden">
-        <TabBar desk={desk} />
+        <TabBar />
       </div>
-      <TabSwitcher desk={desk} />
+      <TabSwitcher />
       <RepoContextMenu repos={desk.repos} />
       <main
         className={`mx-auto ${open || route.page === 'pull' ? 'max-w-[120rem]' : route.page === 'home' ? 'max-w-[96rem]' : 'max-w-4xl'} px-5 py-8 sm:px-8 sm:py-10`}
       >
         {open ? (
-          <RepoPage key={open.id} repo={open} desk={desk} onBack={back.go} backLabel={back.label} />
+          <RepoPage key={open.id} repo={open} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'pull' ? (
           <PullPage
             key={`${route.host}/${route.repo}#${route.number}`}
             pr={route}
-            desk={desk}
             onBack={back.go}
             backLabel={back.label}
           />
         ) : route.page === 'pulls' ? (
-          <Pulls desk={desk} repoFilter={route.repo} onBack={back.go} backLabel={back.label} />
+          <Pulls repoFilter={route.repo} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'issues' ? (
-          <Issues desk={desk} onBack={back.go} backLabel={back.label} />
+          <Issues onBack={back.go} backLabel={back.label} />
         ) : route.page === 'deployments' ? (
           <Deployments repoFilter={route.repo} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'ticket' ? (
-          <TicketPage key={route.key} ticketKey={route.key} desk={desk} onBack={back.go} backLabel={back.label} />
+          <TicketPage key={route.key} ticketKey={route.key} onBack={back.go} backLabel={back.label} />
         ) : route.page === 'settings' ? (
-          <Settings desk={desk} onBack={back.go} backLabel={back.label} />
+          <Settings onBack={back.go} backLabel={back.label} />
         ) : (
           <Home
-            desk={desk}
             onOpen={(id) => go({ page: 'repo', id })}
             onSettings={() => go({ page: 'settings' })}
             onPulls={() => go({ page: 'pulls' })}
@@ -193,10 +199,10 @@ export function App() {
           />
         </Dialog>
       )}
-      {recent && <RecentFiles desk={desk} onClose={() => setRecent(false)} />}
+      {recent && <RecentFiles onClose={() => setRecent(false)} />}
       {keys && <ShortcutSheet onClose={() => setKeys(false)} />}
-      <IssueHost desk={desk} />
-      <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />
+      <IssueHost />
+      <CommandPalette repo={open ?? null} enabled={route.page !== 'home' || !!open} />
       <Toasts toasts={desk.toasts} onDismiss={desk.dismissToast} />
     </div>
   )

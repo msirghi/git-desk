@@ -15,7 +15,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import type { Job, RepoSummary, TestRun } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { renderMarkdown } from '../../lib/markdown'
 import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
@@ -220,11 +220,8 @@ export function TestHistory({
   refresh: unknown
   actions: ReportActions
 }) {
-  const [runs, setRuns] = useState<TestRun[] | null>(null)
+  const { data: runs } = useApi(() => api.testRuns(repo.id).catch(() => []), [repo.id, refresh])
   const [open, setOpen] = useState<Loaded | null>(null)
-  useEffect(() => {
-    api.testRuns(repo.id).then(setRuns, () => setRuns([]))
-  }, [repo.id, refresh])
   if (!runs?.length) return null
   const show = (id: string) => api.testRun(id).then(setOpen, (e) => notify(errorText(e), 'error'))
   const act = (fn: (r: string) => void) => (r: string) => {

@@ -25,6 +25,7 @@ import { closeTab, currentTab, tabLabel, useTabs, type Tab } from '../lib/tabs'
 import type { Desk } from '../useDesk'
 import { setSidebarNarrow, useSidebarNarrow } from '../lib/sidebarNarrow'
 import { keys } from '../lib/keyLabel'
+import { useDeskContext } from '../app/DeskContext'
 
 const FOLDED = 'git-desk:sidebar-open-groups'
 const REPOS_OPEN = 'git-desk:sidebar-repos-open'
@@ -47,7 +48,8 @@ function pullOf(t: Tab, desk: Desk): PullRequest | undefined {
   )
 }
 
-function OpenItem({ t, i, desk }: { t: Tab; i: number; desk: Desk }) {
+function OpenItem({ t, i }: { t: Tab; i: number }) {
+  const desk = useDeskContext()
   const active = t.key === currentTab()
   const repo = t.key.startsWith('repo:')
   const name = tabLabel(t, desk.repos)
@@ -149,7 +151,8 @@ function RepoItem({
   )
 }
 
-export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }) {
+export function Sidebar({ onSearch }: { onSearch: () => void }) {
+  const desk = useDeskContext()
   const tabs = useTabs()
   const favs = useFavorites()
   const deploys = useAllDeployments()
@@ -195,7 +198,6 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
   if (narrow)
     return (
       <NarrowNav
-        desk={desk}
         tabs={tabs}
         repos={top}
         hash={hash}
@@ -218,7 +220,7 @@ export function Sidebar({ desk, onSearch }: { desk: Desk; onSearch: () => void }
           </h2>
           <ul aria-label="Open" className="flex flex-col gap-0.5">
             {tabs.map((t, i) => (
-              <OpenItem key={t.key} t={t} i={i} desk={desk} />
+              <OpenItem key={t.key} t={t} i={i} />
             ))}
           </ul>
           <div className="mx-2 my-2.5 h-px bg-line" />
@@ -371,7 +373,6 @@ const rail = 'relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-
 
 /** The sidebar narrowed to icons: open tabs, the sections, repositories as initials. */
 function NarrowNav({
-  desk,
   tabs,
   repos,
   hash,
@@ -380,7 +381,6 @@ function NarrowNav({
   failed,
   onSearch,
 }: {
-  desk: Desk
   tabs: Tab[]
   repos: RepoSummary[]
   hash: string
@@ -389,6 +389,7 @@ function NarrowNav({
   failed: boolean
   onSearch: () => void
 }) {
+  const desk = useDeskContext()
   const at = (on: boolean) => cx(rail, on && 'bg-sunken text-ink')
   const link = (href: string, on: boolean, label: string, icon: React.ReactNode, badge?: React.ReactNode) => (
     <a href={href} className={at(on)} title={label} aria-label={label} aria-current={on ? 'page' : undefined}>

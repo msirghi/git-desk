@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { Archive, Loader2 } from 'lucide-react'
 import type { FileChange, RepoSummary } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
-import type { Desk } from '../../useDesk'
 import { Button, FileIcon } from '../../ui'
+import { useDeskContext } from '../../app/DeskContext'
 
-export function NewStash({ repo, desk, onDone }: { repo: RepoSummary; desk: Desk; onDone: () => void }) {
+export function NewStash({ repo, onDone }: { repo: RepoSummary; onDone: () => void }) {
+  const desk = useDeskContext()
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState('')

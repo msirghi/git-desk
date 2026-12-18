@@ -8,12 +8,13 @@ import type { FileChange, RepoSummary, Stash, Worktree } from '../../shared/type
 import { Review } from '../components/Review'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { BranchName, Button, Confirm } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
 const tilde = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, '~')
 
-export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
+export function Stashes({ repo }: { repo: RepoSummary }) {
+  const desk = useDeskContext()
   const [list, setList] = useState<Stash[] | null>(null)
   const [trees, setTrees] = useState<Worktree[] | null>(null)
   const [open, setOpen] = useState<number | null>(null)
@@ -58,7 +59,7 @@ export function Stashes({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
           </Button>
         )}
       </div>
-      {creating && <NewStash repo={repo} desk={desk} onDone={() => setCreating(false)} />}
+      {creating && <NewStash repo={repo} onDone={() => setCreating(false)} />}
       {!list ? (
         <Loading />
       ) : !list.length ? (

@@ -49,6 +49,7 @@ import { TerminalDock } from '../components/terminal/TerminalDock'
 import { DeployedLine, RepoDeployments } from './Deployments'
 import { MENU_ITEM, MenuButton } from '../components/MenuButton'
 import { REPO_TABS, REPO_TAB_GROUPS, REPO_TAB_ICON, REPO_TAB_LABEL, startTab, type RepoTab } from '../lib/repoTabs'
+import { useDeskContext } from '../app/DeskContext'
 
 type Tab = RepoTab
 const TABS = REPO_TABS
@@ -249,15 +250,14 @@ function BranchPullChip({ pull }: { pull: BranchPull }) {
 
 export function RepoPage({
   repo,
-  desk,
   onBack,
   backLabel = 'Your work',
 }: {
   repo: RepoSummary
-  desk: Desk
   onBack: () => void
   backLabel?: string
 }) {
+  const desk = useDeskContext()
   const [tab, setTab] = useState<Tab>(() => tabInHash() ?? startTab(repo.changed))
   useEffect(() => {
     // "?tab=changes" in the address opens a tab (after a cherry-pick stopped on conflicts)
@@ -344,7 +344,7 @@ export function RepoPage({
       </div>
 
       {quickOpen && <QuickOpen repoId={repo.id} repoName={repo.name} onClose={() => setQuickOpen(false)} />}
-      {undo && <UndoDialog repo={repo} desk={desk} onClose={() => setUndo(false)} />}
+      {undo && <UndoDialog repo={repo} onClose={() => setUndo(false)} />}
       {branchFrom && (
         <BranchDialog
           repoName={repo.name}
@@ -440,15 +440,15 @@ export function RepoPage({
         </div>
       </div>
       <div className="mt-3 border-t border-line" />
-      <BisectBar repo={repo} desk={desk} />
+      <BisectBar repo={repo} />
       {repo.error && <div className="mt-4 rounded-lg bg-del-soft px-3 py-2 text-[13px] text-del">{repo.error}</div>}
 
       <div id="repo-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-5">
-        {tab === 'changes' && <Changes repo={repo} desk={desk} onBack={onBack} backLabel={backLabel} />}
-        {tab === 'commits' && <Commits repo={repo} desk={desk} />}
-        {tab === 'branches' && <Branches repo={repo} desk={desk} />}
-        {tab === 'compare' && <Compare repo={repo} desk={desk} onBack={onBack} backLabel={backLabel} />}
-        {tab === 'stash' && <Stashes repo={repo} desk={desk} />}
+        {tab === 'changes' && <Changes repo={repo} onBack={onBack} backLabel={backLabel} />}
+        {tab === 'commits' && <Commits repo={repo} />}
+        {tab === 'branches' && <Branches repo={repo} />}
+        {tab === 'compare' && <Compare repo={repo} onBack={onBack} backLabel={backLabel} />}
+        {tab === 'stash' && <Stashes repo={repo} />}
         {tab === 'files' && <Files repo={repo} />}
         {tab === 'scripts' && <Scripts repo={repo} />}
         {tab === 'copilot' && <Copilot repo={repo} />}
@@ -459,17 +459,8 @@ export function RepoPage({
   )
 }
 
-function Changes({
-  repo,
-  desk,
-  onBack,
-  backLabel,
-}: {
-  repo: RepoSummary
-  desk: Desk
-  onBack: () => void
-  backLabel: string
-}) {
+function Changes({ repo, onBack, backLabel }: { repo: RepoSummary; onBack: () => void; backLabel: string }) {
+  const desk = useDeskContext()
   const [files, setFiles] = useState<FileChange[] | null>(null)
   const [committing, setCommitting] = useState(false)
   useAsk('commit', () => setCommitting(true))

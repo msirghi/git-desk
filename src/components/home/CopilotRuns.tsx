@@ -5,7 +5,7 @@ import { Bot, CircleCheck, CircleX, Loader2 } from 'lucide-react'
 import type { Job } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { ago } from '../../lib/time'
-import type { Desk } from '../../useDesk'
+import { useDeskContext } from '../../app/DeskContext'
 
 function useAgentRuns(): Job[] {
   const [runs, setRuns] = useState<Job[]>([])
@@ -32,7 +32,8 @@ function useAgentRuns(): Job[] {
   return runs
 }
 
-export function CopilotRuns({ desk }: { desk: Desk }) {
+export function CopilotRuns() {
+  const desk = useDeskContext()
   const runs = useAgentRuns()
   if (!runs.length) return null
   const repos = new Map((desk.repos ?? []).map((r) => [r.id, r]))

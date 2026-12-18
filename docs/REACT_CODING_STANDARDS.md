@@ -316,8 +316,7 @@ Measure first; optimise only what the React Profiler shows as slow.
 - A bug fix comes with a test that fails without it.
 - `pnpm test` runs everything.
 
-Vitest and React Testing Library are not installed yet: they arrive with the first hook test
-(step 4 of the clean-up plan). Until then, pure logic is tested with `node --test` in `test/`.
+Vitest (jsdom) runs `src/**/*.test.{ts,tsx}`; `node --test` runs `test/`. `pnpm test` runs both.
 
 ---
 
@@ -404,12 +403,12 @@ Measured on 18 December 2026, v0.48.1. These are the gaps the clean-up plan clos
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | By feature, folder per component | `src/components`, `src/pages`, `src/lib` by type; one file per component                                                                                                                                                                                                   |
 | 300-line cap                     | 13 files over it: `ui.tsx` 906, `Files.tsx` 672, `Home.tsx` 659, `RepoPage.tsx` 648, `Review.tsx` 568, `Settings.tsx` 537, `BranchTest.tsx` 536, `Deployments.tsx` 514, `PullPage.tsx` 491, `Sidebar.tsx` 484, `TerminalDock.tsx` 466, `Search.tsx` 456, `Copilot.tsx` 370 |
-| Logic in hooks, `useApi`         | 134 `useEffect` calls, most in components; no shared request hook                                                                                                                                                                                                          |
-| No `desk` prop drilling          | `desk={desk}` in 44 places, 29 files take the whole `desk`                                                                                                                                                                                                                 |
+| Logic in hooks, `useApi`         | `useApi` in `lib/api` (step 4), used by 9 components; 124 `useEffect` calls left, many of them loads still to move                                                                                                                                                         |
+| No `desk` prop drilling          | Done in step 4: `useDeskContext()` everywhere                                                                                                                                                                                                                              |
 | `lib/storage` only               | 103 direct `localStorage` calls in ~25 wrappers                                                                                                                                                                                                                            |
 | No empty `catch {}`              | 28 in `src`                                                                                                                                                                                                                                                                |
 | Error boundary per page          | none                                                                                                                                                                                                                                                                       |
-| Component and hook tests         | none; pure logic only (`test/`)                                                                                                                                                                                                                                            |
+| Component and hook tests         | Vitest + React Testing Library set up; `useApi` has tests; no component tests yet                                                                                                                                                                                          |
 | a11y lint                        | `jsx-a11y` not enabled; turning it on reports ~100 warnings (role on non-interactive elements, click without key handlers)                                                                                                                                                 |
 | Already met                      | no `any`, no `export default`, Tailwind tokens, `useDialog` focus trap, global focus ring                                                                                                                                                                                  |
 

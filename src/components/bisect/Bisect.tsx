@@ -2,28 +2,22 @@
 // then answer Good / Bad on each commit git checks out (or let a script answer).
 import { useEffect, useState } from 'react'
 import { Bug, Check, Loader2, Play, SkipForward, X } from 'lucide-react'
-import type { BisectState, Commit, ProjectScripts, RepoSummary } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import type { Commit, RepoSummary } from '../../../shared/types.ts'
+import { api, useApi } from '../../lib/api'
 import { short } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
-import type { Desk } from '../../useDesk'
 import { Button } from '../../ui'
 import { Dialog } from '../Dialog'
+import { useDeskContext } from '../../app/DeskContext'
 
 /** The bar over the tabs while a bisect runs. */
-export function BisectBar({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
-  const [st, setSt] = useState<BisectState | null>(null)
-  const [scripts, setScripts] = useState<ProjectScripts | null>(null)
+export function BisectBar({ repo }: { repo: RepoSummary }) {
+  const desk = useDeskContext()
+  const { data: st, setData: setSt } = useApi(() => api.bisect(repo.id).catch(() => null), [repo.id, desk.version])
   const [script, setScript] = useState('')
   const [busy, setBusy] = useState(false)
-  const { version, bump } = desk
-  useEffect(() => {
-    api.bisect(repo.id).then(setSt, () => setSt(null))
-  }, [repo.id, version])
-  useEffect(() => {
-    if (!st?.active || scripts) return
-    api.scripts(repo.id).then(setScripts, () => {})
-  }, [repo.id, st?.active, scripts])
+  const { bump } = desk
+  const { data: scripts } = useApi(st?.active ? () => api.scripts(repo.id) : null, [repo.id, !!st?.active])
   if (!st?.active) return null
 
   const step = async (op: 'good' | 'bad' | 'skip' | 'reset' | 'run') => {
@@ -105,17 +99,8 @@ export function BisectBar({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
 }
 
 /** Start: this commit is broken; which one still worked? */
-export function StartBisect({
-  repo,
-  commit,
-  desk,
-  onClose,
-}: {
-  repo: RepoSummary
-  commit: Commit
-  desk: Desk
-  onClose: () => void
-}) {
+export function StartBisect({ repo, commit, onClose }: { repo: RepoSummary; commit: Commit; onClose: () => void }) {
+  const desk = useDeskContext()
   const [good, setGood] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {

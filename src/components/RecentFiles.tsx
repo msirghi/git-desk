@@ -7,11 +7,12 @@ import { cx } from '../lib/format'
 import { errorText, notify } from '../lib/notify'
 import { useRecentFiles, type RecentFile } from '../lib/recentFiles'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { Dialog } from './Dialog'
 import { keys } from '../lib/keyLabel'
+import { useDeskContext } from '../app/DeskContext'
 
-export function RecentFiles({ desk, onClose }: { desk: Desk; onClose: () => void }) {
+export function RecentFiles({ onClose }: { onClose: () => void }) {
+  const desk = useDeskContext()
   const all = useRecentFiles()
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)

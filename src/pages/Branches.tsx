@@ -8,10 +8,11 @@ import { api } from '../lib/api'
 import { useListNav } from '../lib/useListNav'
 import { cx } from '../lib/format'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { Button, Confirm } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
-export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
+export function Branches({ repo }: { repo: RepoSummary }) {
+  const desk = useDeskContext()
   const [list, setList] = useState<Branch[] | null>(null)
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState<string | null>(null)

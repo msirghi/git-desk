@@ -3,12 +3,11 @@
 import { Download, Loader2, RefreshCw, Settings } from 'lucide-react'
 import { MENU_ITEM, MenuLine } from '../../../../components/MenuButton'
 import { cx } from '../../../../lib/format'
-import { placeMenu, useContextMenu } from '../../../../lib/useContextMenu'
+import { useContextMenu } from '../../../../lib/useContextMenu'
 import { useUpdate } from '../../hooks/useUpdate'
 import { UpdateStatus } from './UpdateStatus'
 
 const W = 240
-const H = 170
 
 const pickSettings = (target: HTMLElement) => (target.closest('a[href="#/settings"]') ? true : null)
 
@@ -20,8 +19,8 @@ export function SettingsMenu() {
       ref={box}
       role="menu"
       aria-label="Settings and updates"
-      style={{ ...placeMenu(at, W, H), width: W }}
-      className="fixed z-[60] rounded-lg border border-line bg-surface p-1 shadow-xl"
+      style={{ width: W }}
+      className="fixed top-0 left-0 z-[60] rounded-lg border border-line bg-surface p-1 shadow-xl"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* mounted on each opening, so every right-click asks GitHub afresh */}

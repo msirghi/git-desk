@@ -6,7 +6,7 @@ import type { CleanupRepo } from '../../shared/types.ts'
 import { api, useApi } from '../lib/api'
 import { errorText, notify } from '../lib/notify'
 import { Button } from '../ui'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { useDeskContext } from '../app/DeskContext'
 
 export function CleanupButton() {

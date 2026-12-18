@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { jiraApi, openIssue, useJiraSettings } from '../../lib/jira'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 
 const PROJECT_KEY = 'git-desk:jira-project'
 const field =

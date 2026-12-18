@@ -9,7 +9,7 @@ import { openFile } from '../../lib/editor'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { MENU_ITEM } from '../MenuButton'
 
 function useImpact(repoId: string, paths: string[] | null) {

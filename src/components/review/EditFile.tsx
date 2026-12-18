@@ -4,7 +4,7 @@ import { Loader2, Save } from 'lucide-react'
 import { api, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { keys } from '../../lib/keyLabel'
 
 export function EditFile({

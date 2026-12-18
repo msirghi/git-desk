@@ -2,8 +2,8 @@
 // backdrop that closes it on click, and the keyboard rules of useDialog.
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cx } from '../lib/format'
-import { useDialog } from '../lib/useDialog'
+import { cx } from '../../lib/format'
+import { useDialog } from '../../lib/useDialog'
 
 const OVERLAY = {
   center: 'grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/40 p-4',

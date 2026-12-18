@@ -18,7 +18,7 @@ import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
 import { ago } from '../../lib/time'
 import { Button } from '../../ui'
-import { Dialog } from '../../components/Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { keys } from '../../lib/keyLabel'
 
 /** The card on the Copilot tab. */

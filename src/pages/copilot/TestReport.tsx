@@ -21,7 +21,7 @@ import { errorText, notify } from '../../lib/notify'
 import { cx } from '../../lib/format'
 import { ago } from '../../lib/time'
 import { Button } from '../../ui'
-import { Dialog } from '../../components/Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { ImageViewer, type Shot } from '../../components/ImageViewer'
 
 type Loaded = { run: TestRun; report: string; previous: TestRun | null }

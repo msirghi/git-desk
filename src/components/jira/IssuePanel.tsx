@@ -5,7 +5,7 @@ import { Bot, Copy, ExternalLink, FileText, GitBranch, GitPullRequest, Loader2, 
 import type { RepoSummary } from '../../../shared/types.ts'
 import { OPEN_ISSUE, jiraOn, useJiraSettings } from '../../lib/jira'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { StatusPill } from './IssueChip'
 import { useIssuePanel } from './useIssuePanel'
 import { PostUpdate, Related } from './IssueExtras'

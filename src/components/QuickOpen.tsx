@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText, Loader2, Search } from 'lucide-react'
 import { cx } from '../lib/format'
 import { filesOf, findFiles, openFile } from '../lib/repoFiles'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { keys } from '../lib/keyLabel'
 
 const RECENT = (id: string) => `git-desk:quick-open:${id}`

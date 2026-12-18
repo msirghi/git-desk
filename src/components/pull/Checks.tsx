@@ -1,5 +1,5 @@
 // The pull request's checks, with the log of a failed GitHub Actions job one click away.
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { useState } from 'react'
 import { CircleCheck, CircleDot, CircleX, ExternalLink, Loader2, RefreshCw, ScrollText, X } from 'lucide-react'
 import type { CheckRun } from '../../../shared/types.ts'

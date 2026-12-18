@@ -1,7 +1,7 @@
 // "?" anywhere: every keyboard shortcut of the app on one sheet, grouped by where it works.
 import { Keyboard } from 'lucide-react'
 import { SHORTCUTS } from './review/useReviewNav'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { IS_MAC, keys } from '../lib/keyLabel'
 
 const GROUPS: { title: string; keys: [string, string][] }[] = [

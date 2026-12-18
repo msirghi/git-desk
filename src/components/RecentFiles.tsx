@@ -7,7 +7,7 @@ import { cx } from '../lib/format'
 import { errorText, notify } from '../lib/notify'
 import { useRecentFiles, type RecentFile } from '../lib/recentFiles'
 import { ago } from '../lib/time'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { keys } from '../lib/keyLabel'
 import { useDeskContext } from '../app/DeskContext'
 

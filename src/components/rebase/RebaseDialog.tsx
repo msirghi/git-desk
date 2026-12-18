@@ -1,7 +1,7 @@
 // Rewrite the latest commits with the mouse: drag to reorder, then pick, reword, squash
 // (join into the commit above, keeping both messages), fixup (join, drop this message)
 // or drop each one. Runs as one `git rebase -i`, local changes are put aside meanwhile.
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, History, Loader2 } from 'lucide-react'
 import type { Commit, RebaseStep, RepoSummary } from '../../../shared/types.ts'

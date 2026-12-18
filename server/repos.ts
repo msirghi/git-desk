@@ -54,10 +54,22 @@ function scan(root: string, found: Map<string, RepoRef>) {
   visit(root, 2)
 }
 
-export function listRepos(): RepoRef[] {
+const SCAN_MS = 30_000
+let scanned: { roots: string; at: number; repos: readonly RepoRef[] } | null = null
+
+/**
+ * Repositories in the folders from Settings. Scanning walks the disk, so the list is kept
+ * for 30 seconds, or until the folders change; `fresh` scans again now.
+ */
+export function listRepos(fresh = false): readonly RepoRef[] {
+  const roots = readConfig().roots
+  const key = roots.join('\0')
+  if (!fresh && scanned?.roots === key && Date.now() - scanned.at < SCAN_MS) return scanned.repos
   const found = new Map<string, RepoRef>()
-  for (const root of readConfig().roots) scan(root, found)
-  return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+  for (const root of roots) scan(root, found)
+  const repos = [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+  scanned = { roots: key, at: Date.now(), repos }
+  return repos
 }
 
 export function countRepos(root: string): number {
@@ -96,8 +108,11 @@ export function remoteOf(repo: RepoRef): { host: string; slug: string } | null {
   return value
 }
 
+/** A repository by id. One that is new, moved or deleted since the last scan triggers a fresh one. */
 export function findRepo(id: string): RepoRef {
-  const repo = listRepos().find((r) => r.id === id)
+  const known = listRepos().find((r) => r.id === id)
+  if (known && existsSync(join(known.path, '.git'))) return known
+  const repo = listRepos(true).find((r) => r.id === id)
   if (!repo) throw new GitError('Repository not found')
   return repo
 }

@@ -1,12 +1,12 @@
 // Everything Reef keeps on disk, in ~/.git-desk: which folders to scan, which diffs
 // were marked as viewed, and the access token. Nothing leaves this machine.
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import type { RepoSettings } from '../shared/types.ts'
+import { HOME_DIR, ensureHome, readJson, writeFileAtomic, writeJson } from './storage.ts'
 
-export const HOME_DIR = process.env.GIT_DESK_HOME ?? join(homedir(), '.git-desk')
 const CONFIG = join(HOME_DIR, 'config.json')
 const REVIEWED = join(HOME_DIR, 'reviewed.json')
 const TOKEN = join(HOME_DIR, 'token')
@@ -24,23 +24,6 @@ export interface Config {
   snapshotEvery: number
   /** Per repository path. */
   repos: Record<string, RepoSettings>
-}
-
-function ensureDir() {
-  if (!existsSync(HOME_DIR)) mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 })
-}
-
-function readJson<T>(file: string, fallback: T): T {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8')) as T
-  } catch {
-    return fallback
-  }
-}
-
-function writeJson(file: string, data: unknown) {
-  ensureDir()
-  writeFileSync(file, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 })
 }
 
 export function expandHome(p: string): string {
@@ -121,13 +104,13 @@ export function removeRoot(path: string): Config {
 
 /** Token that the browser must present (as a cookie). Created once, kept private. */
 export function readToken(): string {
-  ensureDir()
+  ensureHome()
   if (existsSync(TOKEN)) {
     const t = readFileSync(TOKEN, 'utf8').trim()
     if (t.length >= 32) return t
   }
   const t = randomBytes(24).toString('hex')
-  writeFileSync(TOKEN, t + '\n', { mode: 0o600 })
+  writeFileAtomic(TOKEN, t + '\n')
   return t
 }
 

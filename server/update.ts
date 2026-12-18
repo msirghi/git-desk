@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ReleaseNote } from '../shared/types.ts'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR, readJson, writeJson } from './storage.ts'
 import { ensureReefCommand } from './launcher.ts'
 
 declare const __GIT_DESK_VERSION__: string | undefined
@@ -51,12 +51,7 @@ interface Check {
 
 /** Latest released version, asked from GitHub at most once a day (or when forced). */
 export async function latestVersion(force = false): Promise<string | null> {
-  let cached: Check | null = null
-  try {
-    cached = JSON.parse(readFileSync(CHECK_FILE, 'utf8')) as Check
-  } catch {
-    /* first check */
-  }
+  const cached = readJson<Check | null>(CHECK_FILE, null)
   if (!force && cached && Date.now() - cached.checkedAt < DAY) return cached.latest
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
@@ -64,7 +59,7 @@ export async function latestVersion(force = false): Promise<string | null> {
       signal: AbortSignal.timeout(8000),
     })
     const latest = res.ok ? ((await res.json()) as { tag_name: string }).tag_name.replace(/^v/, '') : null
-    writeFileSync(CHECK_FILE, JSON.stringify({ checkedAt: Date.now(), latest }))
+    writeJson(CHECK_FILE, { checkedAt: Date.now(), latest })
     return latest
   } catch {
     return cached?.latest ?? null // offline: keep what we knew
@@ -85,12 +80,7 @@ export function cleanNotes(body: string): string {
 /** The latest releases on GitHub, newest first: asked at most every few hours, or when forced. */
 export async function releaseNotes(force = false): Promise<ReleaseNote[]> {
   type Cache = { checkedAt: number; notes: ReleaseNote[] }
-  let cached: Cache | null = null
-  try {
-    cached = JSON.parse(readFileSync(NOTES_FILE, 'utf8')) as Cache
-  } catch {
-    /* first look */
-  }
+  const cached = readJson<Cache | null>(NOTES_FILE, null)
   // A version newer than the list (just updated) means the list is old.
   const stale = !cached?.notes.length || newer(VERSION, cached.notes[0].version)
   if (!force && cached && !stale && Date.now() - cached.checkedAt < NOTES_MS) return cached.notes
@@ -116,7 +106,7 @@ export async function releaseNotes(force = false): Promise<ReleaseNote[]> {
         body: cleanNotes(r.body ?? ''),
         url: r.html_url,
       }))
-    writeFileSync(NOTES_FILE, JSON.stringify({ checkedAt: Date.now(), notes }))
+    writeJson(NOTES_FILE, { checkedAt: Date.now(), notes })
     return notes
   } catch (e) {
     if (cached) return cached.notes // offline: what we knew
@@ -204,7 +194,7 @@ export async function install(source?: string): Promise<string> {
     if (existsSync(APP_DIR)) renameSync(APP_DIR, old)
     renameSync(unpacked, APP_DIR)
     rmSync(old, { recursive: true, force: true })
-    writeFileSync(CHECK_FILE, JSON.stringify({ checkedAt: Date.now(), latest: version }))
+    writeJson(CHECK_FILE, { checkedAt: Date.now(), latest: version })
     try {
       ensureReefCommand()
     } catch {

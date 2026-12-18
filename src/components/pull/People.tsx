@@ -40,10 +40,10 @@ export function People({ pr, detail, onChange }: { pr: PullKey; detail: PullDeta
   const unused = (labels ?? []).filter((l) => !detail.labels.some((x) => x.name === l.name))
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
+    <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-ink3">Reviewers</span>
-        {!detail.reviewers.length && <span className="text-ink3">none</span>}
+        {!detail.reviewers.length && !open && <span className="text-ink3">none</span>}
         {detail.reviewers.map((r) => (
           <span key={r.login} className={chip} title={`${r.login}: ${STATE[r.state].text}`}>
             {STATE[r.state].icon} {r.login}
@@ -96,7 +96,7 @@ export function People({ pr, detail, onChange }: { pr: PullKey; detail: PullDeta
 
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-ink3">Labels</span>
-        {!detail.labels.length && <span className="text-ink3">none</span>}
+        {!detail.labels.length && !open && <span className="text-ink3">none</span>}
         {detail.labels.map((l) => (
           <span key={l.name} className={chip}>
             <span className="size-2 rounded-full" style={{ background: `#${l.color}` }} /> {l.name}

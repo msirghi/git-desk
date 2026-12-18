@@ -1,4 +1,4 @@
-import { ExternalLink, FlaskConical, GitBranch, Loader2, MessageSquarePlus, Send } from 'lucide-react'
+import { Loader2, MessageSquarePlus, Send } from 'lucide-react'
 
 import type { DiffLine } from '../../../../../shared/types.ts'
 
@@ -6,10 +6,10 @@ import { type PullKey } from '../../../../lib/api'
 import { Button } from '../../../../ui'
 
 import { Checks } from '../../../../components/pull/Checks'
-import { Conversation, Description, StateButtons } from '../../../../components/pull/Conversation'
-import { ForAgentButton } from '../../../../components/pull/ForAgent'
+import { Conversation, Description } from '../../../../components/pull/Conversation'
 import { MergeButton } from '../../../../components/pull/MergeButton'
 import { People } from '../../../../components/pull/People'
+import { PullActions } from './PullActions'
 import { PullMeta } from './PullMeta'
 import { Review } from '../../../review'
 
@@ -83,15 +83,6 @@ export function PullPage({ pr, onBack, backLabel = 'Pull requests' }: PullPagePr
           <PullMeta repo={pr.repo} detail={detail} summary={summary ?? undefined} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={detail.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] text-ink2 hover:bg-sunken hover:text-ink"
-          >
-            <ExternalLink size={14} /> GitHub
-          </a>
-          <StateButtons pr={pr} detail={detail} onChange={load} />
           {detail.state === 'open' && (
             <MergeButton
               pr={pr}
@@ -108,21 +99,6 @@ export function PullPage({ pr, onBack, backLabel = 'Pull requests' }: PullPagePr
               }}
             />
           )}
-          {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} />}
-          {detail.localRepoId && detail.state === 'open' && (
-            <Button
-              onClick={() => void testPull()}
-              disabled={!!busy}
-              title="Test it with Copilot in a folder of its own (test/pr-N): your own work stays as it is"
-            >
-              {busy === 'test' ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />} Test
-            </Button>
-          )}
-          {detail.localRepoId && (
-            <Button onClick={() => void checkout()} disabled={!!busy}>
-              {busy === 'checkout' ? <Loader2 size={14} className="animate-spin" /> : <GitBranch size={14} />} Check out
-            </Button>
-          )}
           {detail.state === 'open' && (
             <Button kind="primary" onClick={() => setSubmitOpen(!submitOpen)}>
               <Send size={14} /> Review
@@ -131,6 +107,14 @@ export function PullPage({ pr, onBack, backLabel = 'Pull requests' }: PullPagePr
               )}
             </Button>
           )}
+          <PullActions
+            pr={pr}
+            detail={detail}
+            busy={busy}
+            onTest={() => void testPull()}
+            onCheckout={() => void checkout()}
+            onChange={load}
+          />
         </div>
       </div>
 

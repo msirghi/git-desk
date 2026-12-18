@@ -1,5 +1,5 @@
-// Under a pull request's title: its state, repository and author on one line; the branches
-// and the Jira ticket on the next, each in a chip that keeps its own line short.
+// Under a pull request's title, on one line that wraps: its state, repository, author,
+// branches and Jira ticket (key and status; its summary is most often the title again).
 import { ArrowLeft, Copy, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft } from 'lucide-react'
 import type { PullDetail, PullRequest } from '../../../../../../shared/types.ts'
 import { cx } from '../../../../../lib/format'
@@ -29,11 +29,10 @@ export function PullMeta({ repo, detail, summary }: PullMetaProps) {
             <PullStatus pull={summary} labelled />
           </>
         )}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className="text-ink3">·</span>
         <Branches base={detail.baseRef} head={detail.headRef} />
         <span className="inline-flex max-w-full min-w-0">
-          <IssueChip text={`${detail.headRef} ${detail.title}`} withSummary />
+          <IssueChip text={`${detail.headRef} ${detail.title}`} />
         </span>
       </div>
     </>

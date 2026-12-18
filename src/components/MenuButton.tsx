@@ -15,6 +15,7 @@ export function MenuButton({
   children,
   align = 'right',
   width = 'w-60',
+  buttonClassName,
 }: {
   /** Shown on the button; leave it out for an icon alone. */
   label?: string
@@ -23,6 +24,8 @@ export function MenuButton({
   children: ReactNode
   align?: 'left' | 'right'
   width?: string
+  /** Extra classes for the button, e.g. to match the size of the buttons beside it. */
+  buttonClassName?: string
 }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -53,6 +56,7 @@ export function MenuButton({
           'flex h-7 shrink-0 items-center gap-1 rounded-md text-[12px] font-medium',
           label ? 'px-2' : 'w-7 justify-center',
           open ? 'bg-sunken text-ink' : 'text-ink3 hover:bg-sunken hover:text-ink',
+          buttonClassName,
         )}
       >
         {icon}

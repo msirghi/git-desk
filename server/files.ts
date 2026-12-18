@@ -114,6 +114,32 @@ function run(cmd: string, args: string[]): Promise<boolean> {
   })
 }
 
+/** Opened in the app the system picks for them: what they hold is only looked at, never run. */
+const VIEW_ONLY = new Set(
+  'png jpg jpeg gif webp bmp tif tiff heic ico avif pdf mp3 m4a wav flac ogg aac mp4 m4v mov webm mkv avi'.split(' '),
+)
+/** Never handed to xdg-open: it would start them, or what they point at. */
+const LAUNCHES = new Set('desktop appimage jar run bin exe msi deb rpm flatpakref'.split(' '))
+
+/**
+ * How the system's own app opens a file of a repository, which anyone may have written. The
+ * system's choice for a .command, .app, .terminal, .scpt or .py is to run it, so on macOS only
+ * pictures, PDFs and media go to their app and everything else to the text editor (open -t);
+ * on Linux, where xdg-open has no such switch, a program or launcher is refused.
+ */
+export function systemOpen(
+  file: string,
+  how: { platform?: NodeJS.Platform; isFile: boolean; executable: boolean },
+): [string, string[]] {
+  const platform = how.platform ?? process.platform
+  if (!how.isFile) throw new GitError('Only a file opens in the default app')
+  const ext = /\.([^./\\]+)$/.exec(file)?.[1]?.toLowerCase() ?? ''
+  if (platform === 'darwin') return ['open', VIEW_ONLY.has(ext) && !how.executable ? [file] : ['-t', file]]
+  if (how.executable || LAUNCHES.has(ext))
+    throw new GitError('This file is a program: Reef does not start it. Pick an editor in Settings to open it.')
+  return ['xdg-open', [file]]
+}
+
 /** Opens the file at a line in the chosen editor: its command-line launcher, or the app. */
 export async function openInEditor(repo: RepoRef, path: string, line: number, editor: EditorId): Promise<void> {
   const e = EDITORS[editor]
@@ -121,7 +147,9 @@ export async function openInEditor(repo: RepoRef, path: string, line: number, ed
   const file = inTree(repo, path)
   const n = Number.isInteger(line) && line > 0 ? line : 1
   if (editor === 'system') {
-    if (await run(process.platform === 'darwin' ? 'open' : 'xdg-open', [file])) return
+    const st = statSync(file)
+    const [cmd, args] = systemOpen(file, { isFile: st.isFile(), executable: (st.mode & 0o111) !== 0 })
+    if (await run(cmd, args)) return
     throw new GitError('Could not open the file')
   }
   if (await run(e.cli, e.args(file, n))) return

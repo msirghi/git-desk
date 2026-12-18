@@ -1,73 +1,30 @@
 // Right-click a project anywhere (the sidebar, the start page, open tabs, a switcher) to
 // open it straight on one of its tabs. A menu at the pointer; ↑ ↓ and Enter work too.
-import { useEffect, useRef, useState } from 'react'
 import type { RepoSummary } from '../../shared/types.ts'
 import { cx } from '../lib/format'
+import { placeMenu, useContextMenu } from '../lib/useContextMenu'
 import { REPO_TABS, REPO_TAB_GROUPS, REPO_TAB_ICON, REPO_TAB_LABEL, type RepoTab } from '../lib/repoTabs'
 import { MENU_ITEM, MenuLine } from './MenuButton'
 
 const W = 208
 
 export function RepoContextMenu({ repos }: { repos: RepoSummary[] | null }) {
-  const [at, setAt] = useState<{ id: string; x: number; y: number } | null>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const reposRef = useRef(repos)
-  useEffect(() => {
-    reposRef.current = repos
+  const { at, box, close } = useContextMenu((target) => {
+    const link = target.closest<HTMLAnchorElement>('a[href*="#/repo/"]')
+    const id = link && /#\/repo\/([0-9a-f]{10})/.exec(link.getAttribute('href') ?? '')?.[1]
+    return id && repos?.some((r) => r.id === id) ? id : null
   })
 
-  useEffect(() => {
-    const onMenu = (e: MouseEvent) => {
-      const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#/repo/"]')
-      const id = link && /#\/repo\/([0-9a-f]{10})/.exec(link.getAttribute('href') ?? '')?.[1]
-      if (!id || !reposRef.current?.some((r) => r.id === id)) return
-      e.preventDefault()
-      setAt({ id, x: e.clientX, y: e.clientY })
-    }
-    document.addEventListener('contextmenu', onMenu)
-    return () => document.removeEventListener('contextmenu', onMenu)
-  }, [])
-
-  useEffect(() => {
-    if (!at) return
-    const close = () => setAt(null)
-    const away = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) close()
-    }
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return close()
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-      e.preventDefault()
-      const items = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
-      const i = items.indexOf(document.activeElement as HTMLElement)
-      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
-    }
-    document.addEventListener('pointerdown', away, true)
-    document.addEventListener('keydown', key, true)
-    window.addEventListener('blur', close)
-    window.addEventListener('resize', close)
-    document.addEventListener('scroll', close, true)
-    box.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-    return () => {
-      document.removeEventListener('pointerdown', away, true)
-      document.removeEventListener('keydown', key, true)
-      window.removeEventListener('blur', close)
-      window.removeEventListener('resize', close)
-      document.removeEventListener('scroll', close, true)
-    }
-  }, [at])
-
   if (!at) return null
-  const repo = repos?.find((r) => r.id === at.id)
+  const repo = repos?.find((r) => r.id === at.value)
   if (!repo) return null
   const open = (t: RepoTab) => {
-    setAt(null)
+    close()
     location.hash = `/repo/${repo.id}?tab=${t}`
   }
   // the menu stays on screen: it opens up or to the left near an edge
   const h = 36 + REPO_TABS.length * 30 + 10
-  const left = Math.min(at.x, window.innerWidth - W - 8)
-  const top = at.y + h > window.innerHeight - 8 ? Math.max(8, at.y - h) : at.y
+  const { left, top } = placeMenu(at, W, h)
   return (
     <div
       ref={box}

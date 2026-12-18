@@ -10,7 +10,7 @@ import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
 import { useListNav } from '../../lib/useListNav'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { useMarkdownViewer } from './useMarkdownViewer'
 import { MENU_ITEM } from '../MenuButton'
 

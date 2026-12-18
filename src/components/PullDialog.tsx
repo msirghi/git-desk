@@ -1,7 +1,7 @@
 // Open a pull request for the current branch: title and description start from its
 // commits; the branch is pushed first if it needs to be.
 import { notify } from '../lib/notify'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { useEffect, useState } from 'react'
 import { GitPullRequest, Loader2 } from 'lucide-react'
 import type { PullDefaults, RepoSummary } from '../../shared/types.ts'

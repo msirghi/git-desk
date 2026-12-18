@@ -7,7 +7,7 @@ import { api, useApi } from '../../lib/api'
 import { short } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { useDeskContext } from '../../app/DeskContext'
 
 /** The bar over the tabs while a bisect runs. */

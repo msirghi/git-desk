@@ -7,7 +7,7 @@ import type { ConversationComment, PullComment, PullDetail } from '../../../shar
 import { api, type PullKey } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { useDeskContext } from '../../app/DeskContext'
 
 /** The code on a line of the pull request's diff, when it is in a hunk. */

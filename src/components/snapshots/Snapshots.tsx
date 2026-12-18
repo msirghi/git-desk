@@ -11,7 +11,7 @@ import { ago } from '../../lib/time'
 import { useListNav } from '../../lib/useListNav'
 import { Button, Confirm, DiffView, FileIcon, LineStats } from '../../ui'
 import { TextToggle } from './TextToggle'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { MENU_ITEM } from '../MenuButton'
 
 /** `item`: drawn as a row of a menu, with its name. */

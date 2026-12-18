@@ -2,7 +2,7 @@
 // under it), a click beside the picture too; ← → go through the others.
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 
 export interface Shot {
   src: string

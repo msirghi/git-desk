@@ -1,5 +1,5 @@
 // Blame and history of one file, in a panel over the review.
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { useEffect, useState } from 'react'
 import { GitPullRequest, Loader2, X } from 'lucide-react'
 import { DiffView } from '../../ui'

@@ -23,6 +23,7 @@ import { usePageKeys } from '../lib/usePageKeys'
 import { notify } from '../lib/notify'
 import { isImage } from '../lib/raw'
 import { keys } from '../lib/keyLabel'
+import { PathBar, type Dir } from './files/PathBar'
 
 type Mode = 'files' | 'search'
 interface Open {
@@ -48,6 +49,7 @@ export function Files({ repo }: { repo: RepoSummary }) {
   const [mode, setMode] = useState<Mode>(saved.mode)
   const [open, setOpen] = useState<Open | null>(saved.open)
   const [q, setQ] = useState(saved.q)
+  const tree = useMemo(() => (files ? buildTree(files) : null), [files])
   const nameInput = useRef<HTMLInputElement>(null)
   const grepInput = useRef<HTMLInputElement>(null)
 
@@ -125,6 +127,7 @@ export function Files({ repo }: { repo: RepoSummary }) {
         {mode === 'files' ? (
           <FilesPane
             files={files}
+            tree={tree}
             q={q}
             setQ={setQ}
             input={nameInput}
@@ -137,7 +140,12 @@ export function Files({ repo }: { repo: RepoSummary }) {
       </aside>
       <div className="min-w-0 flex-1">
         {open ? (
-          <Viewer key={open.path} repo={repo} file={open} />
+          <Viewer
+            key={open.path}
+            repo={repo}
+            file={open}
+            path={<PathBar tree={tree} repoName={repo.name} path={open.path} onOpen={(p) => setOpen({ path: p })} />}
+          />
         ) : (
           <div className="grid h-full place-items-center p-6 text-center text-[13px] text-ink3">
             <div>
@@ -225,13 +233,6 @@ function Field({
 
 // ---------- the tree and the name filter ----------
 
-interface Dir {
-  name: string
-  path: string
-  dirs: Dir[]
-  files: string[]
-}
-
 function buildTree(paths: string[]): Dir {
   const root: Dir = { name: '', path: '', dirs: [], files: [] }
   const index = new Map<string, Dir>([['', root]])
@@ -268,6 +269,7 @@ function withParents(s: Set<string>, path: string | null): Set<string> {
 
 function FilesPane({
   files,
+  tree,
   q,
   setQ,
   input,
@@ -275,15 +277,21 @@ function FilesPane({
   onOpen,
 }: {
   files: string[] | null
+  tree: Dir | null
   q: string
   setQ: (v: string) => void
   input: React.RefObject<HTMLInputElement | null>
   open: string | null
   onOpen: (path: string) => void
 }) {
-  const tree = useMemo(() => (files ? buildTree(files) : null), [files])
-  // the folders down to the open file start open, and open as you pick a file elsewhere
+  // the folders down to the open file start open, and open as the file changes (from the
+  // path bar, a search hit, ⌘P)
   const [expanded, setExpanded] = useState<Set<string>>(() => withParents(new Set(), open))
+  const [shown, setShown] = useState(open)
+  if (shown !== open) {
+    setShown(open)
+    setExpanded((s) => withParents(s, open))
+  }
   const pick = (path: string) => {
     setExpanded((s) => withParents(s, path))
     onOpen(path)
@@ -565,7 +573,7 @@ function Mark({ text, q, regex, caseSensitive }: { text: string; q: string; rege
 
 // ---------- the file ----------
 
-function Viewer({ repo, file }: { repo: RepoSummary; file: Open }) {
+function Viewer({ repo, file, path }: { repo: RepoSummary; file: Open; path: ReactNode }) {
   const [text, setText] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -595,14 +603,10 @@ function Viewer({ repo, file }: { repo: RepoSummary; file: Open }) {
     box.current?.querySelector(`[data-line="${file.line}"]`)?.scrollIntoView({ block: 'center' })
   }, [file.line, lines.length])
 
-  const slash = file.path.lastIndexOf('/')
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3">
-        <span className="min-w-0 truncate text-[13px]" title={file.path}>
-          <span className="text-ink3">{file.path.slice(0, slash + 1)}</span>
-          <span className="font-medium">{file.path.slice(slash + 1)}</span>
-        </span>
+        {path}
         {lines.length > 0 && (
           <span className="shrink-0 text-[11px] text-ink3">{lines.length.toLocaleString()} lines</span>
         )}

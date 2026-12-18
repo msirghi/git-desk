@@ -12,18 +12,26 @@ import { useListNav } from '../../lib/useListNav'
 import { Button, Confirm, DiffView, FileIcon, LineStats } from '../../ui'
 import { TextToggle } from './TextToggle'
 import { Dialog } from '../Dialog'
+import { MENU_ITEM } from '../MenuButton'
 
-export function SnapshotsButton({ repo }: { repo: RepoSummary }) {
+/** `item`: drawn as a row of a menu, with its name. */
+export function SnapshotsButton({ repo, item }: { repo: RepoSummary; item?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         title="Snapshots: earlier copies of your changed files. Put a file back the way it was a few minutes ago"
-        aria-label="Snapshots"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink"
+        aria-label={item ? undefined : 'Snapshots'}
+        role={item ? 'menuitem' : undefined}
+        className={
+          item
+            ? MENU_ITEM
+            : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-sunken hover:text-ink'
+        }
       >
         <Clock size={15} />
+        {item && 'Snapshots'}
       </button>
       {open && <SnapshotsDialog repo={repo} onClose={() => setOpen(false)} />}
     </>

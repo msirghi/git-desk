@@ -10,6 +10,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Keyboard,
+  SlidersHorizontal,
   Pilcrow,
   Search,
   Columns2,
@@ -42,6 +43,7 @@ import { sinceText, useLatest } from './review/useLatest'
 import { recordFile } from '../lib/recentFiles'
 import { Deps } from './review/Deps'
 import { keys } from '../lib/keyLabel'
+import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from './MenuButton'
 
 const WIDTH_KEY = 'git-desk:tree-width'
 const HIDDEN_KEY = 'git-desk:tree-hidden'
@@ -287,40 +289,8 @@ export function Review({
             ) : (
               <div className="flex-1">{tree.hidden && totals}</div>
             )}
-            <div className="flex shrink-0 items-center gap-0.5">
-              {live && (
-                <>
-                  <IconToggle
-                    active={latest.latest}
-                    onClick={() => latest.setLatest(!latest.latest)}
-                    title="Latest first: the files that changed last go to the top (l)"
-                  >
-                    <Clock size={15} />
-                  </IconToggle>
-                  <IconToggle
-                    active={latest.follow}
-                    onClick={() => latest.setFollow(!latest.follow)}
-                    title="Follow: jump to each file as it changes, to watch an agent work"
-                  >
-                    <LocateFixed size={15} />
-                  </IconToggle>
-                </>
-              )}
-              <IconToggle
-                active={false}
-                onClick={toggleAll}
-                title={allOpen ? 'Collapse all files (e)' : 'Expand all files (e)'}
-              >
-                {allOpen ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
-              </IconToggle>
-              <IconToggle
-                active={ws}
-                onClick={() => setWhitespace(!ws)}
-                title="Hide changes that are only spaces and line breaks (w)"
-              >
-                <Pilcrow size={15} />
-              </IconToggle>
-              <div className="ml-1 flex rounded-md border border-line2 p-0.5">
+            <div className="flex shrink-0 items-center gap-1">
+              <div className="flex rounded-md border border-line2 p-0.5">
                 <ModeButton
                   active={!split}
                   onClick={() => setMode(false)}
@@ -336,14 +306,53 @@ export function Review({
                   <Columns2 size={14} />
                 </ModeButton>
               </div>
-              {keys && (
-                <div className="relative">
-                  <IconToggle active={help} onClick={() => setHelp(!help)} title="Keyboard shortcuts (?)">
-                    <Keyboard size={15} />
-                  </IconToggle>
-                  {help && <Shortcuts onClose={() => setHelp(false)} />}
-                </div>
-              )}
+              <div className="relative">
+                <MenuButton
+                  label="View"
+                  title="How the changes are shown"
+                  icon={<SlidersHorizontal size={14} />}
+                  width="w-72"
+                >
+                  {live && (
+                    <>
+                      <MenuToggle
+                        on={latest.latest}
+                        onChange={() => latest.setLatest(!latest.latest)}
+                        icon={<Clock size={15} />}
+                        label="Latest changed first"
+                        shortcut="l"
+                      />
+                      <MenuToggle
+                        on={latest.follow}
+                        onChange={() => latest.setFollow(!latest.follow)}
+                        icon={<LocateFixed size={15} />}
+                        label="Follow each change"
+                      />
+                    </>
+                  )}
+                  <MenuToggle
+                    on={ws}
+                    onChange={() => setWhitespace(!ws)}
+                    icon={<Pilcrow size={15} />}
+                    label="Hide whitespace changes"
+                    shortcut="w"
+                  />
+                  <MenuLine />
+                  <button role="menuitem" onClick={toggleAll} className={MENU_ITEM}>
+                    {allOpen ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
+                    <span className="flex-1">{allOpen ? 'Collapse all files' : 'Expand all files'}</span>
+                    <kbd className="font-mono text-[11px] text-ink3">e</kbd>
+                  </button>
+                  {keys && (
+                    <button role="menuitem" onClick={() => setHelp(true)} className={MENU_ITEM}>
+                      <Keyboard size={15} />
+                      <span className="flex-1">Keyboard shortcuts</span>
+                      <kbd className="font-mono text-[11px] text-ink3">?</kbd>
+                    </button>
+                  )}
+                </MenuButton>
+                {help && <Shortcuts onClose={() => setHelp(false)} />}
+              </div>
             </div>
             {barActions && <div className="ml-auto flex flex-wrap items-center gap-2">{barActions}</div>}
           </div>
@@ -502,32 +511,6 @@ function Totals({ files, added, removed }: { files: number; added: number; remov
         <span className="text-add">+{added}</span> <span className="text-del">−{removed}</span>
       </span>
     </div>
-  )
-}
-
-function IconToggle({
-  active,
-  onClick,
-  title,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <button
-      onClick={onClick}
-      title={title}
-      aria-pressed={active}
-      className={cx(
-        'flex h-7 w-7 items-center justify-center rounded-md',
-        active ? 'bg-acc-soft text-acc' : 'text-ink3 hover:bg-sunken hover:text-ink',
-      )}
-    >
-      {children}
-    </button>
   )
 }
 

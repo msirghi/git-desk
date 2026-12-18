@@ -2,7 +2,7 @@
 // and what was said) plus the general comments, as one Markdown text to hand to an agent:
 // copy it, or save it as REVIEW.md in your local copy of the repository.
 import { useEffect, useState } from 'react'
-import { Bot, ClipboardCopy, FileText, Loader2 } from 'lucide-react'
+import { ClipboardCopy, FileText, Loader2 } from 'lucide-react'
 import type { ConversationComment, PullComment, PullDetail } from '../../../shared/types.ts'
 import { api, type PullKey } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
@@ -55,22 +55,7 @@ function reviewText(pr: PullKey, detail: PullDetail, conversation: ConversationC
   return { text: out.join('\n') + '\n', count: open.length + general.length }
 }
 
-export function ForAgentButton({ pr, detail }: { pr: PullKey; detail: PullDetail }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <Button
-        onClick={() => setOpen(true)}
-        title="For the agent: the unresolved review comments, with their code, as one text to copy or save as REVIEW.md"
-      >
-        <Bot size={14} /> For the agent
-      </Button>
-      {open && <ForAgentDialog pr={pr} detail={detail} onClose={() => setOpen(false)} />}
-    </>
-  )
-}
-
-function ForAgentDialog({ pr, detail, onClose }: { pr: PullKey; detail: PullDetail; onClose: () => void }) {
+export function ForAgentDialog({ pr, detail, onClose }: { pr: PullKey; detail: PullDetail; onClose: () => void }) {
   const desk = useDeskContext()
   const [text, setText] = useState<string | null>(null)
   const [count, setCount] = useState(0)

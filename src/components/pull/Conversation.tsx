@@ -1,13 +1,13 @@
-// The parts of a pull request that are not on a line: its description (editable), the
-// conversation, and its state (draft, ready, closed).
+// The parts of a pull request that are not on a line: its description (editable) and the
+// conversation.
 import { useState } from 'react'
-import { CircleSlash, FileEdit, Loader2, MessageSquare, RotateCcw, Send, Undo2 } from 'lucide-react'
+import { FileEdit, Loader2, MessageSquare, Send } from 'lucide-react'
 import type { ConversationComment, PullDetail } from '../../../shared/types.ts'
 import { api, type PullKey, useApi } from '../../lib/api'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
-import { Button, Confirm } from '../../ui'
+import { Button } from '../../ui'
 import { CommentBody } from './CommentBody'
 import { Markdown } from '../markdown/Markdown'
 import { keys } from '../../lib/keyLabel'
@@ -154,51 +154,5 @@ export function Conversation({ pr, open }: { pr: PullKey; open: boolean }) {
         </div>
       )}
     </details>
-  )
-}
-
-/** Draft → ready, back to draft, close, reopen. */
-export function StateButtons({ pr, detail, onChange }: { pr: PullKey; detail: PullDetail; onChange: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const go = async (to: 'ready' | 'draft' | 'close' | 'reopen', done: string) => {
-    setBusy(true)
-    try {
-      await api.pullState(pr, to)
-      notify(done)
-      onChange()
-    } catch (e) {
-      notify(errorText(e), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-  if (busy) return <Loader2 size={14} className="animate-spin text-ink3" />
-  if (detail.state === 'merged') return null
-  if (detail.state === 'closed')
-    return (
-      <Button kind="ghost" onClick={() => void go('reopen', `Reopened #${pr.number}`)}>
-        <RotateCcw size={14} /> Reopen
-      </Button>
-    )
-  return (
-    <>
-      {detail.draft ? (
-        <Button onClick={() => void go('ready', `#${pr.number} is ready for review`)}>
-          <Send size={14} /> Ready for review
-        </Button>
-      ) : (
-        <Button kind="ghost" onClick={() => void go('draft', `#${pr.number} is a draft again`)}>
-          <Undo2 size={14} /> Back to draft
-        </Button>
-      )}
-      <Confirm
-        question={`Close #${pr.number} without merging?`}
-        confirm="Close"
-        label="Close without merging"
-        onConfirm={() => void go('close', `Closed #${pr.number}`)}
-      >
-        <CircleSlash size={13} /> <span className="hidden lg:inline">Close</span>
-      </Confirm>
-    </>
   )
 }

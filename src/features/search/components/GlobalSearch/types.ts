@@ -1,5 +1,5 @@
-import type { CodeHit, CommitHit, PullLists, PullRequest, RepoSummary } from '../../../../../shared/types.ts'
-import type { JiraIssue } from '../../../../../shared/types.ts'
+import type { CodeHit, CommitHit, PullLists, PullRequest, RepoSummary } from '../../../../../shared/types/index.ts'
+import type { JiraIssue } from '../../../../../shared/types/index.ts'
 
 import { type Command } from '../../../../lib/commands'
 

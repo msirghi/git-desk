@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { CodeTodo, Todo } from '../../../../../shared/types.ts'
+import type { CodeTodo, Todo } from '../../../../../shared/types/index.ts'
 
 import { jiraOn, useJiraSettings } from '../../../../lib/jira'
 import { useListNav } from '../../../../lib/useListNav'

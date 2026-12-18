@@ -2,7 +2,7 @@
 // copy all of them as one message to paste back to the agent that wrote the code.
 import { useState, type ReactNode } from 'react'
 import { MessageSquareText } from 'lucide-react'
-import type { DiffLine, RepoSummary } from '../../../../../shared/types.ts'
+import type { DiffLine, RepoSummary } from '../../../../../shared/types/index.ts'
 import { notesText, type Note } from '../../../../lib/notes'
 import { NotesPanel } from './NotesPanel'
 import { Button, type Annotations } from '../../../../ui'

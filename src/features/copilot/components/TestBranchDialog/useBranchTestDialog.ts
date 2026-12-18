@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { BranchTest, TestBrowser, TestEnv, TestScope, TestScreens } from '../../../../../shared/types.ts'
+import type { BranchTest, TestBrowser, TestEnv, TestScope, TestScreens } from '../../../../../shared/types/index.ts'
 
 import { api, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'

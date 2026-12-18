@@ -1,4 +1,4 @@
-// The API's route table (server/routes) and how a request finds its route (server/router.ts).
+// The API's route table (server/routes) and how a request finds its route (server/http/router.ts).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
@@ -6,8 +6,18 @@ import type { AddressInfo } from 'node:net'
 import { after, before, describe, it } from 'node:test'
 import { Readable } from 'node:stream'
 import type { IncomingMessage } from 'node:http'
-import { contentPolicy } from '../server/http.ts'
-import { HttpError, SENT, dispatch, duplicates, get, post, readBody, send, type Route } from '../server/router.ts'
+import { contentPolicy } from '../server/http/server.ts'
+import {
+  HttpError,
+  SENT,
+  dispatch,
+  duplicates,
+  get,
+  post,
+  readBody,
+  send,
+  type Route,
+} from '../server/routes/router.ts'
 import { ROUTES } from '../server/routes/index.ts'
 
 describe('the route table', () => {

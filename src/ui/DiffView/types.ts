@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { DiffLine, FileChange } from '../../../shared/types.ts'
+import type { DiffLine, FileChange } from '../../../shared/types/index.ts'
 
 /** Extras a diff can carry: comment threads under lines, and starting a comment. */
 export interface Annotations {

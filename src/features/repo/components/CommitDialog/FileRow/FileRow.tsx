@@ -2,7 +2,7 @@
 // hunks themselves, to commit only some of them.
 import { useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Minus } from 'lucide-react'
-import type { FileChange } from '../../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../../shared/types/index.ts'
 import { cx } from '../../../../../lib/format'
 import { FileIcon } from '../../../../../ui'
 import { splittable } from '../useCommitForm'

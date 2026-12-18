@@ -1,8 +1,19 @@
 // Getting work back: the reflog, snapshots of changed files, and checkpoints.
-import { clearCheckpoint, getCheckpoint, setCheckpoint, sinceCheckpoint } from '../checkpoint.ts'
-import { repoChange, repoGet, repoPost, str, type Route } from '../router.ts'
-import { restoreFromSnapshot, snapshotDiff, snapshotStep, snapshotsOf, takeSnapshot, undoStep } from '../snapshots.ts'
-import { reflogOf, restoreTo } from '../undo.ts'
+import {
+  clearCheckpoint,
+  getCheckpoint,
+  setCheckpoint,
+  sinceCheckpoint,
+  restoreFromSnapshot,
+  snapshotDiff,
+  snapshotStep,
+  snapshotsOf,
+  takeSnapshot,
+  undoStep,
+  reflogOf,
+  restoreTo,
+} from '../undo/index.ts'
+import { repoChange, repoGet, repoPost, str, type Route } from './router.ts'
 
 export const undoRoutes: Route[] = [
   repoGet('reflog', (repo) => reflogOf(repo)),

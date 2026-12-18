@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FileChange, FileSource } from '../../../shared/types.ts'
+import type { FileChange, FileSource } from '../../../shared/types/index.ts'
 import { api } from '../../lib/api'
 import { gapsOf, splitLines } from '../../lib/gaps'
 

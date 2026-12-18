@@ -1,8 +1,8 @@
-// Opening a repository's file in the default app (server/files.ts): the file may come from
+// Opening a repository's file in the default app (server/files/files.ts): the file may come from
 // anyone's clone, so it is looked at, never run.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { systemOpen } from '../server/files.ts'
+import { systemOpen } from '../server/files/files.ts'
 
 const file = { isFile: true, executable: false }
 

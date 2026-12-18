@@ -1,6 +1,6 @@
 import { Bot, FlaskConical, Loader2, SquareTerminal } from 'lucide-react'
 
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 
 import { Button } from '../../../../ui'
 

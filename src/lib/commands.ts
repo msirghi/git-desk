@@ -2,7 +2,7 @@
 // you are looking at. A few open a dialog inside the repository page: they are asked for
 // with an event the page listens to.
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import type { RepoSummary } from '../../shared/types.ts'
+import type { RepoSummary } from '../../shared/types/index.ts'
 import type { Desk } from './types'
 
 export interface Command {

@@ -1,7 +1,7 @@
 // Under a pull request's title, on one line that wraps: its state, repository, author,
 // branches and Jira ticket (key and status; its summary is most often the title again).
 import { ArrowLeft, Copy, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft } from 'lucide-react'
-import type { PullDetail, PullRequest } from '../../../../../../shared/types.ts'
+import type { PullDetail, PullRequest } from '../../../../../../shared/types/index.ts'
 import { cx } from '../../../../../lib/format'
 import { notify } from '../../../../../lib/notify'
 import { PullStatus } from '../../PullStatus'

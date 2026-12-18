@@ -2,7 +2,7 @@
 // so a second agent can work there without touching this folder's files.
 import { useState } from 'react'
 import { FolderPlus, Loader2 } from 'lucide-react'
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 import { api } from '../../../../../lib/api'
 import { isBranchName } from '../../../../../lib/format'
 import { errorText, notify } from '../../../../../lib/notify'

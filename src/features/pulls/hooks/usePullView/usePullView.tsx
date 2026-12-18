@@ -1,7 +1,7 @@
 // Which changes of a pull request to look at: all of them, only what is new since your
 // last review, or one commit.
 import { useEffect, useState } from 'react'
-import type { FileChange, PullCommit, PullDetail } from '../../../../../shared/types.ts'
+import type { FileChange, PullCommit, PullDetail } from '../../../../../shared/types/index.ts'
 import { api, type PullKey, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 

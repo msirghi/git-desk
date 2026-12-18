@@ -2,7 +2,7 @@
 import { Dialog } from '../../../../ui/Dialog'
 import { useState } from 'react'
 import { CircleCheck, CircleDot, CircleX, ExternalLink, Loader2, RefreshCw, ScrollText, X } from 'lucide-react'
-import type { CheckRun } from '../../../../../shared/types.ts'
+import type { CheckRun } from '../../../../../shared/types/index.ts'
 import { api, type PullKey, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { BranchTest } from '../../../../../shared/types.ts'
+import type { BranchTest } from '../../../../../shared/types/index.ts'
 
 import { api } from '../../../../lib/api'
 

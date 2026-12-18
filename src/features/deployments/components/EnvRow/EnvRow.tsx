@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { ChevronRight, ExternalLink, ScrollText } from 'lucide-react'
 
-import type { EnvDeploys, RepoDeploys } from '../../../../../shared/types.ts'
+import type { EnvDeploys, RepoDeploys } from '../../../../../shared/types/index.ts'
 
 import { cx, short } from '../../../../lib/format'
 import { ago } from '../../../../lib/time'

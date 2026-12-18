@@ -1,4 +1,4 @@
-import type { BranchPull, RepoSummary } from '../../../../../shared/types.ts'
+import type { BranchPull, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import type { Desk } from '../../../../lib/types'
 import { pullOfBranch } from './utils'

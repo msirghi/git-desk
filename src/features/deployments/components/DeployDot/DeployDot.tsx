@@ -1,6 +1,6 @@
 import { Rocket } from 'lucide-react'
 
-import type { RepoDeploys } from '../../../../../shared/types.ts'
+import type { RepoDeploys } from '../../../../../shared/types/index.ts'
 
 import { cx } from '../../../../lib/format'
 

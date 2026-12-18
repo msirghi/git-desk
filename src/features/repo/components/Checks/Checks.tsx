@@ -2,7 +2,7 @@
 // before you commit, and shows which failed and why.
 import { useEffect, useState } from 'react'
 import { CheckCircle2, ChevronRight, Loader2, Play, ShieldCheck, XCircle } from 'lucide-react'
-import type { ProjectScripts, RepoSummary } from '../../../../../shared/types.ts'
+import type { ProjectScripts, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { checksFailed, chosen, runRepoChecks, useChecks, type ChecksState } from '../../../../lib/checks'
 import { cx } from '../../../../lib/format'

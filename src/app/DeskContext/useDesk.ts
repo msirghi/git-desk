@@ -3,7 +3,7 @@
 import { onNotify, type Toast } from '../../lib/notify'
 import { notifyPulls, notifyRepos, seenRepo } from '../../lib/desktopNotify'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PullLists, RepoSummary, SyncOp } from '../../../shared/types.ts'
+import type { PullLists, RepoSummary, SyncOp } from '../../../shared/types/index.ts'
 import type { Desk } from '../../lib/types'
 import { ApiError, api } from '../../lib/api'
 import { readStored, writeStored } from '../../lib/storage'

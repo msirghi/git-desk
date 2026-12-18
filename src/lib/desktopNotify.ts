@@ -1,7 +1,7 @@
 // Notices about new commits on the server, and about pull requests: someone asked for your review, checks
 // failed or passed on yours, a reviewer approved, asked for changes or commented. In the app always,
 // on the desktop with notifications on. Compared with what was seen last time, so each event notifies once.
-import type { PullLists, PullRequest, RepoSummary } from '../../shared/types.ts'
+import type { PullLists, PullRequest, RepoSummary } from '../../shared/types/index.ts'
 import { asBool, asObject, readStored, removeStored, writeStored } from './storage'
 
 const ON = 'git-desk:notify'

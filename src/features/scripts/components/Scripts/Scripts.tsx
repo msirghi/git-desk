@@ -2,7 +2,7 @@
 import { BeforePush } from './BeforePush'
 import { useState } from 'react'
 import { CircleCheck, CircleX, Loader2, Play, Square } from 'lucide-react'
-import type { Job, ProjectScripts, RepoSummary } from '../../../../../shared/types.ts'
+import type { Job, ProjectScripts, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { cx } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

@@ -1,9 +1,9 @@
-// What Copilot runs are given (server/copilot.ts): packages fetched with npx stay at fixed versions.
+// What Copilot runs are given (server/copilot/copilot.ts): packages fetched with npx stay at fixed versions.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { PLAYWRIGHT_CLI, PLAYWRIGHT_MCP, browserMcp } from '../server/copilot.ts'
+import { PLAYWRIGHT_CLI, PLAYWRIGHT_MCP, browserMcp } from '../server/copilot/copilot.ts'
 
 const EXACT = /^@playwright\/[a-z]+@\d+\.\d+\.\d+$/
 

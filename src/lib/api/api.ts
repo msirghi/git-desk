@@ -52,7 +52,7 @@ import type {
   Stash,
   SyncOp,
   Worktree,
-} from '../../../shared/types.ts'
+} from '../../../shared/types/index.ts'
 
 export class ApiError extends Error {
   status: number

@@ -10,12 +10,10 @@
 import { execFile, spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { startServer } from './http.ts'
-import { addRoot, readConfig, readToken, resetToken } from './store.ts'
-import { HOME_DIR, writeFileAtomic } from './storage.ts'
-import { APP_DIR, PACKAGED, UI_DIR, VERSION, install, latestVersion, newer } from './update.ts'
-import { setupLaunch } from './autostart.ts'
-import { trustSystemCertificates } from './systemCa.ts'
+import { startServer } from './http/index.ts'
+import { addRoot, readConfig, readToken, resetToken, HOME_DIR, writeFileAtomic } from './storage/index.ts'
+import { APP_DIR, PACKAGED, UI_DIR, VERSION, install, latestVersion, newer, setupLaunch } from './app/index.ts'
+import { trustSystemCertificates } from './platform/index.ts'
 
 // before anything reaches Jira or GitHub: a company proxy's certificate is trusted like the system trusts it
 trustSystemCertificates()

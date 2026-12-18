@@ -1,7 +1,7 @@
-// Reading origin's address (server/repos.ts).
+// Reading origin's address (server/repos/scan.ts).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { parseRemote } from '../server/repos.ts'
+import { parseRemote } from '../server/repos/index.ts'
 
 describe('parseRemote', () => {
   const cases: [string, { host: string; slug: string } | null][] = [

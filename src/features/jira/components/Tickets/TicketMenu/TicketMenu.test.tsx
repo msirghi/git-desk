@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import type { JiraIssue, JiraLinks } from '../../../../../../shared/types.ts'
+import type { JiraIssue, JiraLinks } from '../../../../../../shared/types/index.ts'
 
 import { TicketMenu } from './TicketMenu'
 

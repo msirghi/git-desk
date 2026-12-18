@@ -1,6 +1,6 @@
 import { CircleCheck, CircleDot, CircleX } from 'lucide-react'
 
-import type { PullRequest } from '../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../shared/types/index.ts'
 
 import { Badge } from '../Badge'
 

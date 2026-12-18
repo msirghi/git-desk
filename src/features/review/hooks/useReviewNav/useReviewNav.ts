@@ -1,7 +1,7 @@
 // Moving through a review: which file you are reading (the one under the sticky bar),
 // jumping between files, "next unviewed", and the keyboard shortcuts for all of it.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 
 /** Height of the sticky bar (it can wrap): a file whose header reached it is the one being read. */
 const barHeight = () =>

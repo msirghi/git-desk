@@ -1,5 +1,5 @@
 // Every API route, by area. Paths are unique per method (test/routes.test.ts checks it).
-import type { Route } from '../router.ts'
+import type { Route } from './router.ts'
 import { appRoutes } from './app.ts'
 import { fileRoutes } from './files.ts'
 import { jiraRoutes } from './jira.ts'
@@ -21,3 +21,4 @@ export const ROUTES: Route[] = [
   ...undoRoutes,
   ...workRoutes,
 ]
+export { HttpError, dispatch, send } from './router.ts'

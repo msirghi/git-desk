@@ -1,6 +1,6 @@
 // Conventional Commits help: which type the picked files suggest, and whether a message
 // follows the format ("type(scope): subject").
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 
 export const CONVENTIONAL = /^(\w+)(\([^)]*\))?!?: \S/
 

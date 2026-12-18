@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Eye, EyeOff, GitPullRequest, Star } from 'lucide-react'
-import type { RepoSummary } from '../../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../../shared/types/index.ts'
 import { useDeskContext } from '../../../../../../app/DeskContext'
 import { IssueChip } from '../../../../../jira'
 import { toggleFavorite } from '../../../../../../lib/favorites'

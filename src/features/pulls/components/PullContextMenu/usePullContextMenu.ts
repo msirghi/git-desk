@@ -1,4 +1,4 @@
-import type { PullLists, PullRequest } from '../../../../../shared/types.ts'
+import type { PullLists, PullRequest } from '../../../../../shared/types/index.ts'
 
 import { pullHash } from '../../../../lib/format'
 import { notify } from '../../../../lib/notify'

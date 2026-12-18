@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 
 import { localRepo, openFile } from '../../../../lib/editor'
 import { isGenerated } from '../../../../lib/generated'

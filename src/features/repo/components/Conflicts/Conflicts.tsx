@@ -2,7 +2,7 @@
 // (ours, theirs or both), then Continue or Abort.
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Check, ExternalLink } from 'lucide-react'
-import type { ConflictState, RepoSummary } from '../../../../../shared/types.ts'
+import type { ConflictState, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { parseConflicts, resolved, type Choice } from '../../../../lib/conflicts'
 import { editorName, openFile } from '../../../../lib/editor'

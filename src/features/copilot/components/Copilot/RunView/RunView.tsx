@@ -1,6 +1,6 @@
 import { Square } from 'lucide-react'
 
-import type { Job, RepoSummary } from '../../../../../../shared/types.ts'
+import type { Job, RepoSummary } from '../../../../../../shared/types/index.ts'
 
 import { ago } from '../../../../../lib/time'
 import { Button } from '../../../../../ui'

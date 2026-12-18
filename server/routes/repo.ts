@@ -1,13 +1,20 @@
 // One repository's Git work: status, history, branches, commits, stashes, conflicts, tags.
 // A change that returns nothing else answers with the repository's fresh summary.
-import type { RebaseStep, SyncOp } from '../../shared/types.ts'
-import { deleteBranch, deleteMerged, listBranches, switchBranch } from '../branches.ts'
-import { commitChanges, lastCommit, undoLastCommit } from '../commit.ts'
-import { conflictsOf, finishOp, markResolved, resolveConflict } from '../conflicts.ts'
-import { commitStyle } from '../housekeeping.ts'
-import { checkedPush } from '../push.ts'
-import { mergePreview } from '../mergePreview.ts'
+import type { RebaseStep, SyncOp } from '../../shared/types/index.ts'
 import {
+  deleteBranch,
+  deleteMerged,
+  listBranches,
+  switchBranch,
+  commitChanges,
+  lastCommit,
+  undoLastCommit,
+  conflictsOf,
+  finishOp,
+  markResolved,
+  resolveConflict,
+  checkedPush,
+  mergePreview,
   changesOf,
   commitDetail,
   commitsOf,
@@ -20,12 +27,16 @@ import {
   summarize,
   sync,
   worktrees,
-} from '../repos.ts'
-import { cherryPick, createStash, rebase, revertCommit } from '../rewrite.ts'
-import { eventStream, obj, oneOf, repoChange, repoGet, repoPost, strs, str, text, type Route } from '../router.ts'
-import { repoSettings, setRepoSettings } from '../store.ts'
-import { createTag, deleteTag, pushTag, tagsOf } from '../tasks.ts'
-import { subscribe } from '../watch.ts'
+  cherryPick,
+  createStash,
+  rebase,
+  revertCommit,
+  subscribe,
+} from '../repos/index.ts'
+import { commitStyle } from '../housekeeping/index.ts'
+import { eventStream, obj, oneOf, repoChange, repoGet, repoPost, strs, str, text, type Route } from './router.ts'
+import { repoSettings, setRepoSettings } from '../storage/index.ts'
+import { createTag, deleteTag, pushTag, tagsOf } from '../copilot/index.ts'
 
 const OPS: SyncOp[] = ['fetch', 'pull', 'push']
 

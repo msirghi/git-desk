@@ -3,7 +3,7 @@
 // to its file.
 import { useState } from 'react'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 import { FLAG_LABEL, flagsOf, type FlagKind } from '../../../../lib/flags'
 import { cx } from '../../../../lib/format'
 

@@ -1,6 +1,6 @@
 // Dependency changes read from a diff: package.json as "react 19.1 → 19.2", and a lock file as
 // "12 updated, 3 added", so a review doesn't wade through thousands of lock lines.
-import type { FileChange } from '../../shared/types.ts'
+import type { FileChange } from '../../shared/types/index.ts'
 
 export interface DepChange {
   name: string

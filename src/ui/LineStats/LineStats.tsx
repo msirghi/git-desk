@@ -1,4 +1,4 @@
-import type { FileChange } from '../../../shared/types.ts'
+import type { FileChange } from '../../../shared/types/index.ts'
 
 export function LineStats({ file }: { file: FileChange }) {
   return (

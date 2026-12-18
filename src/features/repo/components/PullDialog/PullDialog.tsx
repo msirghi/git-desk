@@ -4,7 +4,7 @@ import { notify } from '../../../../lib/notify'
 import { Dialog } from '../../../../ui/Dialog'
 import { useEffect, useState } from 'react'
 import { GitPullRequest, Loader2 } from 'lucide-react'
-import type { PullDefaults, RepoSummary } from '../../../../../shared/types.ts'
+import type { PullDefaults, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api } from '../../../../lib/api'
 import { Button } from '../../../../ui'
 

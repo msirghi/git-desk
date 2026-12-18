@@ -2,7 +2,7 @@
 // jump to a repository. ↑ ↓ to move, ↵ to run, Esc to close.
 import { useEffect, useRef, useState } from 'react'
 import { Command as CommandIcon, FolderGit2, Ticket, Zap } from 'lucide-react'
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 import { commandsFor, matchCommands, type Command } from '../../../../lib/commands'
 import { cx } from '../../../../lib/format'
 import { Dialog } from '../../../../ui/Dialog'

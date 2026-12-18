@@ -1,4 +1,4 @@
-import type { PullRequest } from '../../../../../../shared/types.ts'
+import type { PullRequest } from '../../../../../../shared/types/index.ts'
 
 import { PullRow } from '../../PullRow'
 

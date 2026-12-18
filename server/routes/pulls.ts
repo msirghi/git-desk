@@ -1,11 +1,11 @@
 // Pull requests, issues and deployments on GitHub, and opening a pull request from a repository.
-import type { DraftComment, ReviewDraft } from '../../shared/types.ts'
-import { createPull, pullDefaults } from '../branches.ts'
-import { commitPull } from '../commitPull.ts'
-import { deployments, deploymentsOf } from '../deployments.ts'
-import { imageType } from '../files.ts'
-import { gitMaybe } from '../git.ts'
+import type { DraftComment, ReviewDraft } from '../../shared/types/index.ts'
+import { pullDefaults } from '../repos/index.ts'
 import {
+  createPull,
+  commitPull,
+  deployments,
+  deploymentsOf,
   branchPull,
   checkoutPull,
   gh,
@@ -16,9 +16,6 @@ import {
   pullLists,
   pullRef,
   submitReview,
-} from '../github.ts'
-import { afterPullMerged, afterPullOpened, pullTextFor } from '../jira.ts'
-import {
   checkLog,
   commitFiles,
   compareFiles,
@@ -28,8 +25,6 @@ import {
   replyTo,
   repoLabels,
   resolveThread,
-} from '../pullActions.ts'
-import {
   addComment,
   conversation,
   createIssue,
@@ -37,7 +32,10 @@ import {
   myIssues,
   rerunFailed,
   setPullState,
-} from '../pullMore.ts'
+} from '../github/index.ts'
+import { imageType } from '../files/index.ts'
+import { gitMaybe } from '../git/index.ts'
+import { afterPullMerged, afterPullOpened, pullTextFor } from '../jira/index.ts'
 import {
   HttpError,
   get,
@@ -51,8 +49,8 @@ import {
   text,
   type Ctx,
   type Route,
-} from '../router.ts'
-import { pullTestFolder } from '../verify.ts'
+} from './router.ts'
+import { pullTestFolder } from '../verify/index.ts'
 
 type PullRef = ReturnType<typeof pullRef>
 

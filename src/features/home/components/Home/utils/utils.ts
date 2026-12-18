@@ -1,4 +1,4 @@
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 
 export const DAY = 24 * 3600_000
 

@@ -1,6 +1,6 @@
 import { CircleDot, GitPullRequest, Home, PanelLeftOpen, Rocket, Search, Settings } from 'lucide-react'
 
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 
 import { useDeskContext } from '../../../../../app/DeskContext'
 import { cx } from '../../../../../lib/format'

@@ -1,4 +1,4 @@
-import type { BranchTest, FileChange, RepoSummary } from '../../shared/types.ts'
+import type { BranchTest, FileChange, RepoSummary } from '../../shared/types/index.ts'
 
 export function repoFixture(id = 'reef'): RepoSummary {
   return {

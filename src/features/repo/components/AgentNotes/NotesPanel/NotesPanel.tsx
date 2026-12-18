@@ -3,7 +3,7 @@ import { Dialog } from '../../../../../ui/Dialog'
 import { ClipboardCopy, FileText, ListPlus, Trash2, X } from 'lucide-react'
 import { addTodo } from '../../../../todos'
 import { errorText, notify } from '../../../../../lib/notify'
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 import { notesText, type Note } from '../../../../../lib/notes'
 import { Button } from '../../../../../ui'
 

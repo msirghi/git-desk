@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react'
 
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 
 import { openFile } from '../../../../../lib/editor'
 import { errorText, notify } from '../../../../../lib/notify'

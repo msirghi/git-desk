@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronRight, FlaskConical, Loader2, Network, Play } from 'lucide-react'
-import type { Impact } from '../../../../../shared/types.ts'
+import type { Impact } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { openFile } from '../../../../lib/editor'
 import { cx } from '../../../../lib/format'

@@ -1,4 +1,4 @@
-// Signed releases (server/releaseKeys.ts, server/update.ts, install.sh): only an archive signed
+// Signed releases (server/app/releaseKeys.ts, server/app/update.ts, install.sh): only an archive signed
 // with a release key is installed; a local one without a signature needs --unsigned.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
-import { RELEASE_KEYS, checkSignature, keyId, signatureValid } from '../server/releaseKeys.ts'
-import { checkedLocal } from '../server/update.ts'
+import { RELEASE_KEYS, checkSignature, keyId, signatureValid } from '../server/app/releaseKeys.ts'
+import { checkedLocal } from '../server/app/update.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const pair = () => generateKeyPairSync('ed25519')

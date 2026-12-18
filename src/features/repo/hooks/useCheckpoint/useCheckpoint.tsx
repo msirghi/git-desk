@@ -2,7 +2,7 @@
 // (the agent's next round). The bar gets a switch: all changes / since the checkpoint.
 import { useState } from 'react'
 import { Flag, X } from 'lucide-react'
-import type { Checkpoint, FileChange, RepoSummary } from '../../../../../shared/types.ts'
+import type { Checkpoint, FileChange, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { cx } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

@@ -1,7 +1,7 @@
 // Word-level marks inside changed lines (src/lib/worddiff.ts).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { DiffLine } from '../shared/types.ts'
+import type { DiffLine } from '../shared/types/index.ts'
 import { diffWords, escapeHtml, markHtml, wordMarks } from '../src/lib/worddiff.ts'
 
 describe('diffWords', () => {

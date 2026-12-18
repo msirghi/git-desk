@@ -2,7 +2,7 @@
 // couple of minutes, so the agent has probably finished or is waiting for you. One desktop
 // notification per burst of work; clicking it opens the repository's changes.
 import { useEffect, useRef } from 'react'
-import type { RepoSummary } from '../../shared/types.ts'
+import type { RepoSummary } from '../../shared/types/index.ts'
 import { notifyOn } from './desktopNotify'
 import { asBool, storedValue } from './storage'
 

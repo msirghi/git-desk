@@ -1,7 +1,7 @@
 // A script that must pass before Reef pushes this repository (Push, Commit and push,
 // a new pull request). When it fails, nothing is pushed and its output is here.
 import { ShieldCheck } from 'lucide-react'
-import type { ProjectScripts, RepoSettings, RepoSummary } from '../../../../../../shared/types.ts'
+import type { ProjectScripts, RepoSettings, RepoSummary } from '../../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../../lib/api'
 import { errorText, notify } from '../../../../../lib/notify'
 

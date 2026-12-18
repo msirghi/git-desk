@@ -1,5 +1,5 @@
 // Which editor "Open in editor" uses: chosen in Settings, kept in this browser.
-import type { EditorId, FileSource } from '../../shared/types.ts'
+import type { EditorId, FileSource } from '../../shared/types/index.ts'
 import { api } from './api'
 import { recordFile } from './recentFiles'
 import { oneOf, readStored, writeStored } from './storage'

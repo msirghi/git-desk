@@ -2,7 +2,7 @@
 // then answer Good / Bad on each commit git checks out (or let a script answer).
 import { useState } from 'react'
 import { Bug, Check, Loader2, Play, SkipForward, X } from 'lucide-react'
-import type { Commit, RepoSummary } from '../../../../../shared/types.ts'
+import type { Commit, RepoSummary } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { short } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

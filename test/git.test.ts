@@ -1,10 +1,19 @@
-// Parsers of git's output in server/git.ts.
+// Parsers of git's output in server/git/git.ts.
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { fingerprint, git, gitRun, gitSync, parseDiff, parseLog, parseStatus, withGitConfig } from '../server/git.ts'
+import {
+  fingerprint,
+  git,
+  gitRun,
+  gitSync,
+  parseDiff,
+  parseLog,
+  parseStatus,
+  withGitConfig,
+} from '../server/git/git.ts'
 
 /** `git status --porcelain=v2 --branch -z` joins its entries with NUL. */
 const status = (...entries: string[]) => entries.join('\0') + '\0'
@@ -276,11 +285,11 @@ describe('gitRun', () => {
 })
 
 describe('starting git', () => {
-  it('happens in server/git.ts only, so every call gets its program and environment', () => {
+  it('happens in server/git/git.ts only, so every call gets its program and environment', () => {
     const dir = join(import.meta.dirname, '..', 'server')
     const files = readdirSync(dir, { recursive: true }) as string[]
     const offenders = files
-      .filter((f) => f.endsWith('.ts') && f !== 'git.ts')
+      .filter((f) => f.endsWith('.ts') && f !== join('git', 'git.ts'))
       .filter((f) =>
         /\b(execFile|execFileSync|spawn|spawnSync)\(\s*(['"`]git['"`]|gitProgram\(\))/.test(
           readFileSync(join(dir, f), 'utf8'),

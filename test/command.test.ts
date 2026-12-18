@@ -1,7 +1,14 @@
-// Starting programs on Windows without cmd.exe reading their arguments (server/command.ts).
+// Starting programs on Windows without cmd.exe reading their arguments (server/platform/command.ts).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findOnPath, findProgram, notOnPath, quoteForCmd, shimScript, windowsLaunch } from '../server/command.ts'
+import {
+  findOnPath,
+  findProgram,
+  notOnPath,
+  quoteForCmd,
+  shimScript,
+  windowsLaunch,
+} from '../server/platform/command.ts'
 
 const env = { PATH: 'C:\\repo;C:\\Program Files\\nodejs;C:\\tools', PATHEXT: '.COM;.EXE;.BAT;.CMD' }
 

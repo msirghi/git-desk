@@ -2,7 +2,7 @@
 // (a branch, a pull request) or nothing yet. Click one to open it.
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowDownUp, CalendarRange, ListTodo, Loader2, MoreHorizontal, RefreshCw } from 'lucide-react'
-import type { JiraIssue, JiraLinks } from '../../../../../shared/types.ts'
+import type { JiraIssue, JiraLinks } from '../../../../../shared/types/index.ts'
 import { cx } from '../../../../lib/format'
 import { MENU_ITEM, MenuButton, MenuLine, MenuToggle } from '../../../../ui/MenuButton'
 import { jiraApi, openIssue, rememberIssues } from '../../../../lib/jira'

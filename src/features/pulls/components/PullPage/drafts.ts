@@ -1,4 +1,4 @@
-import type { DiffLine, DraftComment, PullComment } from '../../../../../shared/types.ts'
+import type { DiffLine, DraftComment, PullComment } from '../../../../../shared/types/index.ts'
 
 import { asObject, useStored, writeStored } from '../../../../lib/storage'
 

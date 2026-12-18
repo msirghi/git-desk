@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { CopilotInfo, CopilotMode, Job, RepoSummary } from '../../../../../shared/types.ts'
+import type { CopilotInfo, CopilotMode, Job, RepoSummary } from '../../../../../shared/types/index.ts'
 
 import { api } from '../../../../lib/api'
 import { isBranchName } from '../../../../lib/format'

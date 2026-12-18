@@ -2,7 +2,7 @@
 // open it straight on one of its tabs, or to hide it from the start page and the sidebar.
 // A menu at the pointer; ↑ ↓ and Enter work too.
 import { Eye, EyeOff } from 'lucide-react'
-import type { RepoSummary } from '../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../shared/types/index.ts'
 import { cx } from '../../../../lib/format'
 import { setRepoHidden, useHiddenRepos } from '../../../../lib/hiddenRepos'
 import { useContextMenu } from '../../../../lib/useContextMenu'

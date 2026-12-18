@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import type { GrepHit, RepoSummary } from '../../../../../../shared/types.ts'
+import type { GrepHit, RepoSummary } from '../../../../../../shared/types/index.ts'
 import { api } from '../../../../../lib/api'
 import { cx } from '../../../../../lib/format'
 import type { Open } from '../types'

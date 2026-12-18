@@ -1,8 +1,19 @@
 // Running things for a repository: its scripts, tests, Copilot, branch tests, bisect, task worktrees.
-import type { CopilotMode } from '../../shared/types.ts'
-import { copilotInfo, openCopilotTerminal, runCopilot } from '../copilot.ts'
-import { impactOf, runTests } from '../impact.ts'
-import { summarize } from '../repos.ts'
+import type { CopilotMode } from '../../shared/types/index.ts'
+import {
+  copilotInfo,
+  openCopilotTerminal,
+  runCopilot,
+  addTask,
+  bisectMark,
+  bisectReset,
+  bisectRun,
+  bisectStart,
+  bisectState,
+  removeTask,
+} from '../copilot/index.ts'
+import { impactOf, runTests } from '../files/index.ts'
+import { summarize } from '../repos/index.ts'
 import {
   HttpError,
   get,
@@ -15,11 +26,9 @@ import {
   strs,
   text,
   type Route,
-} from '../router.ts'
-import { agentJobs, jobOutput, jobsOf, runScript, scriptsOf, stopJob } from '../scripts.ts'
-import { addTask, bisectMark, bisectReset, bisectRun, bisectStart, bisectState, removeTask } from '../tasks.ts'
-import { runFile, runsOf, testRun } from '../testRuns.ts'
-import { branchTest, openTestBrowser, postRun, runBranchTest } from '../verify.ts'
+} from './router.ts'
+import { agentJobs, jobOutput, jobsOf, runScript, scriptsOf, stopJob } from '../scripts/index.ts'
+import { runFile, runsOf, testRun, branchTest, openTestBrowser, postRun, runBranchTest } from '../verify/index.ts'
 
 export const workRoutes: Route[] = [
   // Scripts and their jobs

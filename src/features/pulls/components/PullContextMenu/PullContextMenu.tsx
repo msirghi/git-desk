@@ -2,7 +2,7 @@
 // one besides opening it: GitHub, its link, its branch, its number. ↑ ↓, Enter and Esc work too.
 import { Copy, ExternalLink, FolderGit2, GitBranch, GitPullRequest, Hash, Link } from 'lucide-react'
 
-import type { PullLists } from '../../../../../shared/types.ts'
+import type { PullLists } from '../../../../../shared/types/index.ts'
 
 import { MENU_ITEM, MenuLine } from '../../../../ui/MenuButton'
 import { cx } from '../../../../lib/format'

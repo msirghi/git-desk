@@ -2,7 +2,7 @@
 // add or remove labels. Each change goes to GitHub when you click it.
 import { useState } from 'react'
 import { Check, CircleDot, Loader2, MessageSquare, Plus, RotateCcw, Tag, UserPlus, X } from 'lucide-react'
-import type { Label, PullDetail, Reviewer } from '../../../../../shared/types.ts'
+import type { Label, PullDetail, Reviewer } from '../../../../../shared/types/index.ts'
 import { api, type PullKey } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 

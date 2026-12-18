@@ -1,7 +1,7 @@
 // What the issue panel needs: the issue, where its work is, and the start form.
 import { useEffect, useState } from 'react'
 import DOMPurify from 'dompurify'
-import type { JiraLinks, RepoSummary } from '../../../../../shared/types.ts'
+import type { JiraLinks, RepoSummary } from '../../../../../shared/types/index.ts'
 import { jiraApi, rememberIssues } from '../../../../lib/jira'
 import { errorText, notify } from '../../../../lib/notify'
 import { useApi } from '../../../../lib/api'

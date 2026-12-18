@@ -1,6 +1,6 @@
 // The release signing key: where it lives and how to open it. Used by keygen.mjs and release.mjs.
 // The key is an Ed25519 private key in a PKCS#8 PEM file encrypted with a passphrase, 0600,
-// outside the repository. Its public half goes in server/releaseKeys.ts and install.sh.
+// outside the repository. Its public half goes in server/app/releaseKeys.ts and install.sh.
 import { createPrivateKey } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'

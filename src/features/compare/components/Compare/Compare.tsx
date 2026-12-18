@@ -2,7 +2,7 @@
 // agent started. Leave "To" empty to compare with the files as they are now.
 import { useState } from 'react'
 import { ArrowRight, Download, FolderGit2, GitCompare, Loader2 } from 'lucide-react'
-import type { FileChange, RepoSummary, Worktree } from '../../../../../shared/types.ts'
+import type { FileChange, RepoSummary, Worktree } from '../../../../../shared/types/index.ts'
 import { Button, Confirm, Empty } from '../../../../ui'
 import { Review } from '../../../review'
 import { MergePreviewCard } from './MergePreviewCard'

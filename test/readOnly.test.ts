@@ -1,4 +1,4 @@
-// A GET changes nothing (server/readOnly.ts): every GET route is called on a real repository,
+// A GET changes nothing (server/http/readOnly.ts): every GET route is called on a real repository,
 // and no file of it, .git included, may differ afterwards. The one thing a read may add is a
 // git object (a snapshot of the working tree is written to compare with): objects are inert
 // until a ref points at them, and gc drops them. A route that asks for a change inside a GET
@@ -28,13 +28,13 @@ const code = join(work, 'code')
 const repoPath = join(code, 'demo')
 mkdirSync(repoPath, { recursive: true })
 
-const { git } = await import('../server/git.ts')
-const { HttpError, dispatch, get, send } = await import('../server/router.ts')
+const { git } = await import('../server/git/git.ts')
+const { HttpError, dispatch, get, send } = await import('../server/routes/router.ts')
 const { ROUTES } = await import('../server/routes/index.ts')
-const { addRoot } = await import('../server/store.ts')
-const { listRepos } = await import('../server/repos.ts')
-const { mutateRepository } = await import('../server/repository.ts')
-const { takeSnapshot } = await import('../server/snapshots.ts')
+const { addRoot } = await import('../server/storage/store.ts')
+const { listRepos } = await import('../server/repos/index.ts')
+const { mutateRepository } = await import('../server/git/repository.ts')
+const { takeSnapshot } = await import('../server/undo/snapshots.ts')
 
 /** Routes not called here: they reach GitHub, Jira or the web, run a program, or never end. */
 const SKIP = new Set([
@@ -176,7 +176,7 @@ describe('GET requests', () => {
   })
 
   it('cannot ask for a change to a repository', async () => {
-    const { assertWritable, inBackground, readOnly } = await import('../server/readOnly.ts')
+    const { assertWritable, inBackground, readOnly } = await import('../server/git/readOnly.ts')
     // a timer a GET starts in the background keeps its right to change things
     const late = await readOnly(() =>
       inBackground(() => new Promise((done) => setTimeout(() => done(assertWritable('A change')), 1))),

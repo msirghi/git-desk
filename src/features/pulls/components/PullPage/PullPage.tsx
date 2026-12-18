@@ -1,6 +1,6 @@
 import { Loader2, MessageSquarePlus, Send } from 'lucide-react'
 
-import type { DiffLine } from '../../../../../shared/types.ts'
+import type { DiffLine } from '../../../../../shared/types/index.ts'
 
 import { type PullKey } from '../../../../lib/api'
 import { Button } from '../../../../ui'

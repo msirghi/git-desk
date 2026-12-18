@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { TerminalInfo } from '../../../../../shared/types.ts'
+import type { TerminalInfo } from '../../../../../shared/types/index.ts'
 
 import { api } from '../../../../lib/api'
 import { uiScale } from '../../../../lib/appearance'

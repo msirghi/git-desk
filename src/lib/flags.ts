@@ -1,6 +1,6 @@
 // Red flags in a set of changes: the things worth a second look when an agent changed a
 // lot at once. Read from the diff only; a flag is a hint, not a verdict.
-import type { FileChange } from '../../shared/types.ts'
+import type { FileChange } from '../../shared/types/index.ts'
 
 export type FlagKind = 'tests' | 'suppress' | 'deps' | 'ci' | 'secret' | 'large' | 'focus'
 

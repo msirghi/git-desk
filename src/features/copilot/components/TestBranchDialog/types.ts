@@ -1,4 +1,4 @@
-import type { Job, RepoSummary } from '../../../../../shared/types.ts'
+import type { Job, RepoSummary } from '../../../../../shared/types/index.ts'
 
 export interface TestBranchDialogProps {
   repo: RepoSummary

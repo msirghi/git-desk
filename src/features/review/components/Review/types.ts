@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 
-import type { FileChange } from '../../../../../shared/types.ts'
-import type { FileSource } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
+import type { FileSource } from '../../../../../shared/types/index.ts'
 
 import { type Annotations } from '../../../../ui'
 

@@ -3,7 +3,7 @@
 // and take the step back, or what changed since then, and put any file back.
 import { useEffect, useState } from 'react'
 import { Camera, Clock, Loader2, RotateCcw, Undo2 } from 'lucide-react'
-import type { FileChange, RepoSummary, Snapshot } from '../../../../../shared/types.ts'
+import type { FileChange, RepoSummary, Snapshot } from '../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../lib/api'
 import { cx } from '../../../../lib/format'
 import { errorText, notify } from '../../../../lib/notify'

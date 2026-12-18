@@ -1,4 +1,4 @@
-import type { BranchTest } from '../../../../../../shared/types.ts'
+import type { BranchTest } from '../../../../../../shared/types/index.ts'
 
 import { ago } from '../../../../../lib/time'
 

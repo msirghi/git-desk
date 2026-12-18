@@ -1,4 +1,4 @@
-import type { Deployment, RepoDeploys } from '../../../../../../shared/types.ts'
+import type { Deployment, RepoDeploys } from '../../../../../../shared/types/index.ts'
 
 import { short } from '../../../../../lib/format'
 

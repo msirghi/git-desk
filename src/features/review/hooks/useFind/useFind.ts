@@ -1,6 +1,6 @@
 // Find in the review: which files have hits (they open), how many hits, stepping through them.
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import type { FileChange } from '../../../../../shared/types.ts'
+import type { FileChange } from '../../../../../shared/types/index.ts'
 import { filesWithHits } from '../../../../lib/find'
 
 const hits = () => [...document.querySelectorAll<HTMLElement>('[data-review-root] .word-find')]

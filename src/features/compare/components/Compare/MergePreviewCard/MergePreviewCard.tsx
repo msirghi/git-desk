@@ -1,7 +1,7 @@
 // "Into origin/main": what merging this branch would do, worked out before the pull request.
 // How far the two moved apart, the files both sides changed, and the ones that would conflict.
 import { CircleCheck, GitMerge, Loader2, TriangleAlert } from 'lucide-react'
-import type { RepoSummary } from '../../../../../../shared/types.ts'
+import type { RepoSummary } from '../../../../../../shared/types/index.ts'
 import { api, useApi } from '../../../../../lib/api'
 
 function Files({ title, files, tone }: { title: string; files: string[]; tone?: 'bad' }) {

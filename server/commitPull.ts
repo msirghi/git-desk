@@ -7,7 +7,7 @@ import { remoteOf, type RepoRef } from './repos.ts'
 const cache = new Map<string, CommitPull | null>()
 
 export async function commitPull(repo: RepoRef, hash: string, subject: string): Promise<CommitPull | null> {
-  const remote = remoteOf(repo)
+  const remote = await remoteOf(repo)
   if (!remote || !/^[0-9a-f]{7,40}$/.test(hash)) return null
   const key = `${remote.host}/${remote.slug}@${hash}`
   if (cache.has(key)) return cache.get(key) ?? null

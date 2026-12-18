@@ -41,7 +41,7 @@ export async function commitStyle(repo: RepoRef): Promise<CommitStyle> {
 /** Every repository's merged local branches and finished task folders (worktrees). */
 export async function cleanupList(): Promise<CleanupRepo[]> {
   const out: CleanupRepo[] = []
-  for (const r of listRepos()) {
+  for (const r of await listRepos()) {
     const trees = await worktrees(r).catch(() => [])
     // a task folder is listed with its main repository, not on its own
     if (trees.length && trees[0].path !== r.path) continue

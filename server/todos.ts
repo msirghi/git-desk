@@ -132,6 +132,6 @@ async function codeTodosOf(repo: RepoRef): Promise<CodeTodo[]> {
 
 /** TODO / FIXME / HACK comments added on each repository's current branch or not yet committed. */
 export async function codeTodos(): Promise<CodeTodo[]> {
-  const lists = await Promise.all(listRepos().map((r) => codeTodosOf(r).catch(() => [])))
+  const lists = await Promise.all((await listRepos()).map((r) => codeTodosOf(r).catch(() => [])))
   return lists.flat()
 }

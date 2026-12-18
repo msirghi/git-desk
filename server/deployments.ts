@@ -177,8 +177,8 @@ export async function deployments(refresh = false): Promise<RepoDeploys[]> {
   if (!refresh && cache && Date.now() - cache.at < FRESH_MS) return cache.data
   const byHost = new Map<string, { repo: RepoRef; slug: string }[]>()
   const seen = new Set<string>()
-  for (const repo of listRepos()) {
-    const r = remoteOf(repo)
+  for (const repo of await listRepos()) {
+    const r = await remoteOf(repo)
     if (!r || !SLUG.test(r.slug) || seen.has(`${r.host}/${r.slug}`)) continue
     seen.add(`${r.host}/${r.slug}`)
     byHost.set(r.host, [...(byHost.get(r.host) ?? []), { repo, slug: r.slug }])
@@ -195,8 +195,8 @@ export async function deployments(refresh = false): Promise<RepoDeploys[]> {
 export async function deploymentsOf(repoId: string, refresh = false): Promise<RepoDeploys> {
   const hit = cache?.data.find((r) => r.repoId === repoId)
   if (!refresh && hit && cache && Date.now() - cache.at < FRESH_MS) return hit
-  const repo = findRepo(repoId)
-  const r = remoteOf(repo)
+  const repo = await findRepo(repoId)
+  const r = await remoteOf(repo)
   if (!r || !SLUG.test(r.slug)) throw new GhError('This repository has no GitHub remote')
   const [one] = await askHost(r.host, [{ repo, slug: r.slug }])
   if (cache) cache.data = cache.data.map((x) => (x.repoId === repoId ? one : x))

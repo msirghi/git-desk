@@ -14,7 +14,7 @@ import { mutateRepository } from '../repository.ts'
 import { subscribe } from '../watch.ts'
 
 export const appRoutes: Route[] = [
-  get('/api/repos', () => Promise.all(listRepos(true).map(summarize))),
+  get('/api/repos', async () => Promise.all((await listRepos(true)).map(summarize))),
   get('/api/config', () => readConfig()),
   get('/api/code-search', (c) => codeSearch(c.q.get('q') ?? '')),
   get('/api/search', (c) => searchAll(c.q.get('q') ?? '')),
@@ -44,11 +44,11 @@ export const appRoutes: Route[] = [
     scheduleFetch()
     return config
   }),
-  post('/api/config/roots', (c) => {
+  post('/api/config/roots', async (c) => {
     const path = str(c.body.path, 'path')
     if (c.body.remove) return removeRoot(path)
     const config = addRoot(path)
-    return { ...config, found: countRepos(config.added) }
+    return { ...config, found: await countRepos(config.added) }
   }),
 
   get('/api/folders', () => listFolders()),
@@ -59,23 +59,24 @@ export const appRoutes: Route[] = [
   post('/api/cleanup', async (c) => {
     const deleted: Record<string, string[]> = {}
     for (const id of strs(c.body.repoIds)) {
-      const repo = findRepo(id)
+      const repo = await findRepo(id)
       deleted[id] = await mutateRepository(repo, () => deleteMerged(repo))
     }
     const removed: Record<string, string[]> = {}
     for (const [id, paths] of Object.entries(obj(c.body.worktrees) ?? {}))
       if (Array.isArray(paths)) {
-        const repo = findRepo(id)
+        const repo = await findRepo(id)
         removed[id] = await mutateRepository(repo, () => removeWorktrees(repo, strs(paths)))
       }
     return { deleted, removed }
   }),
 
   // Server-sent events: a repository's id whenever its files change (for "the agent went quiet").
-  get('/api/activity', (c) =>
-    eventStream(c, (emit) => {
-      const stops = listRepos().map((r) => subscribe(r, () => emit(r.id)))
+  get('/api/activity', async (c) => {
+    const repos = await listRepos()
+    return eventStream(c, (emit) => {
+      const stops = repos.map((r) => subscribe(r, () => emit(r.id)))
       return () => stops.forEach((s) => s())
-    }),
-  ),
+    })
+  }),
 ]

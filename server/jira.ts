@@ -345,7 +345,7 @@ export async function updateDraft(key: string): Promise<string> {
   // a task folder shares its branches with the repository it came from: list each once
   const seen = new Set<string>()
   for (const b of links.branches) {
-    const repo = listRepos().find((r) => r.id === b.repoId)
+    const repo = (await listRepos()).find((r) => r.id === b.repoId)
     if (!repo) continue
     const common = (await gitMaybe(repo.path, ['rev-parse', '--git-common-dir']))?.trim() ?? repo.path
     const id = `${common.startsWith('/') ? common : `${repo.path}/${common}`}:${b.branch}`
@@ -432,7 +432,7 @@ export async function jiraLinks(keys: string[]): Promise<Record<string, JiraLink
   const out: Record<string, JiraLinks> = {}
   const slot = (k: string) => (out[k] ??= { branches: [], pulls: [] })
   await Promise.all(
-    listRepos().map(async (r) => {
+    (await listRepos()).map(async (r) => {
       const [refs, head] = await Promise.all([
         gitMaybe(r.path, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']).catch(() => null),
         gitMaybe(r.path, ['symbolic-ref', '--short', 'HEAD']).catch(() => null),

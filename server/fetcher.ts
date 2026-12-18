@@ -14,7 +14,7 @@ async function fetchAll() {
   if (running) return
   running = true
   try {
-    const repos = listRepos()
+    const repos = await listRepos()
     for (let i = 0; i < repos.length; i += 4)
       await Promise.all(
         repos

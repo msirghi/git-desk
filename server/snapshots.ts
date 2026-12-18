@@ -195,7 +195,7 @@ async function snapAll() {
   if (running) return
   running = true
   try {
-    for (const r of listRepos()) await mutateRepository(r, () => takeSnapshot(r)).catch(() => null)
+    for (const r of await listRepos()) await mutateRepository(r, () => takeSnapshot(r)).catch(() => null)
   } finally {
     running = false
   }

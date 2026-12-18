@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
@@ -54,39 +63,54 @@ describe('repository list cache', () => {
     return path
   }
 
-  test('a new repository shows up on a fresh scan, and findRepo finds it right away', () => {
+  test('a new repository shows up on a fresh scan, and findRepo finds it right away', async () => {
     repo('alpha')
     writeJson(join(home, 'config.json'), { roots: [root] })
     assert.deepEqual(
-      listRepos().map((r) => r.name),
+      (await listRepos()).map((r) => r.name),
       ['alpha'],
     )
 
     const beta = repo('beta')
     assert.deepEqual(
-      listRepos().map((r) => r.name),
+      (await listRepos()).map((r) => r.name),
       ['alpha'],
       'kept between scans',
     )
-    assert.equal(findRepo(repoId(beta)).name, 'beta', 'an unknown id scans again')
+    assert.equal((await findRepo(repoId(beta))).name, 'beta', 'an unknown id scans again')
     assert.deepEqual(
-      listRepos().map((r) => r.name),
+      (await listRepos()).map((r) => r.name),
       ['alpha', 'beta'],
     )
   })
 
-  test('a deleted repository is not returned', () => {
+  test('a deleted repository is not returned', async () => {
     const alpha = join(root, 'alpha')
     rmSync(alpha, { recursive: true })
-    assert.throws(() => findRepo(repoId(alpha)), /Repository not found/)
+    await assert.rejects(findRepo(repoId(alpha)), /Repository not found/)
   })
 
-  test('changing the folders scans again', () => {
+  test('scans asked for at once share one walk, and a link to a folder counts as the folder', async () => {
+    const linked = join(home, 'linked')
+    mkdirSync(join(linked, 'delta', '.git'), { recursive: true })
+    const roots = join(home, 'roots')
+    mkdirSync(roots, { recursive: true })
+    symlinkSync(linked, join(roots, 'via-link'))
+    writeJson(join(home, 'config.json'), { roots: [roots] })
+    const [a, b] = await Promise.all([listRepos(true), listRepos(true)])
+    assert.equal(a, b, 'the same scan')
+    assert.deepEqual(
+      a.map((r) => r.name),
+      ['delta'],
+    )
+  })
+
+  test('changing the folders scans again', async () => {
     const other = join(home, 'other')
     mkdirSync(join(other, 'gamma', '.git'), { recursive: true })
     writeJson(join(home, 'config.json'), { roots: [other] })
     assert.deepEqual(
-      listRepos().map((r) => r.name),
+      (await listRepos()).map((r) => r.name),
       ['gamma'],
     )
   })

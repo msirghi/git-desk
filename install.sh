@@ -53,6 +53,7 @@ command -v git >/dev/null 2>&1 || fail "git is required."
 command -v tar >/dev/null 2>&1 || fail "tar is required."
 
 mkdir -p "$HOME_DIR"
+chmod 700 "$HOME_DIR"
 work=$(mktemp -d "$HOME_DIR/tmp-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
@@ -83,7 +84,7 @@ else
   verify_sig "$work/git-desk.tgz" "$work/git-desk.tgz.sig"
 fi
 
-tar -xzf "$work/git-desk.tgz" -C "$work"
+tar -xzf "$work/git-desk.tgz" --no-same-owner -C "$work"
 [ -f "$work/git-desk/git-desk.mjs" ] || fail "This archive is not a Reef release."
 
 rm -rf "$HOME_DIR/app.old"
@@ -107,4 +108,4 @@ case ":$PATH:" in
   *) echo "Add $BIN_DIR to your PATH:  echo 'export PATH=\"$BIN_DIR:\$PATH\"' >> ~/.zshrc" ;;
 esac
 echo "Start it:  reef --root ~/work"
-echo "After that it starts by itself when you log in."
+echo "To start it when you log in: reef --autostart (or Settings → App)."

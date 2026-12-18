@@ -11,14 +11,18 @@ import type { State } from '../types'
 
 const MODES: { id: CopilotMode; label: string; hint: string }[] = [
   {
-    id: 'safe',
-    label: 'Edits + commands',
-    hint:
-      'Changes files and runs any command you could. git push, rm and sudo are refused by name: that stops a slip, ' +
-      'not a task meant to do harm (sh -c "rm …" or a package script still runs). A guard rail, not a sandbox: ' +
-      'give it tasks from text you trust.',
+    id: 'edit',
+    label: 'Only edits',
+    hint: 'Changes files; every command is refused. The one to use for tasks from tickets or reviews.',
   },
-  { id: 'edit', label: 'Only edits', hint: 'Changes files; every command is refused' },
+  {
+    id: 'safe',
+    label: 'Edits + commands (no sandbox)',
+    hint:
+      'Changes files and runs commands as you. Network tools (curl, ssh, gh…), shells, interpreters and rm are ' +
+      'refused by name: that stops a slip, not a task meant to do harm (a package script still runs anything). ' +
+      'Give it only tasks whose text you wrote or read through.',
+  },
   {
     id: 'all',
     label: 'Everything',

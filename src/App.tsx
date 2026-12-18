@@ -72,7 +72,7 @@ function Shell() {
       <Empty
         icon={<Lock size={18} />}
         title="Reef is locked"
-        text="Open the link that git-desk printed in the terminal."
+        text="Run reef in a terminal: it opens a link that signs this browser in."
       />
     )
 

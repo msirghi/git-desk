@@ -6,11 +6,11 @@
 // unpacked.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ReleaseNote } from '../../shared/types/index.ts'
-import { HOME_DIR, readJson, writeJson } from '../storage/index.ts'
+import { HOME_DIR, ensureHome, readJson, writeJson } from '../storage/index.ts'
 import { ensureReefCommand } from './launcher.ts'
 import { RELEASE_KEYS, checkSignature } from './releaseKeys.ts'
 
@@ -146,8 +146,20 @@ export function verifyChecksum(archive: Buffer, expected: string) {
     )
 }
 
+/**
+ * Refuses a release that is not newer than the running one: an old release is still signed,
+ * and whoever could move "latest" back to it would bring back what it got wrong.
+ */
+export function checkNewer(tag: string, current = VERSION): string {
+  const version = tag.replace(/^v/, '')
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`“${tag}” is not a release version. Nothing was installed.`)
+  if (!newer(version, current))
+    throw new Error(`Reef ${current} is up to date (the latest release is ${version}). Nothing was installed.`)
+  return version
+}
+
 /** The latest release's archive, checked against its checksum and its signature. */
-async function downloadLatest(): Promise<Buffer> {
+async function downloadLatest(): Promise<{ archive: Buffer; version: string }> {
   // Both files from one tag: "latest" could move between two requests.
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
     headers: { accept: 'application/vnd.github+json', 'user-agent': 'git-desk' },
@@ -155,6 +167,7 @@ async function downloadLatest(): Promise<Buffer> {
   })
   if (!res.ok) throw new Error(`Could not find the latest release (${res.status})`)
   const { tag_name: tag } = (await res.json()) as { tag_name: string }
+  const version = checkNewer(tag)
   const base = `https://github.com/${REPO}/releases/download/${encodeURIComponent(tag)}`
   let expected: string
   try {
@@ -171,7 +184,7 @@ async function downloadLatest(): Promise<Buffer> {
   const archive = await download(`${base}/git-desk.tgz`)
   verifyChecksum(archive, expected)
   checkSignature(archive, signature)
-  return archive
+  return { archive, version }
 }
 
 /** A release archive from disk, checked against the .sha256 and .sig next to it. */
@@ -197,17 +210,21 @@ export function checkedLocal(path: string, unsigned = false, keys: readonly stri
  */
 export async function install(source?: string, opts: { unsigned?: boolean } = {}): Promise<string> {
   // Unpack next to the app (same disk), so the final rename is atomic.
-  mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 })
+  ensureHome()
   const work = mkdtempSync(join(HOME_DIR, 'tmp-'))
   try {
     // What is unpacked is the copy that was checked, never the file again.
     const archive = join(work, 'git-desk.tgz')
-    writeFileSync(archive, source ? checkedLocal(source, opts.unsigned) : await downloadLatest())
-    await run('tar', ['-xzf', archive, '-C', work])
+    const latest = source ? null : await downloadLatest()
+    writeFileSync(archive, latest ? latest.archive : checkedLocal(source!, opts.unsigned))
+    await run('tar', ['-xzf', archive, '--no-same-owner', '-C', work])
     const unpacked = join(work, 'git-desk')
     if (!existsSync(join(unpacked, 'git-desk.mjs')) || !existsSync(join(unpacked, 'ui', 'index.html')))
       throw new Error('This archive is not a Reef release')
     const version = readFileSync(join(unpacked, 'VERSION'), 'utf8').trim()
+    // the signed archive must be the release it was published as, not an older one renamed
+    if (latest && version !== latest.version)
+      throw new Error(`The archive holds Reef ${version}, not ${latest.version}. Nothing was installed.`)
 
     // Swap in one step, keeping the previous version until the new one is in place.
     const old = `${APP_DIR}.old`

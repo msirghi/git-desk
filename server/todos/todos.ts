@@ -109,7 +109,16 @@ async function codeTodosOf(repo: RepoRef): Promise<CodeTodo[]> {
     const m = MARK.exec(text)
     if (m && out.length < 100) out.push({ repoId: repo.id, repoName: repo.name, branch, path, line, text: tidy(m) })
   }
-  const diff = await gitMaybe(repo.path, ['diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', from, '--'])
+  const diff = await gitMaybe(repo.path, [
+    'diff',
+    '-U0',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--no-renames',
+    from,
+    '--',
+  ])
   let path = ''
   let line = 0
   for (const l of (diff ?? '').split('\n')) {

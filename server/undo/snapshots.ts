@@ -14,6 +14,7 @@ import {
   recoveryRefs,
   type RepoRef,
   inBackground,
+  ownedByMe,
 } from '../git/index.ts'
 import { listRepos } from '../repos/index.ts'
 import { readConfig } from '../storage/index.ts'
@@ -120,7 +121,17 @@ async function known(repo: RepoRef, hash: string) {
 export async function snapshotDiff(repo: RepoRef, hash: string): Promise<FileChange[]> {
   await known(repo, hash)
   const now = await snapshot(repo)
-  const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', hash, now, '--'])
+  const out = await git(repo.path, [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '-M',
+    '-U3',
+    hash,
+    now,
+    '--',
+  ])
   return parseDiff(out).map((f) => ({ ...f, reviewed: false }))
 }
 
@@ -132,7 +143,17 @@ async function stepBase(repo: RepoRef, hash: string): Promise<string> {
 }
 
 const stepPatch = async (repo: RepoRef, hash: string) =>
-  git(repo.path, ['diff', '--no-color', '--no-ext-diff', '--binary', '-U3', await stepBase(repo, hash), hash, '--'])
+  git(repo.path, [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--binary',
+    '-U3',
+    await stepBase(repo, hash),
+    hash,
+    '--',
+  ])
 
 /** One step of the timeline: what changed between the snapshot before and this one. */
 export async function snapshotStep(repo: RepoRef, hash: string): Promise<FileChange[]> {
@@ -204,7 +225,8 @@ async function snapAll() {
   if (running) return
   running = true
   try {
-    for (const r of await listRepos()) await mutateRepository(r, () => takeSnapshot(r)).catch(() => null)
+    for (const r of await listRepos())
+      if (await ownedByMe(r)) await mutateRepository(r, () => takeSnapshot(r)).catch(() => null)
   } finally {
     running = false
   }

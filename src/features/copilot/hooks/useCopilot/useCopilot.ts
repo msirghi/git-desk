@@ -38,7 +38,7 @@ export function useCopilot(repo: RepoSummary) {
   const [runs, setRuns] = useState<Job[]>([])
   const [job, setJob] = useState<Job | null>(null)
   const [prompt, setPrompt] = useState('')
-  const [mode, setMode] = useStored<CopilotMode>(MODE_KEY, 'safe', { parse: oneOf(COPILOT_MODES) })
+  const [mode, setMode] = useStored<CopilotMode>(MODE_KEY, 'edit', { parse: oneOf(COPILOT_MODES) })
   const [model, setModelState] = useState(() => readStored(MODEL_KEY, '', { parse: asString }))
   const [resume, setResume] = useState(false)
   const [folder, setFolder] = useState('')

@@ -1,8 +1,9 @@
 // The local HTTP server. Listens on 127.0.0.1 only, and every API call needs:
 //  - a Host of localhost / 127.0.0.1 (stops DNS-rebinding sites),
-//  - the token cookie, set once from the link printed in the terminal,
+//  - the token cookie, set from a one-time link printed in the terminal (login.ts),
+//  - no Sec-Fetch-Site other than same-origin: a page on another localhost port counts as the
+//    same site for cookies, and is refused here, whatever it asks for,
 //  - for writes, the X-Git-Desk header and a JSON body (forces a CORS preflight that we never allow).
-import { timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
@@ -15,12 +16,13 @@ import { scheduleSnapshots } from '../undo/index.ts'
 import { RootError } from '../storage/index.ts'
 import { attachTerminal, redeemTicket } from '../terminal/index.ts'
 import { acceptWebSocket } from '../terminal/index.ts'
+import { PROOF_PATH, loginChecker, proofOf, same } from './login.ts'
 
 // Cookies on localhost are shared by every port: name it per port so two copies
 // (say, a test one and the real one) never sign each other out.
 const cookieName = (port: number) => `git_desk_${port}`
-/** Name used up to 0.3.x; still accepted (with the same token) so an update keeps you signed in. */
-const LEGACY_COOKIE = 'git_desk'
+/** How long a browser stays signed in without opening Reef; every visit starts it again. */
+const COOKIE_AGE = 30 * 24 * 3600
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -34,18 +36,21 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-function same(a: string, b: string): boolean {
-  const x = Buffer.from(a)
-  const y = Buffer.from(b)
-  return x.length === y.length && timingSafeEqual(x, y)
-}
-
 function cookie(req: IncomingMessage, name: string): string {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const [k, ...v] = part.trim().split('=')
     if (k === name) return v.join('=')
   }
   return ''
+}
+
+/**
+ * Where the browser says a request comes from: only this page itself (same-origin) or you
+ * (none: typed, a bookmark, the terminal's link). Old browsers send nothing: let them be.
+ */
+export function fromThisApp(req: IncomingMessage): boolean {
+  const site = req.headers['sec-fetch-site']
+  return site === undefined || site === 'same-origin' || site === 'none'
 }
 
 /** An API call, signed in: writes need the X-Git-Desk header; the route table does the rest (routes/). */
@@ -107,7 +112,7 @@ function serveStatic(res: ServerResponse, root: string, pathname: string, host: 
 
 const LOCKED_PAGE = `<!doctype html><meta charset="utf-8"><title>Reef</title>
 <body style="font:15px system-ui;display:grid;place-items:center;height:100vh;margin:0;color:#555">
-<p>Open the link that <b>git-desk</b> printed in the terminal.</p></body>`
+<p>Run <b>reef</b> in a terminal: it opens a link that signs this browser in.</p></body>`
 
 export function startServer(opts: {
   port: number
@@ -119,27 +124,33 @@ export function startServer(opts: {
 }) {
   scheduleFetch()
   scheduleSnapshots()
+  const signIn = loginChecker(opts.token)
+  const sessionCookie = `${cookieName(opts.port)}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${COOKIE_AGE}`
   const server = createServer(async (req, res) => {
     try {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '')
       if (!LOCAL_HOSTS.has(host)) throw new HttpError(403, 'Forbidden host')
       const url = new URL(req.url ?? '/', 'http://localhost')
 
+      // `reef` asks before it opens a link here: is this the Reef that holds the token?
+      if (url.pathname === PROOF_PATH) {
+        const n = url.searchParams.get('n') ?? ''
+        if (!/^[0-9a-f]{32}$/.test(n)) throw new HttpError(400, 'Bad nonce')
+        return send(res, 200, { proof: proofOf(opts.token, n) })
+      }
+
       if (url.pathname === '/auth') {
-        if (!same(url.searchParams.get('token') ?? '', opts.token)) throw new HttpError(403, 'Wrong token')
-        res.writeHead(302, {
-          ...BASE_HEADERS,
-          'cache-control': 'no-store',
-          'set-cookie': `${cookieName(opts.port)}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
-          location: '/',
-        })
+        if (!fromThisApp(req)) throw new HttpError(403, 'Open the link from the terminal')
+        if (!signIn(url.searchParams))
+          throw new HttpError(403, 'This sign-in link has expired or was used already: run reef again')
+        res.writeHead(302, { ...BASE_HEADERS, 'cache-control': 'no-store', 'set-cookie': sessionCookie, location: '/' })
         return res.end()
       }
 
-      const authed =
-        same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, LEGACY_COOKIE), opts.token)
+      const authed = same(cookie(req, cookieName(opts.port)), opts.token)
       if (url.pathname.startsWith('/api/')) {
-        if (!authed) throw new HttpError(401, 'Not signed in: open the link from the terminal')
+        if (!fromThisApp(req)) throw new HttpError(403, 'Requests from other pages are refused')
+        if (!authed) throw new HttpError(401, 'Not signed in: run reef in a terminal')
         return await api(req, res, url, opts.onRestart, opts.port)
       }
       if (!opts.staticDir) throw new HttpError(404, 'UI is served by Vite in dev')
@@ -151,6 +162,8 @@ export function startServer(opts: {
         })
         return res.end(LOCKED_PAGE)
       }
+      // the page itself: staying in Reef keeps you signed in
+      if (authed && (url.pathname === '/' || url.pathname === '/index.html')) res.setHeader('set-cookie', sessionCookie)
       return serveStatic(res, opts.staticDir, url.pathname, req.headers.host ?? host)
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })
@@ -172,8 +185,8 @@ export function startServer(opts: {
     if (!LOCAL_HOSTS.has(host)) return refuse('403 Forbidden')
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname !== '/api/terminals/ws') return refuse('404 Not Found')
-    if (!opts.origins.includes(req.headers.origin ?? '')) return refuse('403 Forbidden')
-    const authed = same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, LEGACY_COOKIE), opts.token)
+    if (!opts.origins.includes(req.headers.origin ?? '') || !fromThisApp(req)) return refuse('403 Forbidden')
+    const authed = same(cookie(req, cookieName(opts.port)), opts.token)
     if (!authed) return refuse('401 Unauthorized')
     const id = redeemTicket(url.searchParams.get('ticket'))
     if (!id) return refuse('403 Forbidden')

@@ -2,7 +2,7 @@
 import {
   autostartOn,
   autostartSupported,
-  setAutostart,
+  setStartAtLogin,
   PACKAGED,
   VERSION,
   install,
@@ -49,7 +49,7 @@ export const appRoutes: Route[] = [
   }),
 
   get('/api/autostart', () => ({ supported: autostartSupported, on: autostartOn() })),
-  post('/api/autostart', (c) => ({ supported: true, on: setAutostart(c.body.on === true, c.port) })),
+  post('/api/autostart', async (c) => ({ supported: true, on: await setStartAtLogin(c.body.on === true, c.port) })),
 
   post('/api/config/snapshots', (c) => {
     const config = setSnapshotEvery(Number(c.body.minutes))

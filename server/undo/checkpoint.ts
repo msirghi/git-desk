@@ -53,6 +53,16 @@ export async function sinceCheckpoint(repo: RepoRef): Promise<FileChange[]> {
   const cp = await getCheckpoint(repo)
   if (!cp) return []
   const now = await snapshot(repo)
-  const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', cp.hash, now, '--'])
+  const out = await git(repo.path, [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '-M',
+    '-U3',
+    cp.hash,
+    now,
+    '--',
+  ])
   return parseDiff(out).map((f) => ({ ...f, reviewed: false }))
 }

@@ -18,5 +18,5 @@ export {
 export { writeLocalFile, writeNotesFile } from './notesFile.ts'
 export { inBackground, readOnly } from './readOnly.ts'
 export { checkPath, inTree, treeEntry } from './repoPaths.ts'
-export { gitPath, headTree, mutateRepository, recoveryRefs, treeHasFile, verifyRef } from './repository.ts'
+export { gitPath, headTree, mutateRepository, ownedByMe, recoveryRefs, treeHasFile, verifyRef } from './repository.ts'
 export type { RepoRef } from './repository.ts'

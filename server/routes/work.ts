@@ -49,7 +49,7 @@ export const workRoutes: Route[] = [
   // Copilot
   repoGet('copilot', (repo) => copilotInfo(repo)),
   repoPost('copilot-run', (repo, c) =>
-    runCopilot(repo, str(c.body.prompt, 'prompt'), text(c.body.mode, 'safe') as CopilotMode, {
+    runCopilot(repo, str(c.body.prompt, 'prompt'), text(c.body.mode, 'edit') as CopilotMode, {
       resume: c.body.resume === true,
       model: text(c.body.model),
     }),

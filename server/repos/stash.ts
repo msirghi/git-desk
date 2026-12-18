@@ -21,7 +21,7 @@ const stashRef = (index: number) => {
 
 export async function stashDiff(repo: RepoRef, index: number): Promise<FileChange[]> {
   const ref = stashRef(index)
-  const args = ['stash', 'show', '-p', '--no-color', '--no-ext-diff', '-M']
+  const args = ['stash', 'show', '-p', '--no-color', '--no-ext-diff', '--no-textconv', '-M']
   const out =
     (await gitMaybe(repo.path, [...args, '--include-untracked', ref])) ?? (await git(repo.path, [...args, ref]))
   return parseDiff(out)

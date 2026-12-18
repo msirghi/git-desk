@@ -7,6 +7,8 @@ const settings: JiraSettings = {
   site: 'https://example.atlassian.net',
   email: 'test@example.invalid',
   hasToken: true,
+  tokenIn: 'keychain',
+  scoped: false,
   projects: [],
   moves: { start: 'In Progress', pull: 'In Review', merge: 'Done' },
   branchFormat: '{key}-{slug}',

@@ -1,7 +1,9 @@
 // Jira Cloud (your-team.atlassian.net): your issues next to your repositories. An issue's key
 // in a branch name, a commit or a pull request links them; starting an issue makes its branch;
-// opening the pull request and merging it move the issue along. The API token stays in
-// ~/.git-desk/jira.json, readable by you only, and is only ever sent to your Jira site.
+// opening the pull request and merging it move the issue along. The API token is kept in the
+// system's keychain where there is one (secrets.ts), else in ~/.git-desk/jira.json, readable by
+// you only; it is only ever sent to your Jira site, or to Atlassian's API address for that site
+// when it is a token with scopes, and never after a redirect.
 import { join } from 'node:path'
 import { CERT_CODES, CERT_HINT } from './systemCa.ts'
 import type {
@@ -17,6 +19,7 @@ import type {
 import { GitError, git, gitMaybe, gitOptional } from './git.ts'
 import { pullLists } from './github.ts'
 import { HOME_DIR, readJson, writeJson } from './storage.ts'
+import { secretPlace, secretStore, type SecretPlace } from './secrets.ts'
 import { baseBranch, listRepos, repoId } from './repos.ts'
 import { verifyRef, type RepoRef } from './repository.ts'
 import { addTask } from './tasks.ts'
@@ -30,7 +33,12 @@ export const TASK_FILE = 'TASK.md'
 interface Stored {
   site: string
   email: string
+  /** The token, when it is kept here: empty when `tokenIn` holds it. */
   token: string
+  /** The keychain that holds the token. */
+  tokenIn: SecretPlace | ''
+  /** Set when the token has scopes: it is used through Atlassian's API address for this site. */
+  cloudId: string
   moves: JiraMoves
   branchFormat: string
   commitKey: boolean
@@ -41,6 +49,8 @@ const DEFAULTS: Stored = {
   site: '',
   email: '',
   token: '',
+  tokenIn: '',
+  cloudId: '',
   moves: { start: 'In Progress', pull: 'In Review', merge: 'Done' },
   branchFormat: '{key}-{slug}',
   commitKey: true,
@@ -57,7 +67,9 @@ const write = (s: Stored) => writeJson(FILE, s)
 const view = (s: Stored): JiraSettings => ({
   site: s.site,
   email: s.email,
-  hasToken: !!s.token,
+  hasToken: !!(s.token || s.tokenIn),
+  tokenIn: s.token ? 'file' : s.tokenIn || null,
+  scoped: !!s.cloudId,
   moves: s.moves,
   branchFormat: s.branchFormat,
   commitKey: s.commitKey,
@@ -67,7 +79,54 @@ const view = (s: Stored): JiraSettings => ({
 export const jiraSettings = () => view(read())
 export const jiraReady = () => {
   const s = read()
-  return !!(s.site && s.email && s.token)
+  return !!(s.site && s.email && (s.token || s.tokenIn))
+}
+
+// ---- the token ----------------------------------------------------------------------------
+
+const SECRET = 'jira'
+const store = () => secretStore(secretPlace())
+/** The token as read from the keychain: asked for once per run. */
+let remembered: string | null = null
+
+/** Keeps the token in the keychain if there is one, else in the file. */
+async function keepToken(s: Stored, token: string): Promise<void> {
+  remembered = null
+  const keychain = store()
+  if (keychain && (await keychain.set(SECRET, token).catch(() => false))) {
+    s.token = ''
+    s.tokenIn = keychain.place
+  } else {
+    if (s.tokenIn) await forgetToken(s)
+    s.token = token
+    s.tokenIn = ''
+  }
+}
+
+async function forgetToken(s: Stored): Promise<void> {
+  remembered = null
+  const keychain = store()
+  if (s.tokenIn && keychain) await keychain.delete(SECRET).catch(() => {})
+}
+
+/** The token, from wherever it is kept; one still in the file moves to the keychain. */
+async function tokenOf(s: Stored): Promise<string> {
+  if (s.token) {
+    if (store()) {
+      const token = s.token
+      await keepToken(s, token)
+      if (!s.token) write(s)
+      return token
+    }
+    return s.token
+  }
+  if (!s.tokenIn) return ''
+  remembered ??=
+    (await store()
+      ?.get(SECRET)
+      .catch(() => null)) ?? null
+  if (!remembered) throw new JiraError('The Jira token is not in the keychain any more: paste it again in Settings')
+  return remembered
 }
 
 /** Only Jira Cloud addresses: the token must never go anywhere else. */
@@ -81,7 +140,7 @@ function checkSite(site: string): string {
   return `https://${host[1].toLowerCase()}.atlassian.net`
 }
 
-export function saveJiraSettings(o: {
+export async function saveJiraSettings(o: {
   site?: string
   email?: string
   token?: string
@@ -89,16 +148,24 @@ export function saveJiraSettings(o: {
   branchFormat?: string
   commitKey?: boolean
   clear?: boolean
-}): JiraSettings {
+}): Promise<JiraSettings> {
   if (o.clear) {
     const s = read()
+    await forgetToken(s)
     write({ ...DEFAULTS, moves: s.moves, branchFormat: s.branchFormat, commitKey: s.commitKey })
     return jiraSettings()
   }
   const s = read()
-  if (o.site !== undefined) s.site = o.site.trim() ? checkSite(o.site) : ''
+  if (o.site !== undefined) {
+    const site = o.site.trim() ? checkSite(o.site) : ''
+    if (site !== s.site) s.cloudId = '' // another site: found again on the next call
+    s.site = site
+  }
   if (o.email !== undefined) s.email = o.email.trim()
-  if (o.token !== undefined && o.token.trim()) s.token = o.token.trim()
+  if (o.token !== undefined && o.token.trim()) {
+    s.cloudId = '' // a new token may be one with scopes, or not
+    await keepToken(s, o.token.trim())
+  }
   if (o.moves) s.moves = { ...s.moves, ...o.moves }
   if (o.branchFormat !== undefined) {
     if (!o.branchFormat.includes('{key}')) throw new JiraError('The branch name needs {key} in it')
@@ -111,31 +178,52 @@ export function saveJiraSettings(o: {
 
 // ---- the API ------------------------------------------------------------------------------
 
+/** Atlassian's address for a site, which tokens with scopes have to use. */
+const GATEWAY = 'https://api.atlassian.com/ex/jira/'
+const CLOUD_ID = /^[a-z0-9][a-z0-9-]{7,80}$/i
+
+/** The site's cloud id, asked of the site itself without the token (null when it does not say). */
+export async function cloudIdOf(site: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${site}/_edge/tenant_info`, { redirect: 'manual', signal: AbortSignal.timeout(10_000) })
+    if (!res.ok) return null
+    const id = ((await res.json()) as { cloudId?: unknown }).cloudId
+    return typeof id === 'string' && CLOUD_ID.test(id) ? id : null
+  } catch {
+    return null
+  }
+}
+
+/** Where the REST API is: the site, or Atlassian's address for it with a token with scopes. */
+const apiBase = (site: string, cloudId: string) => (cloudId && CLOUD_ID.test(cloudId) ? `${GATEWAY}${cloudId}` : site)
+
 async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const s = read()
-  if (!s.site || !s.email || !s.token) throw new JiraError('Connect Jira in Settings first')
+  if (!s.site || !s.email || !(s.token || s.tokenIn)) throw new JiraError('Connect Jira in Settings first')
   const site = checkSite(s.site)
-  const res = await fetch(`${site}/rest/api/3/${path}`, {
-    method: init.method ?? 'GET',
-    headers: {
-      authorization: `Basic ${Buffer.from(`${s.email}:${s.token}`).toString('base64')}`,
-      accept: 'application/json',
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-    },
-    body: init.body ? JSON.stringify(init.body) : undefined,
-    signal: AbortSignal.timeout(30_000),
-  }).catch((e: Error) => {
-    const cause = e.cause
-    const errors = cause instanceof AggregateError ? cause.errors : [cause]
-    const codes = [
-      ...new Set(errors.map((error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code).filter(Boolean)),
-    ]
-    const detail = codes.length ? ` (${codes.join(', ')})` : ''
-    const hint = codes.some((c) => CERT_CODES.has(c as string)) ? ` ${CERT_HINT}` : ''
-    throw new JiraError(`Can't reach ${site}: ${e.message}${detail}.${hint}`)
-  })
-  if (res.status === 401 || res.status === 403)
-    throw new JiraError('Jira refused the email or API token: check them in Settings')
+  const auth = `Basic ${Buffer.from(`${s.email}:${await tokenOf(s)}`).toString('base64')}`
+  let res = await send(apiBase(site, s.cloudId), path, auth, init)
+  if (res.status === 401 && !s.cloudId) {
+    // A token with scopes is refused by the site's own address: try Atlassian's, once, and
+    // remember it when it works.
+    const cloudId = await cloudIdOf(site)
+    if (cloudId) {
+      const scoped = await send(apiBase(site, cloudId), path, auth, init)
+      if (scoped.status !== 401) {
+        write({ ...read(), cloudId })
+        res = scoped
+      }
+    }
+  }
+  if (res.status >= 300 && res.status < 400)
+    throw new JiraError(`Jira answered with a redirect (${res.status}), which Reef does not follow with your token`)
+  if (res.status === 401)
+    throw new JiraError(
+      s.cloudId
+        ? `Jira refused the token: check it in Settings, and that it has the scopes ${SCOPES.join(', ')}`
+        : 'Jira refused the email or API token: check them in Settings',
+    )
+  if (res.status === 403) throw new JiraError('Jira refused: your account, or the token, may not do this')
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     let msg = text.slice(0, 300)
@@ -149,6 +237,33 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+/** What a token with scopes needs for all Reef does with Jira. */
+export const SCOPES = ['read:jira-work', 'write:jira-work', 'read:jira-user']
+
+function send(base: string, path: string, auth: string, init: { method?: string; body?: unknown }) {
+  return fetch(`${base}/rest/api/3/${path}`, {
+    method: init.method ?? 'GET',
+    headers: {
+      authorization: auth,
+      accept: 'application/json',
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
+    },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+    signal: AbortSignal.timeout(30_000),
+    // The token goes to this address and no other: a redirect, even one Jira asks for, is refused.
+    redirect: 'manual',
+  }).catch((e: Error) => {
+    const cause = e.cause
+    const errors = cause instanceof AggregateError ? cause.errors : [cause]
+    const codes = [
+      ...new Set(errors.map((error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code).filter(Boolean)),
+    ]
+    const detail = codes.length ? ` (${codes.join(', ')})` : ''
+    const hint = codes.some((c) => CERT_CODES.has(c as string)) ? ` ${CERT_HINT}` : ''
+    throw new JiraError(`Can't reach ${base}: ${e.message}${detail}.${hint}`)
+  })
 }
 
 interface RawIssue {

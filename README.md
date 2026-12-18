@@ -427,7 +427,9 @@ notifications on (Settings). Your pull requests show how many review threads are
 <summary><b>Jira</b> — your tickets next to your repositories</summary>
 
 Connect Jira Cloud in **Settings → Jira**: your site (`your-team.atlassian.net`), email and an
-[API token](https://id.atlassian.com/manage-profile/security/api-tokens). The start page becomes a dashboard:
+[API token](https://id.atlassian.com/manage-profile/security/api-tokens). Safest is **Create API token with
+scopes**, for Jira, with `read:jira-work`, `write:jira-work` and `read:jira-user` and an expiry date: a token
+without scopes can also act as you in Confluence and the rest of Atlassian. The start page becomes a dashboard:
 your tickets on the left (current sprint or all open; in board order, grouped by status, by priority or
 recently updated), your repositories on the right.
 
@@ -446,8 +448,10 @@ recently updated), your repositories on the right.
 - **Open any ticket** from the start page search or ⌘K on any page: type `PROJ-123`, just `123`, or words from
   its title.
 
-The token stays in `~/.git-desk/jira.json`, readable by you only, and is sent only to your `*.atlassian.net`
-site.
+The token is kept in the macOS keychain, or the system keyring on Linux (`secret-tool`); where there is none,
+as on Windows, in `~/.git-desk/jira.json`, readable by you only. It is sent only to your `*.atlassian.net` site,
+or for a token with scopes to Atlassian's API address for that site (`api.atlassian.com/ex/jira/<cloud id>`,
+found on the first call), and never after a redirect.
 
 </details>
 
@@ -529,7 +533,8 @@ Reef is meant to be safe on a work laptop.
 - **A strict page.** The app is served with a Content-Security-Policy: scripts only from Reef itself, never
   inline, and no other site may frame it. Markdown and Jira text is sanitized as well. A picture from the web
   in a README or pull request is not loaded until you click it, and then without a referrer.
-- **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`.
+- **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`. The
+  Jira token is kept in the system's keychain where there is one, so no file holds it in plain text.
   `reef reset-token` signs every browser out and prints a new link.
 - **Copilot's modes are guard rails, not a sandbox.** "Edits + commands" refuses `git push`, `rm` and `sudo` by
   name. That stops a slip, not a task meant to do harm: `sh -c "rm …"`, `find -delete` or a package script still
@@ -540,7 +545,8 @@ Reef is meant to be safe on a work laptop.
   that is not signed with a key built into Reef (`server/releaseKeys.ts`), so a release swapped on GitHub is
   refused even with a matching checksum. The first install with `curl … | sh` still trusts the `install.sh` it
   downloads; every update after it is checked against the key.
-- **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered;
+- **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered (or
+  Atlassian's API address for it, for a token with scopes), never following a redirect;
   the daily update check against this repository's GitHub releases; and whatever your own `git`, `gh` and
   `copilot` do. No telemetry, no analytics, no account.
 

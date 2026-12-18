@@ -53,11 +53,9 @@ export function useGlobalSearch({
   const hits = commits.data?.q === q ? commits.data.hits : []
   const code = codeSearch.data?.q === q ? codeSearch.data.hits : []
   const loading = !!q && (!ready || commits.loading)
-  const error = ready ? (commits.error ?? codeSearch.error) : null
-  const retry = () => {
-    commits.reload()
-    codeSearch.reload()
-  }
+  // Each list reports its own failure: a broken code search must not hide the commits.
+  const error = ready ? commits.error : null
+  const codeError = ready && q.length >= 3 ? codeSearch.error : null
   const repoItems: Item[] = q ? matchRepos(repos, q).map((repo) => ({ kind: 'repo', repo })) : []
   const commitItems: Item[] = hits.map((hit) => ({ kind: 'commit', hit }))
   const pullItems: Item[] = q ? matchPulls(pulls, q).map((pull) => ({ kind: 'pull', pull })) : []
@@ -143,6 +141,8 @@ export function useGlobalSearch({
     change,
     onKeyDown,
     error,
-    retry,
+    retry: commits.reload,
+    codeError,
+    retryCode: codeSearch.reload,
   }
 }

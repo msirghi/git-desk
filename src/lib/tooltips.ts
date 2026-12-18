@@ -43,12 +43,19 @@ export function useTooltips() {
     }
 
     const place = (el: HTMLElement) => {
+      // the interface zoom (Settings → Appearance) sits on <html>: rects are in screen pixels,
+      // the translate is in the page's own, which are this much bigger
+      const zoom = tip.offsetWidth ? tip.getBoundingClientRect().width / tip.offsetWidth : 1
+      // the window, in screen pixels like the rects
+      const width = innerWidth
+      const height = innerHeight
+      tip.style.maxWidth = `min(18rem, ${Math.floor((width - 16) / zoom)}px)`
       const r = el.getBoundingClientRect()
       const t = tip.getBoundingClientRect()
-      const below = r.bottom + 6 + t.height < innerHeight
-      const top = below ? r.bottom + 6 : r.top - 6 - t.height
-      const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 8)
-      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
+      const below = r.bottom + 6 + t.height < height
+      const top = Math.max(8, below ? r.bottom + 6 : r.top - 6 - t.height)
+      const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), width - t.width - 8)
+      tip.style.transform = `translate(${Math.round(left / zoom)}px, ${Math.round(top / zoom)}px)`
     }
 
     const show = (el: HTMLElement) => {

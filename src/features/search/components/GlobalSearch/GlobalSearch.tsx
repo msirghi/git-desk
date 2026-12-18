@@ -43,6 +43,8 @@ export function GlobalSearch(props: GlobalSearchProps) {
     onKeyDown,
     error,
     retry,
+    codeError,
+    retryCode,
   } = useGlobalSearch(props)
   return (
     <div className={popup ? 'relative' : 'relative mt-6'}>
@@ -210,7 +212,15 @@ export function GlobalSearch(props: GlobalSearchProps) {
             )
           })}
 
-          {codeItems.length > 0 && <Heading>In the code</Heading>}
+          {(codeItems.length > 0 || codeError) && <Heading>In the code</Heading>}
+          {codeError && (
+            <div role="alert" className="px-4 pb-3 text-[13px] text-del">
+              {codeError}{' '}
+              <button className="underline" onClick={retryCode}>
+                Retry
+              </button>
+            </div>
+          )}
           {codeItems.map((item, k) => {
             if (item.kind !== 'code') return null
             const i = items.length - codeItems.length + k

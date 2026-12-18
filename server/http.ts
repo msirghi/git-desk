@@ -143,7 +143,7 @@ import { autostartOn, autostartSupported, setAutostart } from './autostart.ts'
 import { applySuggestion } from './suggestion.ts'
 import { cherryPick, createStash, rebase, revertCommit } from './rewrite.ts'
 import { listFolders, pickFolder, suggestFolders } from './folders.ts'
-import { PACKAGED, VERSION, install, latestVersion, newer } from './update.ts'
+import { PACKAGED, VERSION, install, latestVersion, newer, releaseNotes } from './update.ts'
 import {
   attachTerminal,
   closeTerminal,
@@ -259,6 +259,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestar
       canUpdate: PACKAGED,
     })
   }
+  if (method === 'GET' && pathname === '/api/releases')
+    return send(res, 200, await releaseNotes(url.searchParams.has('refresh')))
   if (method === 'POST' && pathname === '/api/update') {
     await body(req)
     if (!PACKAGED) throw new HttpError(409, 'Running from the source folder: update it with git pull')

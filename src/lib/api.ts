@@ -1,4 +1,5 @@
 import type {
+  ReleaseNote,
   BranchTest,
   TestOptions,
   TestScope,
@@ -99,6 +100,7 @@ export const api = {
   codeTodos: () => call<CodeTodo[]>('/api/code-todos'),
   release: (check = false) => call<ReleaseInfo>(`/api/version${check ? '?check' : ''}`),
   update: () => call<{ version: string }>('/api/update', { body: {} }),
+  releases: (refresh = false) => call<ReleaseNote[]>(`/api/releases${refresh ? '?refresh' : ''}`),
   repos: () => call<RepoSummary[]>('/api/repos'),
   config: () => call<{ roots: string[]; fetchEvery: number; snapshotEvery: number }>('/api/config'),
   setSnapshotEvery: (minutes: number) =>

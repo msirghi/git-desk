@@ -111,6 +111,8 @@ reef update
 ```
 
 Or press **Update** in the app — on the start page or in **Settings → About**. It checks GitHub once a day.
+**What's new** in Settings → App lists the last five releases and what each one changed.
+
 Updating replaces only `~/.git-desk/app` and restarts the server; your folders, "Viewed" marks and sign-in
 stay. `reef update --from ./git-desk.tgz` installs an archive from disk (checked against
 `git-desk.tgz.sha256` when that lies next to it).

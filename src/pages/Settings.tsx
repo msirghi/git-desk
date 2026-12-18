@@ -22,6 +22,7 @@ import { Info } from './settings/Info'
 import { JiraSection } from './settings/Jira'
 import { quietOn, setQuiet } from '../lib/agentQuiet'
 import { Autostart } from './settings/Autostart'
+import { Changelog } from './settings/Changelog'
 import { AutoSnapshots, BackgroundFetch } from './settings/BackgroundFetch'
 import {
   CODE_SIZES,
@@ -479,6 +480,7 @@ function About() {
   const [info, setInfo] = useState<ReleaseInfo | null>(null)
   const [checking, setChecking] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [checked, setChecked] = useState(0)
 
   useEffect(() => {
     api
@@ -490,6 +492,7 @@ function About() {
   const check = async () => {
     setChecking(true)
     setInfo(await api.release(true).catch(() => info))
+    setChecked((n) => n + 1)
     setChecking(false)
   }
 
@@ -528,6 +531,7 @@ function About() {
       <p className="mt-2 text-[12px] text-ink3">
         Settings, “Viewed” marks and sign-in live in <code className="font-mono">~/.git-desk</code>.
       </p>
+      <Changelog current={info?.current} refresh={checked} />
     </section>
   )
 }

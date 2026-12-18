@@ -34,7 +34,16 @@ export async function lastCommit(repo: RepoRef): Promise<LastCommit | null> {
 
 /** Raw `git diff` of one file, split into the part before the hunks and each hunk. */
 export async function rawHunks(repo: RepoRef, path: string) {
-  const out = await git(repo.path, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '-U3', '--', literalPath(path)])
+  const out = await git(repo.path, [
+    'diff',
+    'HEAD',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '-U3',
+    '--',
+    literalPath(path),
+  ])
   const lines = out.split('\n')
   const first = lines.findIndex((l) => l.startsWith('@@'))
   if (first < 0) throw new GitError(`${path} has no changes any more: reload`)

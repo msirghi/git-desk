@@ -46,25 +46,63 @@ export async function copilotInfo(repo: RepoRef): Promise<CopilotInfo> {
 }
 
 /**
+ * Commands refused in the shell modes: the ones that reach the network or your secrets, and
+ * the shells and interpreters that would run any of them inside another command line. The
+ * denials are a guard rail, not a sandbox: an allowed command (a package script, a test
+ * runner) can still do anything you can. So the default mode is `edit`, and text Reef did
+ * not write itself (a test report, a review) goes to an agent that may only edit.
+ */
+const REFUSED = [
+  'git push',
+  'rm',
+  'sudo',
+  'curl',
+  'wget',
+  'nc',
+  'ssh',
+  'scp',
+  'rsync',
+  'gh',
+  'security',
+  'osascript',
+  'open',
+  'bash',
+  'sh',
+  'zsh',
+  'eval',
+  'python',
+  'python3',
+  'perl',
+  'ruby',
+  'node -e',
+  'node --eval',
+]
+
+/**
  * What the agent may do without asking: it cannot ask here, so anything else is refused.
- * The denials are a guard rail against mistakes, not a sandbox: a command that is allowed
- * (node, a package script…) can still do anything you can. The UI says so.
+ * `edit` changes files and runs nothing; `safe` also runs commands, minus REFUSED; `all` runs
+ * anything; `test` is `safe` that changes nothing (it may run npx: Playwright's CLI).
  */
 export function permissions(mode: CopilotMode): string[] {
   if (mode === 'edit') return ['--allow-tool=write']
   const all = ['--allow-all-tools']
   if (mode === 'all') return all
-  const safe = [...all, '--deny-tool=shell(git push)', '--deny-tool=shell(rm)', '--deny-tool=shell(sudo)']
+  const deny = (cmds: string[]) => cmds.map((c) => `--deny-tool=shell(${c})`)
+  const safe = [...all, ...deny([...REFUSED, 'npx', 'pnpm dlx', 'yarn dlx', 'bunx'])]
   if (mode === 'safe') return safe
   // test: it looks, runs and clicks, but leaves the files and the branch as they are
   return [
-    ...safe,
+    ...all,
+    ...deny(REFUSED),
     '--deny-tool=write',
-    ...['commit', 'reset', 'checkout', 'switch', 'restore', 'stash', 'rebase', 'merge', 'clean'].map(
-      (c) => `--deny-tool=shell(git ${c})`,
+    ...deny(
+      ['commit', 'reset', 'checkout', 'switch', 'restore', 'stash', 'rebase', 'merge', 'clean'].map((c) => `git ${c}`),
     ),
   ]
 }
+
+/** For every npx Reef or the agent starts: a package's install scripts never run. */
+export const NPX_ENV = { npm_config_ignore_scripts: 'true', npm_config_yes: 'true' }
 
 /**
  * Playwright's packages that npx fetches for a test run, at versions picked by hand: never
@@ -87,7 +125,13 @@ export function browserMcp(browser: TestBrowser, outputDir?: string): string {
   if (outputDir) how.push(`--output-dir=${outputDir}`)
   return JSON.stringify({
     mcpServers: {
-      playwright: { type: 'local', command: 'npx', args: ['-y', PLAYWRIGHT_MCP, ...how], tools: ['*'] },
+      playwright: {
+        type: 'local',
+        command: 'npx',
+        args: ['-y', PLAYWRIGHT_MCP, ...how],
+        env: NPX_ENV,
+        tools: ['*'],
+      },
     },
   })
 }
@@ -138,7 +182,7 @@ export function runCopilot(
     test,
     testRun: more.testRun,
     kind: 'copilot',
-    env: terminal && more.outputDir ? { PLAYWRIGHT_MCP_OUTPUT_DIR: more.outputDir } : undefined,
+    env: { ...NPX_ENV, ...(terminal && more.outputDir ? { PLAYWRIGHT_MCP_OUTPUT_DIR: more.outputDir } : {}) },
     onDone: async () => {
       await takeSnapshot(repo)
       await more.onDone?.(job.id)

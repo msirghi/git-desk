@@ -69,6 +69,23 @@ export function linkHandlerPresent(): boolean {
   return false
 }
 
+/** Takes the reef:// handler away again (start at login was turned off). */
+export async function removeLink() {
+  if (process.platform === 'darwin') {
+    if (!existsSync(APP)) return
+    await run(
+      '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister',
+      ['-u', APP],
+    ).catch(() => {})
+    rmSync(APP, { recursive: true, force: true })
+  } else if (process.platform === 'linux') {
+    rmSync(LINUX_ENTRY, { force: true })
+  } else if (process.platform === 'win32') {
+    await run('reg', ['delete', 'HKCU\\Software\\Classes\\reef', '/f']).catch(() => {})
+    rmSync(WIN_LAUNCHER, { force: true })
+  }
+}
+
 /** Make reef://start start Reef. Safe to run again: it replaces what it made before. */
 export async function registerLink(port: number) {
   if (process.platform === 'darwin') return registerMac(port)

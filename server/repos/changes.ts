@@ -82,7 +82,7 @@ export async function changesOf(repo: RepoRef): Promise<FileChange[]> {
   const base =
     head ?? (await git(repo.path, ['hash-object', '-w', '-t', 'tree', '--stdin'], 20_000, undefined, '')).trim()
   const [diff, untracked] = await Promise.all([
-    git(repo.path, ['diff', base, '--no-color', '--no-ext-diff', '-M', '-U3']),
+    git(repo.path, ['diff', base, '--no-color', '--no-ext-diff', '--no-textconv', '-M', '-U3']),
     git(repo.path, ['ls-files', '--others', '--exclude-standard', '-z']),
   ])
   const files = parseDiff(diff)
@@ -142,6 +142,15 @@ export async function discardFile(repo: RepoRef, path: string): Promise<void> {
 export async function compare(repo: RepoRef, from: string, to: string): Promise<FileChange[]> {
   const a = await verifyRef(repo, from)
   const range = to.trim() ? [a, await verifyRef(repo, to)] : [a]
-  const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', ...range, '--'])
+  const out = await git(repo.path, [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '-M',
+    '-U3',
+    ...range,
+    '--',
+  ])
   return parseDiff(out)
 }

@@ -1,6 +1,6 @@
 // Background fetch: every few minutes (Settings), fetch every repository so "behind"
 // counts are current without pressing Fetch. Quiet: a failing remote is skipped.
-import { NO_HOOKS, git, mutateRepository, inBackground } from '../git/index.ts'
+import { NO_HOOKS, git, mutateRepository, inBackground, ownedByMe } from '../git/index.ts'
 import { listRepos } from './scan.ts'
 import { readConfig } from '../storage/index.ts'
 
@@ -12,7 +12,9 @@ async function fetchAll() {
   if (running) return
   running = true
   try {
-    const repos = await listRepos()
+    const all = await listRepos()
+    const owned = await Promise.all(all.map(ownedByMe))
+    const repos = all.filter((_, i) => owned[i])
     for (let i = 0; i < repos.length; i += 4)
       await Promise.all(
         repos

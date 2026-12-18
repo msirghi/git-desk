@@ -218,23 +218,24 @@ export function Info() {
             ['Scripts and tests', 'run the commands from the repository’s package.json, as you would in a terminal.'],
             [
               'Copilot',
-              'cannot ask you for permission while it works, so its mode decides what it may do. “Only edits” writes files and runs no command. “Edits + commands” and “Everything” run any command you could; the first refuses git push, rm and sudo by name, which stops a slip but not a task meant to do harm (sh -c "rm …" or a package script still runs). A test run refuses writing files and the git commands that change the branch, by name in the same way. These are guard rails, not a sandbox: on a work laptop, prefer “Only edits”, and give Copilot only tasks whose text you trust.',
+              'cannot ask you for permission while it works, so its mode decides what it may do. “Only edits” (the default) writes files and runs no command; a fix after a test runs this way too, since its report comes from a web page. “Edits + commands” and “Everything” run commands as you; the first refuses network tools (curl, ssh, gh…), shells, interpreters, npx, rm and sudo by name, which stops a slip but not a task meant to do harm (a package script still runs anything). A test run refuses writing files and the git commands that change the branch, by name in the same way. These are guard rails, not a sandbox: on a work laptop, prefer “Only edits”, and give Copilot only tasks whose text you trust.',
             ],
             [
               'Start with the computer',
               <>
                 adds one file: a LaunchAgent in {code('~/Library/LaunchAgents')} on macOS (started again if it crashes),
                 an entry in {code('~/.config/autostart')} on Linux, or {code('Reef.vbs')} in the Startup folder on
-                Windows. It is on after the first start; turning it off removes it, and Reef leaves it off.
+                Windows. It is off until you turn it on here (or start Reef once with {code('--autostart')}); turning it
+                off removes it.
               </>,
             ],
             [
               'The reef:// link',
               <>
-                lets the “not running” page start Reef. On macOS it is a small {code('Reef.app')} in{' '}
-                {code('~/.git-desk')} (opening it from Spotlight starts Reef too), on Linux a {code('.desktop')} file,
-                on Windows a key under {code('HKCU\\Software\\Classes\\reef')}. It only starts Reef: the link carries
-                nothing it acts on, and your browser asks before opening it.
+                comes and goes with start at login, and lets the “not running” page start Reef. On macOS it is a small{' '}
+                {code('Reef.app')} in {code('~/.git-desk')} (opening it from Spotlight starts Reef too), on Linux a{' '}
+                {code('.desktop')} file, on Windows a key under {code('HKCU\\Software\\Classes\\reef')}. It only starts
+                Reef: the link carries nothing it acts on, and your browser asks before opening it.
               </>,
             ],
           ]}

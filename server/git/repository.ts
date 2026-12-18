@@ -1,5 +1,5 @@
 // Identity, references and coordination shared by Git operations.
-import { realpath } from 'node:fs/promises'
+import { lstat, realpath } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { GitError, git, gitOptional } from './git.ts'
 import { assertWritable } from './readOnly.ts'
@@ -8,6 +8,20 @@ export interface RepoRef {
   id: string
   name: string
   path: string
+}
+
+/**
+ * For background work (fetch, snapshots): only a repository whose .git is yours. Its
+ * .git/config can name programs git runs (a diff driver, a filter, an ssh command); one
+ * written by someone else is left alone until you act on it yourself.
+ */
+export async function ownedByMe(repo: RepoRef): Promise<boolean> {
+  if (typeof process.getuid !== 'function') return true // Windows: no owners to compare
+  try {
+    return (await lstat(join(repo.path, '.git'))).uid === process.getuid()
+  } catch {
+    return false
+  }
 }
 
 export async function gitPath(repo: RepoRef, path: string): Promise<string> {

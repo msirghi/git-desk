@@ -2,21 +2,23 @@
 // temporary file next to the target and is renamed over it, so a crash or a second Reef
 // writing at the same moment never leaves half a file: readers see the old or the new one.
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 
 export const HOME_DIR = process.env.GIT_DESK_HOME ?? join(homedir(), '.git-desk')
 
-/** Creates ~/.git-desk, readable by you only, if it is not there yet. */
+/** Creates ~/.git-desk, readable by you only; one made open by an older installer is closed. */
 export function ensureHome() {
   mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 })
+  if (process.platform !== 'win32' && (statSync(HOME_DIR).mode & 0o077) !== 0) chmodSync(HOME_DIR, 0o700)
 }
 
 /** Replaces a file in one step. Private (0600) unless a mode is given; folders are created. */
 export function writeFileAtomic(file: string, data: string | Uint8Array, mode = 0o600) {
   const dir = dirname(file)
-  mkdirSync(dir, { recursive: true, mode: dir === HOME_DIR ? 0o700 : undefined })
+  if (dir === HOME_DIR || dir.startsWith(HOME_DIR + sep)) ensureHome()
+  mkdirSync(dir, { recursive: true })
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
   try {
     writeFileSync(tmp, data, { mode })

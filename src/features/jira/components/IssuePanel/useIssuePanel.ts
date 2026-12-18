@@ -72,7 +72,11 @@ function cleanHtml(html: string, site: string): string {
     parts.append(t.data.slice(at))
     t.replaceWith(parts)
   }
-  return DOMPurify.sanitize(doc.body.innerHTML, { FORBID_TAGS: ['style', 'form', 'input', 'img'] })
+  // no inline styles: background: url(…) would tell a server on the web when you read the issue
+  return DOMPurify.sanitize(doc.body.innerHTML, {
+    FORBID_TAGS: ['style', 'form', 'input', 'img', 'video', 'audio', 'source', 'picture'],
+    FORBID_ATTR: ['style', 'srcset'],
+  })
 }
 
 export function useIssuePanel(key: string, repos: RepoSummary[], site: string) {

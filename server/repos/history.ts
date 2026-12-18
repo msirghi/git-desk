@@ -53,6 +53,7 @@ export async function commitDetail(repo: RepoRef, hash: string): Promise<CommitD
       '--format=',
       '--no-color',
       '--no-ext-diff',
+      '--no-textconv',
       '-M',
       '-U3',
       '--diff-merges=first-parent',

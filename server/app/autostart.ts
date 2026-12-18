@@ -9,6 +9,7 @@ import {
   launchCommand,
   linkHandlerPresent,
   registerLink,
+  removeLink,
   sh,
   windowsLauncher,
   xml,
@@ -104,20 +105,38 @@ NoDisplay=true
 
 const MARK = join(HOME_DIR, 'launch.json')
 interface Mark {
-  /** Autostart was turned on once by itself; after that only the user changes it. */
-  autostart?: boolean
   /** The command the reef:// handler runs, to make it again when that changes. */
   link?: string
 }
 
 /**
- * Run by the installed release as it starts, in the background: the `reef` command,
- * start at login (on the first run; refreshed after that), and the reef://start link.
+ * Start at login, with the reef://start link that goes with it: both on or both off, and
+ * only when you turn them on (Settings → App, or `reef --autostart`). A new LaunchAgent and
+ * a URL handler are what a company's security tools look for, so Reef never adds them by itself.
+ */
+export async function setStartAtLogin(on: boolean, port: number): Promise<boolean> {
+  setAutostart(on, port)
+  if (on) {
+    await registerLink(port)
+    rememberLink(port)
+  } else {
+    await removeLink()
+    writeJson(MARK, {})
+  }
+  return on
+}
+
+function rememberLink(port: number) {
+  const { args, env } = launchCommand(port)
+  writeJson(MARK, { link: JSON.stringify({ args, home: env.GIT_DESK_HOME }) } satisfies Mark)
+}
+
+/**
+ * Run by the installed release as it starts, in the background: the `reef` command, and,
+ * when start at login is on, both it and the reef://start link made again for this version.
  * Never stops Reef from starting: what fails is written to the log and tried next time.
  */
 export async function setupLaunch(port: number) {
-  const mark = readJson<Mark>(MARK, {})
-  const save = () => writeJson(MARK, mark)
   const attempt = async (what: string, fn: () => unknown) => {
     try {
       await fn()
@@ -128,22 +147,17 @@ export async function setupLaunch(port: number) {
     }
   }
   await attempt('add the reef command', ensureReefCommand)
-  if (autostartSupported) {
-    if (!mark.autostart) {
-      if (await attempt('turn on start at login', () => setAutostart(true, port))) {
-        mark.autostart = true
-        save()
-        console.log('  Reef will start when you log in. Turn it off in Settings → App.\n')
-      }
-    } else if (autostartOn()) await attempt('refresh start at login', () => setAutostart(true, port))
+  if (!autostartSupported) return
+  if (!autostartOn()) {
+    // left from a version that added it by itself: it goes with start at login
+    if (linkHandlerPresent()) await attempt('remove reef://start', removeLink)
+    return
   }
+  await attempt('refresh start at login', () => setAutostart(true, port))
   // The program and home it starts, not PATH: that differs between a terminal and a login.
   const { args, env } = launchCommand(port)
   const link = JSON.stringify({ args, home: env.GIT_DESK_HOME })
-  if (mark.link !== link || !linkHandlerPresent()) {
-    if (await attempt('set up reef://start', () => registerLink(port))) {
-      mark.link = link
-      save()
-    }
+  if (readJson<Mark>(MARK, {}).link !== link || !linkHandlerPresent()) {
+    if (await attempt('set up reef://start', () => registerLink(port))) rememberLink(port)
   }
 }

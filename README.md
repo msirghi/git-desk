@@ -75,9 +75,10 @@ reef --root ~/work   # first time: the folder that holds your repos (saved)
 reef                 # when it is not running
 ```
 
-It prints a link and opens it. The link carries a private token and signs this browser in (a cookie kept
-for a year). After that `http://localhost:4321` is enough — bookmark it. Running `reef` again while it
-is already running just opens the page.
+It prints a link and opens it. The link signs this browser in once, within ten minutes, and never carries the
+token itself (a cookie kept for 30 days, renewed whenever you open Reef). After that `http://localhost:4321` is
+enough — bookmark it. Running `reef` again while it is already running opens the page with a fresh link, once it
+has checked that what answers on the port is this Reef.
 
 On first run the app asks where your repositories are: press **Choose a folder…** (Finder / Explorer
 opens), click one of the code folders it found on the computer, or type a path. Change them any time in
@@ -89,16 +90,18 @@ each folder and up to two levels below it.
 | `--root <dir>`  | Also scan this folder (saved) |
 | `--port <port>` | Another port (default 4321)   |
 | `--no-open`     | Do not open the browser       |
+| `--autostart`   | Start Reef when you log in    |
 
 Other commands: `reef version`, `reef stop`, `reef update`.
 
-**Keep it running.** After its first start Reef starts by itself when you log in, in the background
-(`--no-open`): a LaunchAgent on macOS (`~/Library/LaunchAgents/dev.git-desk.plist`, started again if it
-crashes), an autostart entry on Linux, `Reef.vbs` in the Startup folder on Windows. Turn it off in
-Settings → App; Reef leaves it off.
+**Keep it running.** Turn on Settings → App → *Start Reef when I log in* (or start it once with
+`reef --autostart`) and it starts in the background (`--no-open`): a LaunchAgent on macOS
+(`~/Library/LaunchAgents/dev.git-desk.plist`, started again if it crashes), an autostart entry on Linux,
+`Reef.vbs` in the Startup folder on Windows. It is off until you turn it on: a new login item is what a
+company's security tools look for.
 
-**When it is not running**, the page shows **Start Reef**: a `reef://start` link that Reef registers
-with the system (a small `Reef.app` in `~/.git-desk` on macOS, a `.desktop` handler on Linux, an
+**When it is not running**, the page shows **Start Reef**: with start at login on, a `reef://start` link that
+Reef registers with the system (a small `Reef.app` in `~/.git-desk` on macOS, a `.desktop` handler on Linux, an
 `HKCU\Software\Classes\reef` key on Windows). The browser asks once; the page opens Reef as soon as it
 answers.
 
@@ -523,27 +526,33 @@ Reef is meant to be safe on a work laptop.
 - **Local only.** Listens on `127.0.0.1` only and accepts only `localhost` / `127.0.0.1` as the Host (blocks
   DNS-rebinding pages).
 - **Signed-in browsers only.** Every API call needs the token cookie (`HttpOnly`, `SameSite=Strict`); writes
-  also need an `X-Git-Desk` header and a JSON body, which no other site can send without a CORS preflight.
+  also need an `X-Git-Desk` header and a JSON body, which no other site can send without a CORS preflight. A
+  request whose `Sec-Fetch-Site` is not `same-origin` is refused, so a page on another localhost port (which
+  counts as the same site for cookies) gets nothing either. The sign-in link works once, for ten minutes.
 - **Careful with your files.** Git runs without a shell and never waits for a password prompt. File paths are
   checked to stay inside the repository before a file is read or opened. Reef never starts a repository's
-  `core.fsmonitor` program, and what it does in the background (fetch, snapshots) runs no hooks.
+  `core.fsmonitor` program or diff `textconv` drivers, and what it does in the background (fetch, snapshots)
+  runs no hooks and skips repositories whose `.git` belongs to another user.
 - **No shell reads your text.** Scripts, Copilot and the test browser start with their arguments kept apart,
   on Windows too (npm and pnpm shims run through Node, any other `.cmd` gets every argument escaped), so a
   task or a script name with `&` or a line break stays text.
 - **A strict page.** The app is served with a Content-Security-Policy: scripts only from Reef itself, never
-  inline, and no other site may frame it. Markdown and Jira text is sanitized as well. A picture from the web
+  inline, and no other site may frame it (in `pnpm dev` too, with a nonce for Vite's own scripts). Markdown and Jira text is sanitized as well. A picture from the web
   in a README or pull request is not loaded until you click it, and then without a referrer.
-- **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`. The
+- **Your data stays in `~/.git-desk`** (`0700`): `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`. The
   Jira token is kept in the system's keychain where there is one, so no file holds it in plain text.
-  `reef reset-token` signs every browser out and prints a new link.
-- **Copilot's modes are guard rails, not a sandbox.** "Edits + commands" refuses `git push`, `rm` and `sudo` by
-  name. That stops a slip, not a task meant to do harm: `sh -c "rm …"`, `find -delete` or a package script still
-  run, with all you can do. Only "Only edits" runs no command at all. Give Copilot tasks whose text you wrote or
-  read through, never one pasted from an issue or a page you have not read.
+  `reef reset-token` signs every browser out; run `reef` to sign in again.
+- **Copilot's modes are guard rails, not a sandbox.** "Only edits", the default, runs no command at all; the fix
+  after a test runs that way too, since its report comes from a web page. "Edits + commands" refuses network
+  tools (`curl`, `ssh`, `gh`…), shells, interpreters, `npx`, `rm` and `sudo` by name. That stops a slip, not a
+  task meant to do harm: a package script still runs, with all you can do. Give Copilot tasks whose text you
+  wrote or read through, never one pasted from an issue or a page you have not read. Packages fetched with
+  `npx` for the test browser never run install scripts.
 - **Signed updates.** Every release carries `git-desk.tgz.sig`, an Ed25519 signature made with a key that never
   leaves the maintainer's machine, and `git-desk.tgz.sha256`. `reef update` and the installer install nothing
   that is not signed with a key built into Reef (`server/app/releaseKeys.ts`), so a release swapped on GitHub is
-  refused even with a matching checksum. The first install with `curl … | sh` still trusts the `install.sh` it
+  refused even with a matching checksum. `reef update` never goes back to an older release, which is still
+  signed. The first install with `curl … | sh` still trusts the `install.sh` it
   downloads; every update after it is checked against the key.
 - **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered (or
   Atlassian's API address for it, for a token with scopes), never following a redirect;

@@ -5,7 +5,7 @@ import { mkdirSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import type { TestBrowser, TestOptions, TestScreens } from '../../shared/types/index.ts'
 import { spawnCommand } from '../platform/index.ts'
-import { PLAYWRIGHT_CLI, TEST_PROFILE } from '../copilot/index.ts'
+import { NPX_ENV, PLAYWRIGHT_CLI, TEST_PROFILE } from '../copilot/index.ts'
 import { runDir } from './testRuns.ts'
 import { GitError } from '../git/index.ts'
 import type { RepoRef } from '../git/index.ts'
@@ -116,7 +116,7 @@ export function closeCliSession(repo: RepoRef, runId: string): void {
   const [cmd, ...args] = CLI.split(' ')
   const child = spawnCommand(cmd, [...args, `-s=${cliSession(runId)}`, 'close'], {
     cwd: repo.path,
-    env: { ...process.env, PLAYWRIGHT_MCP_OUTPUT_DIR: runDir(runId) },
+    env: { ...process.env, ...NPX_ENV, PLAYWRIGHT_MCP_OUTPUT_DIR: runDir(runId) },
     stdio: 'ignore',
   })
   child.on('error', () => null)

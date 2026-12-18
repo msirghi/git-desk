@@ -69,7 +69,17 @@ export async function compareFolders(
     .map((l) => l.slice(9))
   if (!paths.includes(other) || other === repo.path) throw new GitError('Not another folder of this repository')
   const [from, to] = await Promise.all([folderCommit(repo, repo.path), folderCommit(repo, other)])
-  const out = await git(repo.path, ['diff', '--no-color', '--no-ext-diff', '-M', '-U3', from, to, '--'])
+  const out = await git(repo.path, [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '-M',
+    '-U3',
+    from,
+    to,
+    '--',
+  ])
   return { from, to, files: parseDiff(out) }
 }
 

@@ -1,7 +1,7 @@
 // The list of notes for the agent, with Copy.
 import { Dialog } from '../ui/Dialog'
 import { ClipboardCopy, FileText, ListPlus, Trash2, X } from 'lucide-react'
-import { addTodo } from './todos/useTodos'
+import { addTodo } from '../features/todos'
 import { errorText, notify } from '../lib/notify'
 import type { RepoSummary } from '../../shared/types.ts'
 import { notesText, type Note } from '../lib/notes'

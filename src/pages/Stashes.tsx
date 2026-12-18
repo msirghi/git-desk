@@ -5,7 +5,7 @@ import { Archive, ChevronDown, ChevronRight, FolderGit2, Loader2, Trash2 } from 
 import { NewStash } from './stash/NewStash'
 import { useListNav } from '../lib/useListNav'
 import type { FileChange, RepoSummary, Stash, Worktree } from '../../shared/types.ts'
-import { Review } from '../components/Review'
+import { Review } from '../features/review'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
 import { BranchName, Button, Confirm } from '../ui'

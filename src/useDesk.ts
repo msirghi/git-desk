@@ -6,11 +6,20 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PullLists, RepoSummary, SyncOp } from '../shared/types.ts'
 import { ApiError, api } from './lib/api'
 
+/** A message in the corner. Messages of one tone that come together share one toast. */
 export interface Toast {
   id: number
-  text: string
   tone: 'ok' | 'error'
+  /** One line each, oldest first. */
+  items: string[]
+  /** When it last grew: its time on screen starts again then. */
+  at: number
 }
+
+/** A message that comes this soon after the last one of its tone joins its toast. */
+const JOIN_MS = 2500
+/** At most this many toasts at once; the oldest goes first. */
+const MAX_TOASTS = 3
 
 const VERB: Record<SyncOp, string> = { fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }
 const POLL_MS = 60_000
@@ -54,6 +63,7 @@ export interface Desk {
   addRoot: (path: string) => Promise<void>
   removeRoot: (path: string) => Promise<void>
   toast: (text: string, tone?: Toast['tone']) => void
+  dismissToast: (id: number) => void
   /** Pull requests that involve you (null until loaded); pullsError when gh is missing or fails. */
   pulls: PullLists | null
   pullsError: string | null
@@ -73,10 +83,18 @@ export function useDesk(): Desk {
   const [pullsError, setPullsError] = useState<string | null>(null)
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
-    const id = nextToast.current++
-    setToasts((t) => [...t, { id, text, tone }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'error' ? 7000 : 3000)
+    const now = Date.now()
+    setToasts((all) => {
+      const i = all.findLastIndex((x) => x.tone === tone && now - x.at < JOIN_MS)
+      if (i >= 0) {
+        const t = all[i]
+        const items = t.items.includes(text) ? t.items : [...t.items, text]
+        return all.map((x, k) => (k === i ? { ...t, items, at: now } : x))
+      }
+      return [...all, { id: nextToast.current++, tone, items: [text], at: now }].slice(-MAX_TOASTS)
+    })
   }, [])
+  const dismissToast = useCallback((id: number) => setToasts((all) => all.filter((x) => x.id !== id)), [])
   useEffect(() => onNotify(toast), [toast])
 
   const fail = useCallback(
@@ -263,6 +281,7 @@ export function useDesk(): Desk {
     locked,
     busy,
     toasts,
+    dismissToast,
     version,
     bump,
     sync,

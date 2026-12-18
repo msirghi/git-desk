@@ -197,7 +197,7 @@ export function App() {
       {keys && <ShortcutSheet onClose={() => setKeys(false)} />}
       <IssueHost desk={desk} />
       <CommandPalette desk={desk} repo={open ?? null} enabled={route.page !== 'home' || !!open} />
-      <Toasts toasts={desk.toasts} />
+      <Toasts toasts={desk.toasts} onDismiss={desk.dismissToast} />
     </div>
   )
 }

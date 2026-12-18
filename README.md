@@ -541,6 +541,15 @@ pnpm release            # patch; or: pnpm release minor | major
 
 Use the link the API prints, with port 5180. `GIT_DESK_HOME=/some/dir` keeps a separate config for testing.
 
+**Reef or git-desk?** The same thing. Reef is the product's name: in the interface, the docs and the `reef`
+command. git-desk is its old name, and it stays where renaming would break an installed copy: the package
+and the repository folder, the data in `~/.git-desk`, the `GIT_DESK_*` variables, the `git-desk:` prefix of
+what the page keeps in the browser, the release archive `git-desk.tgz` and the `git-desk` command beside
+`reef`. New code says Reef to people and keeps git-desk in those places only.
+
+`pnpm test` runs the server tests (`node --test`, in `test/`) and the UI tests (Vitest, next to the code in
+`src/`). How UI code is written: [docs/REACT_CODING_STANDARDS.md](docs/REACT_CODING_STANDARDS.md).
+
 `pnpm release` (from a clean `main`) bumps the version, builds `release/git-desk.tgz` — the server bundled into
 one `git-desk.mjs` plus the built UI, no dependencies — commits, tags `vX.Y.Z`, pushes and publishes a GitHub
 release with the archive. Installed copies see it within a day. `pnpm bundle` builds the archive without

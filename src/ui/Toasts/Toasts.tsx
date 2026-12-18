@@ -1,4 +1,4 @@
-import type { Toast } from '../../useDesk'
+import type { Toast } from '../../lib/notify'
 import { ToastView } from './ToastView'
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {

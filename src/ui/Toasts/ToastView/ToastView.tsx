@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
-import type { Toast } from '../../../useDesk'
+import type { Toast } from '../../../lib/notify'
 
 /** How long a toast stays: longer for errors and for a toast that holds several messages. */
 const toastMs = (t: Toast) => Math.min(t.tone === 'error' ? 10_000 : 5_000 + (t.items.length - 1) * 1_500, 12_000)

@@ -2,7 +2,7 @@ import type { Deployment, RepoDeploys } from '../../../../../../shared/types.ts'
 
 import { short } from '../../../../../lib/format'
 
-import { JiraLink } from '../../../../../components/jira/IssueChip'
+import { JiraLink } from '../../../../jira'
 
 interface LineProps {
   d: Deployment

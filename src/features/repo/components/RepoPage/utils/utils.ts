@@ -1,5 +1,5 @@
 import type { RepoSummary } from '../../../../../../shared/types.ts'
-import type { Desk } from '../../../../../useDesk'
+import type { Desk } from '../../../../../lib/types'
 
 /** Open pull requests in this repository that involve you. */
 export function openPullsOf(desk: Desk, repoId: string): number {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, Brush, ChevronDown, RefreshCw } from 'lucide-react'
 import type { SyncOp } from '../../../../../../../shared/types.ts'
 import { useDeskContext } from '../../../../../../app/DeskContext'
-import { CleanupDialog } from '../../../../../../components/Cleanup'
+import { CleanupDialog } from '../../../Cleanup'
 import { useMenu } from '../../../../../../lib/useMenu'
 import { Button } from '../../../../../../ui'
 

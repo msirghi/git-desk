@@ -20,9 +20,9 @@ import type { PullDetail } from '../../../../../../shared/types.ts'
 import { type PullKey } from '../../../../../lib/api'
 import { Button } from '../../../../../ui'
 import { Dialog } from '../../../../../ui/Dialog'
-import { MENU_ITEM, MenuButton, MenuLine } from '../../../../../components/MenuButton'
-import { usePullState } from '../../../../../components/pull/usePullState'
-import { ForAgentDialog } from '../../../../../components/pull/ForAgent'
+import { MENU_ITEM, MenuButton, MenuLine } from '../../../../../ui/MenuButton'
+import { usePullState } from '../../../hooks/usePullState'
+import { ForAgentDialog } from '../../ForAgent'
 
 interface PullActionsProps {
   pr: PullKey

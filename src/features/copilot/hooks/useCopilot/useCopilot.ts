@@ -8,7 +8,7 @@ import { notesText, type Note } from '../../../../lib/notes'
 import { errorText, notify } from '../../../../lib/notify'
 import { asList, asString, oneOf, readStored, useStored, writeStored } from '../../../../lib/storage'
 
-import { useJob } from '../../../../pages/scripts/useJob'
+import { useJob } from '../../../scripts'
 
 const MODE_KEY = 'git-desk:copilot-mode'
 const MODEL_KEY = 'git-desk:copilot-model'

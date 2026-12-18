@@ -3,7 +3,7 @@ import { Download } from 'lucide-react'
 import { useInstall } from '../../../../../lib/install'
 import { Button } from '../../../../../ui'
 
-import { Autostart } from '../../../../../pages/settings/Autostart'
+import { Autostart } from '../../Autostart'
 
 export function InstallApp() {
   const [state, install] = useInstall()

@@ -87,7 +87,7 @@ describe('the token goes to the Jira site and nowhere else', () => {
   })
 
   it('the settings page asks for the scopes Reef needs', () => {
-    const page = readFileSync(join(import.meta.dirname, '../src/pages/settings/Jira.tsx'), 'utf8')
+    const page = readFileSync(join(import.meta.dirname, '../src/features/settings/components/Jira/Jira.tsx'), 'utf8')
     for (const scope of SCOPES) assert.ok(page.includes(`<code>${scope}</code>`), scope)
   })
 })

@@ -587,7 +587,7 @@ old one, in a release still signed with the old one.
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `server/`          | HTTP server (`http.ts`), git calls and parsers (`git.ts`), repo operations (`repos.ts`), local storage (`store.ts`)    |
 | `shared/types.ts`  | What the API returns                                                                                                   |
-| `src/`             | React UI (`pages/`, `ui.tsx`, `useDesk.ts`)                                                                            |
+| `src/`             | React UI: `features/` (one folder per feature), `ui/` (components), `lib/` (api, storage, utilities), `app/` (wiring)  |
 | `scripts/`         | `bundle.mjs` (release archive), `release.mjs` (sign and publish), `keygen.mjs` (signing key); `install.sh` at the root |
 | `docs/screenshots` | The pictures in this README, taken on demo repositories                                                                |
 

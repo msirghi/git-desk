@@ -3,7 +3,7 @@
 // with an event the page listens to.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { RepoSummary } from '../../shared/types.ts'
-import type { Desk } from '../useDesk'
+import type { Desk } from './types'
 
 export interface Command {
   id: string

@@ -3,10 +3,10 @@ import { AppWindow, ArrowLeft, BellRing, Code2, Folder, FolderGit2, Palette, Shi
 import { cx } from '../../../../lib/format'
 import { useTabNavigation } from '../../../../lib/useTabNavigation'
 
-import { AutoSnapshots, BackgroundFetch } from '../../../../pages/settings/BackgroundFetch'
-import { Info } from '../../../../pages/settings/Info'
-import { JiraSection } from '../../../../pages/settings/Jira'
-import { Look } from '../../../../pages/settings/Look'
+import { AutoSnapshots, BackgroundFetch } from '../BackgroundFetch'
+import { Info } from '../Info'
+import { JiraSection } from '../Jira'
+import { Look } from '../Look'
 
 import { About } from './About'
 import { Editor } from './Editor'

@@ -1,7 +1,7 @@
 // Right-click Settings (in the sidebar, wide or narrow) to see whether a newer Reef is out and
 // install it on the spot, without opening Settings.
 import { Download, Loader2, RefreshCw, Settings } from 'lucide-react'
-import { MENU_ITEM, MenuLine } from '../../../../components/MenuButton'
+import { MENU_ITEM, MenuLine } from '../../../../ui/MenuButton'
 import { cx } from '../../../../lib/format'
 import { useContextMenu } from '../../../../lib/useContextMenu'
 import { useUpdate } from '../../hooks/useUpdate'

@@ -5,9 +5,9 @@ import type { Job, RepoSummary } from '../../../../../../shared/types.ts'
 import { ago } from '../../../../../lib/time'
 import { Button } from '../../../../../ui'
 
-import { SnapshotsButton } from '../../../../../components/snapshots/Snapshots'
-import { LiveTestReport } from '../../../../../pages/copilot/TestReport'
-import { Output } from '../../../../../pages/scripts/Output'
+import { SnapshotsButton } from '../../../../snapshots'
+import { LiveTestReport } from '../../TestReport'
+import { Output } from '../../../../scripts'
 import { StatusIcon } from '../StatusIcon'
 import type { State } from '../types'
 

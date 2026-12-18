@@ -4,7 +4,7 @@ import type { RepoSummary } from '../../../../../shared/types.ts'
 
 import { Button } from '../../../../ui'
 
-import { TestHistory } from '../../../../pages/copilot/TestReport'
+import { TestHistory } from '../TestReport'
 import { TestBranchDialog } from '../TestBranchDialog'
 
 import { Install } from './Install'

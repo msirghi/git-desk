@@ -14,7 +14,7 @@ import { short } from '../../../../lib/format'
 import { ago } from '../../../../lib/time'
 import { BranchName, RepoStatus } from '../../../../ui'
 
-import { IssueLine } from '../../../../components/jira/IssueChip'
+import { IssueLine } from '../../../jira'
 
 import { Heading } from './Heading'
 import { Hint } from './Hint'

@@ -3,8 +3,8 @@ import { Pilcrow, FolderTree, RefreshCw } from 'lucide-react'
 import { FindContext } from '../../../../lib/find'
 import { cx } from '../../../../lib/format'
 
-import { FileFilter, FileTree } from '../../../../components/FileTree'
-import { Flags } from '../../../../components/review/Flags'
+import { FileFilter, FileTree } from '../FileTree'
+import { Flags } from '../Flags'
 
 import { ReviewFile } from './ReviewFile'
 import { ReviewToolbar } from './ReviewToolbar'

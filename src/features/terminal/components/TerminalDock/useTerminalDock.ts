@@ -18,7 +18,7 @@ import {
   type Layout,
 } from '../../../../lib/terminalLayout'
 
-import { dropTerminal } from '../../../../components/terminal/liveTerminal'
+import { dropTerminal } from '../../utils/liveTerminal'
 
 import type { TerminalDockProps } from './types'
 

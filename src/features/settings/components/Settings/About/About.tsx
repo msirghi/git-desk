@@ -2,7 +2,7 @@ import { Loader2, RefreshCw } from 'lucide-react'
 
 import { Button } from '../../../../../ui'
 
-import { Changelog } from '../../../../../pages/settings/Changelog'
+import { Changelog } from '../../Changelog'
 import { useUpdate } from '../../../../update'
 
 export function About() {

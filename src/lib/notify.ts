@@ -1,5 +1,13 @@
+/** A message in the corner. Messages of one tone that come together share one toast. */
+export interface Toast {
+  id: number
+  tone: 'ok' | 'error'
+  /** One line each, oldest first. */
+  items: string[]
+  /** When it last grew: its time on screen starts again then. */
+  at: number
+}
 // Toasts from anywhere (deep components that don't get the desk): useDesk listens.
-import type { Toast } from '../useDesk'
 
 const EVENT = 'git-desk:toast'
 

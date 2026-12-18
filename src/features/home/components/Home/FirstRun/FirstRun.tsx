@@ -1,4 +1,4 @@
-import { FolderPicker } from '../../../../../components/FolderPicker'
+import { FolderPicker } from '../../../../settings'
 
 /** No folder to scan yet: ask for one. */
 export function FirstRun() {

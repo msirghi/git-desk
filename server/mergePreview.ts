@@ -1,28 +1,21 @@
 // What merging this branch into its base would do, before you open the pull request: how far
 // the two have moved apart, the files changed on both sides, and the files that would
 // conflict (git merge-tree, a merge in memory: no file or branch is touched).
-import { execFile } from 'node:child_process'
 import type { MergePreview } from '../shared/types.ts'
-import { git, gitMaybe } from './git.ts'
+import { git, gitMaybe, gitRun } from './git.ts'
 import { baseBranch, type RepoRef } from './repos.ts'
 
 const lines = (s: string | null) => (s ?? '').split('\n').filter(Boolean)
 
 /** git merge-tree exits 1 when there are conflicts; its output is still the answer. */
-function mergeTree(cwd: string, a: string, b: string): Promise<{ clean: boolean; files: string[] } | null> {
-  return new Promise((resolve) => {
-    execFile(
-      'git',
-      ['merge-tree', '--write-tree', '--name-only', '--no-messages', a, b],
-      { cwd, timeout: 30_000, maxBuffer: 16 * 1024 * 1024 },
-      (err, stdout) => {
-        const code = err && 'code' in err ? err.code : 0
-        if (code !== 0 && code !== 1) return resolve(null) // git too old, or no common history
-        const [, ...files] = lines(stdout)
-        resolve({ clean: code === 0, files })
-      },
-    )
+async function mergeTree(cwd: string, a: string, b: string): Promise<{ clean: boolean; files: string[] } | null> {
+  const { code, stdout } = await gitRun(cwd, ['merge-tree', '--write-tree', '--name-only', '--no-messages', a, b], {
+    timeoutMs: 30_000,
+    maxBuffer: 16 * 1024 * 1024,
   })
+  if (code !== 0 && code !== 1) return null // git too old, or no common history
+  const [, ...files] = lines(stdout)
+  return { clean: code === 0, files }
 }
 
 export async function mergePreview(repo: RepoRef): Promise<MergePreview> {

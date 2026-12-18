@@ -1,22 +1,16 @@
 // Every file of a repository (tracked, plus new files git doesn't ignore), and a search
 // through their text, for the Files tab.
-import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { GrepHit } from '../shared/types.ts'
+import { gitRun } from './git.ts'
 import type { RepoRef } from './repos.ts'
 
 const MAX_FILES = 50_000
 const MAX_HITS = 500
 
-function run(cwd: string, args: string[], timeout: number): Promise<string> {
-  return new Promise((resolve) => {
-    execFile('git', args, { cwd, timeout, maxBuffer: 64 * 1024 * 1024 }, (_err, stdout) =>
-      // grep exits 1 when nothing is found; a timeout gives what came so far
-      resolve(stdout ?? ''),
-    )
-  })
-}
+/** grep exits 1 when nothing is found; a timeout gives what came so far. */
+const run = async (cwd: string, args: string[], timeoutMs: number) => (await gitRun(cwd, args, { timeoutMs })).stdout
 
 export async function allFiles(repo: RepoRef): Promise<{ files: string[]; cut: boolean }> {
   const out = await run(repo.path, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], 20_000)

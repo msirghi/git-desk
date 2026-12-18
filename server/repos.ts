@@ -20,12 +20,12 @@ import {
   git,
   gitMaybe,
   gitOptional,
+  gitSync,
   parseDiff,
   parseLog,
   parseStatus,
 } from './git.ts'
 import { isReviewed, pruneReviewed, readConfig, setReviewed, wasReviewed } from './store.ts'
-import { execFileSync } from 'node:child_process'
 import { headTree, treeHasFile, verifyRef, type RepoRef } from './repository.ts'
 import { inTree } from './repoPaths.ts'
 export { verifyRef, type RepoRef } from './repository.ts'
@@ -99,17 +99,8 @@ const remotes = new Map<string, { at: number; value: { host: string; slug: strin
 export function remoteOf(repo: RepoRef): { host: string; slug: string } | null {
   const hit = remotes.get(repo.path)
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.value
-  let value: { host: string; slug: string } | null = null
-  try {
-    const url = execFileSync('git', ['config', '--get', 'remote.origin.url'], {
-      cwd: repo.path,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-    value = parseRemote(url.trim())
-  } catch {
-    /* no origin */
-  }
+  const url = gitSync(repo.path, ['config', '--get', 'remote.origin.url']) // null: no origin
+  const value = url ? parseRemote(url.trim()) : null
   remotes.set(repo.path, { at: Date.now(), value })
   return value
 }

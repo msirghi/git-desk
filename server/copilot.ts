@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CopilotInfo, CopilotMode, Job, TestBrowser } from '../shared/types.ts'
-import { execCommand } from './command.ts'
+import { execCommand, noCwdLookup, programPath } from './command.ts'
 import { GitError } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { startJob } from './scripts.ts'
@@ -149,7 +149,14 @@ export function openCopilotTerminal(repo: RepoRef): void {
     const script = `tell application "Terminal"\nactivate\ndo script "${cmd.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"\nend tell`
     spawn('osascript', ['-e', script], { detached: true, stdio: 'ignore' }).unref()
   } else if (process.platform === 'win32') {
-    spawn('cmd', ['/c', 'start', 'Copilot', 'cmd', '/k', bin()], { cwd: dir, detached: true, stdio: 'ignore' }).unref()
+    // cmd.exe by its full path, and told not to look for programs in the repository's folder
+    const cmd = process.env.ComSpec ?? programPath('cmd')
+    spawn(cmd, ['/c', 'start', 'Copilot', cmd, '/k', bin()], {
+      cwd: dir,
+      env: noCwdLookup(process.env),
+      detached: true,
+      stdio: 'ignore',
+    }).unref()
   } else {
     spawn('x-terminal-emulator', ['-e', bin()], { cwd: dir, detached: true, stdio: 'ignore' }).unref()
   }

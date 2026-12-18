@@ -1,8 +1,9 @@
 // Thin wrapper over the git CLI: no shell, no prompts, and parsers for its output.
-import { execFile } from 'node:child_process'
+import { execFile, execFileSync, type ExecFileException } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { devNull } from 'node:os'
 import type { Commit, DiffLine, FileChange, FileStatus, Hunk } from '../shared/types.ts'
+import { noCwdLookup, programPath } from './command.ts'
 
 export class GitError extends Error {
   exitCode?: number
@@ -28,7 +29,7 @@ export function withGitConfig(env: NodeJS.ProcessEnv, pairs: [string, string][])
 
 export const GIT_ENV = withGitConfig(
   {
-    ...process.env,
+    ...noCwdLookup(process.env),
     // Never wait for a password prompt in a server: fail instead.
     GIT_TERMINAL_PROMPT: '0',
     GIT_OPTIONAL_LOCKS: '0',
@@ -82,6 +83,20 @@ function explain(stderr: string): string {
     .replace(/^(fatal|error): /, '')
 }
 
+const NO_GIT = 'Git is not installed or not on the PATH'
+
+/** The error for a failed git call: a missing git said plainly, else git's own words. */
+function failure(err: ExecFileException, stderr: string, args: string[]): GitError {
+  if (err.code === 'ENOENT') return new GitError(NO_GIT)
+  return new GitError(
+    explain(stderr || err.message) || `git ${args[0]} failed`,
+    typeof err.code === 'number' ? err.code : undefined,
+  )
+}
+
+/** The git program: its full path on Windows, never a git.exe in the repository's folder. */
+export const gitProgram = () => programPath('git')
+
 export function git(
   cwd: string,
   args: string[],
@@ -91,19 +106,10 @@ export function git(
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = execFile(
-      'git',
+      gitProgram(),
       args,
       { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
-      (err, stdout, stderr) => {
-        if (err) {
-          reject(
-            new GitError(
-              explain(stderr || err.message) || `git ${args[0]} failed`,
-              typeof err.code === 'number' ? err.code : undefined,
-            ),
-          )
-        } else resolve(stdout)
-      },
+      (err, stdout, stderr) => (err ? reject(failure(err, stderr, args)) : resolve(stdout)),
     )
     if (input !== undefined) {
       child.stdin?.on('error', () => {}) // execFile reports the command failure
@@ -116,21 +122,55 @@ export function git(
 export function gitBytes(cwd: string, args: string[], timeoutMs = 30_000): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     execFile(
-      'git',
+      gitProgram(),
       args,
       { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' },
-      (err, stdout, stderr) => {
-        if (err)
-          reject(
-            new GitError(
-              explain(stderr.toString() || err.message) || `git ${args[0]} failed`,
-              typeof err.code === 'number' ? err.code : undefined,
-            ),
-          )
-        else resolve(stdout)
-      },
+      (err, stdout, stderr) => (err ? reject(failure(err, stderr.toString(), args)) : resolve(stdout)),
     )
   })
+}
+
+export interface GitRun {
+  /** The exit code; null when git was stopped (a timeout) or could not start. */
+  code: number | null
+  /** What git printed, also when it failed or was stopped. */
+  stdout: string
+}
+
+/**
+ * git() for a command whose exit code is part of the answer (grep: 1 = nothing found;
+ * merge-tree: 1 = conflicts) or whose output so far is still worth having after a timeout.
+ * Never rejects. Same program and environment as git(): every git call goes through here.
+ */
+export function gitRun(
+  cwd: string,
+  args: string[],
+  opts: { timeoutMs?: number; maxBuffer?: number } = {},
+): Promise<GitRun> {
+  return new Promise((resolve) => {
+    execFile(
+      gitProgram(),
+      args,
+      { cwd, env: ENV, timeout: opts.timeoutMs ?? 20_000, maxBuffer: opts.maxBuffer ?? 64 * 1024 * 1024 },
+      (err, stdout) =>
+        resolve({ code: err ? (typeof err.code === 'number' ? err.code : null) : 0, stdout: stdout ?? '' }),
+    )
+  })
+}
+
+/** A short git read that must answer at once (a remote's URL); null when it fails. */
+export function gitSync(cwd: string, args: string[]): string | null {
+  try {
+    return execFileSync(gitProgram(), args, {
+      cwd,
+      env: ENV,
+      encoding: 'utf8',
+      timeout: 10_000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+  } catch {
+    return null
+  }
 }
 
 /** Only the explicitly expected exit codes mean absence; operational failures still propagate. */

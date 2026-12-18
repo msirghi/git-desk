@@ -1,7 +1,17 @@
 // GitHub CLI transport, request identity and wire-format diff conversion.
 import { spawn } from 'node:child_process'
+import { noCwdLookup, programPath } from './command.ts'
 
 export class GhError extends Error {}
+
+/** gh's environment: never a prompt, a pager or colour. */
+const ghEnv = () => ({
+  ...noCwdLookup(process.env),
+  GH_PROMPT_DISABLED: '1',
+  NO_COLOR: '1',
+  GH_NO_UPDATE_NOTIFIER: '1',
+  GH_PAGER: '',
+})
 
 const SIGN_IN = 'Pull requests need the GitHub CLI: install gh, then run “gh auth login” in a terminal.'
 
@@ -15,9 +25,9 @@ export function gh(
   } = {},
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn('gh', args, {
+    const child = spawn(programPath('gh'), args, {
       cwd: opts.cwd,
-      env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1', GH_NO_UPDATE_NOTIFIER: '1', GH_PAGER: '' },
+      env: ghEnv(),
     })
     let out = ''
     let err = ''
@@ -43,15 +53,18 @@ export function gh(
 /** gh for binary output (raw file contents). */
 export function ghBytes(args: string[], timeoutMs = 60_000): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const child = spawn('gh', args, {
-      env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1', GH_NO_UPDATE_NOTIFIER: '1', GH_PAGER: '' },
+    const child = spawn(programPath('gh'), args, {
+      env: ghEnv(),
     })
     const chunks: Buffer[] = []
     let err = ''
     const timer = setTimeout(() => child.kill(), timeoutMs)
     child.stdout.on('data', (d: Buffer) => chunks.push(d))
     child.stderr.on('data', (d: Buffer) => (err += d))
-    child.on('error', (e) => (clearTimeout(timer), reject(new GhError(e.message))))
+    child.on('error', (e: NodeJS.ErrnoException) => {
+      clearTimeout(timer)
+      reject(new GhError(e.code === 'ENOENT' ? SIGN_IN : e.message))
+    })
     child.on('close', (code) => {
       clearTimeout(timer)
       if (code === 0) resolve(Buffer.concat(chunks))

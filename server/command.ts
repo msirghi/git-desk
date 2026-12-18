@@ -13,6 +13,10 @@
 //   4. any other .cmd/.bat goes through cmd.exe with every argument quoted and every
 //      special character escaped (as cross-spawn does); line breaks become spaces, since
 //      cmd.exe cannot pass them on at all.
+//
+// The same rule holds for every program Reef starts on Windows, git and gh included: a bare
+// name given to spawn/execFile is looked up in the child's working folder before PATH, so
+// a repository's own git.exe would run in its place. programPath() gives the full path.
 import {
   execFile,
   spawn,
@@ -65,6 +69,47 @@ export function findOnPath(
   return null
 }
 
+/**
+ * A full path that can never exist (a folder inside the node executable, a file): starting
+ * it fails with ENOENT, as a missing program should, instead of Windows trying the folder.
+ */
+export const notOnPath = (cmd: string, node = process.execPath) => win32.join(node, 'not-on-path', `${cmd}.exe`)
+
+/**
+ * How to name a program to spawn/execFile without a shell. On Windows: its full path on
+ * PATH (an .exe or .com: they start without cmd.exe), never a file in the working folder.
+ * Elsewhere the name as it is: PATH lookup there never tries the working folder.
+ */
+export function findProgram(
+  cmd: string,
+  env: NodeJS.ProcessEnv,
+  io: { platform?: NodeJS.Platform; exists?: (p: string) => boolean; node?: string } = {},
+): string {
+  if ((io.platform ?? process.platform) !== 'win32') return cmd
+  return findOnPath(cmd, { ...env, PATHEXT: '.COM;.EXE' }, io.exists) ?? notOnPath(cmd, io.node)
+}
+
+const found = new Map<string, string>()
+
+/** findProgram() for this process, remembered once found (a missing one is looked for again). */
+export function programPath(cmd: string): string {
+  if (process.platform !== 'win32') return cmd
+  const key = `${cmd}\0${process.env.PATH ?? process.env.Path ?? ''}`
+  const hit = found.get(key)
+  if (hit) return hit
+  const path = findProgram(cmd, process.env)
+  if (path !== notOnPath(cmd)) found.set(key, path)
+  return path
+}
+
+/**
+ * For the children themselves on Windows: cmd.exe (and what a .cmd script starts) also
+ * tries the working folder first unless this is set.
+ */
+export function noCwdLookup(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return process.platform === 'win32' ? { ...env, NoDefaultCurrentDirectoryInExePath: '1' } : env
+}
+
 /** The script an npm or pnpm shim runs (`"%dp0%\…\cli.js" %*`), or null for any other .cmd. */
 export function shimScript(shim: string, text: string): string | null {
   const m = /"%~?dp0%?\\([^"%]+?\.[cm]?js)"/i.exec(text)
@@ -87,8 +132,8 @@ export function windowsLaunch(
   const exists = io.exists ?? isFile
   const read = io.read ?? ((p: string) => readFileSync(p, 'utf8'))
   const found = findOnPath(cmd, env, exists)
-  // not found: let spawn fail with its usual ENOENT
-  if (!found) return { file: cmd, args, verbatim: false }
+  // not found: spawn fails with its usual ENOENT (a bare name would be tried in the working folder)
+  if (!found) return { file: notOnPath(cmd, io.node), args, verbatim: false }
   const ext = win32.extname(found).toLowerCase()
   if (ext !== '.cmd' && ext !== '.bat') return { file: found, args, verbatim: false }
   let script: string | null = null
@@ -108,7 +153,11 @@ export function windowsLaunch(
 function prepare(cmd: string, args: string[], env: NodeJS.ProcessEnv | undefined) {
   if (process.platform !== 'win32') return { file: cmd, args, extra: {} }
   const l = windowsLaunch(cmd, args, env ?? process.env)
-  return { file: l.file, args: l.args, extra: { windowsVerbatimArguments: l.verbatim } }
+  return {
+    file: l.file,
+    args: l.args,
+    extra: { windowsVerbatimArguments: l.verbatim, env: noCwdLookup(env ?? process.env) },
+  }
 }
 
 /** spawn() that never lets a shell read the arguments. */

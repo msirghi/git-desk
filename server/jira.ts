@@ -123,7 +123,13 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
     body: init.body ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(30_000),
   }).catch((e: Error) => {
-    throw new JiraError(`Can't reach ${site}: ${e.message}`)
+    const cause = e.cause
+    const errors = cause instanceof AggregateError ? cause.errors : [cause]
+    const codes = [
+      ...new Set(errors.map((error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code).filter(Boolean)),
+    ]
+    const detail = codes.length ? ` (${codes.join(', ')})` : ''
+    throw new JiraError(`Can't reach ${site}: ${e.message}${detail}`)
   })
   if (res.status === 401 || res.status === 403)
     throw new JiraError('Jira refused the email or API token: check them in Settings')

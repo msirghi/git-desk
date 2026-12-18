@@ -406,10 +406,10 @@ export async function discardFile(repo: RepoRef, path: string): Promise<void> {
   if (file.directory) throw new GitError('This is a whole folder (or a nested repository): delete it yourself')
   for (const p of [file.path, file.oldPath].filter((x): x is string => !!x)) {
     if (await inHead(repo, p)) {
-      await git(repo.path, ['restore', '--source=HEAD', '--staged', '--worktree', '--', p])
+      await git(repo.path, ['--literal-pathspecs', 'restore', '--source=HEAD', '--staged', '--worktree', '--', p])
     } else {
-      await git(repo.path, ['rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', p])
-      await git(repo.path, ['clean', '-f', '-q', '--', p])
+      await git(repo.path, ['--literal-pathspecs', 'rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', p])
+      await git(repo.path, ['--literal-pathspecs', 'clean', '-f', '-q', '--', p])
     }
   }
 }

@@ -39,7 +39,7 @@ export async function resolveConflict(repo: RepoRef, path: string, text: string)
   if (!(await conflicted(repo)).includes(path)) throw new GitError('That file has no conflict')
   if (/^(<{7}|>{7})( |$)/m.test(text)) throw new GitError('There are still conflict markers in the file')
   await writeFile(join(repo.path, path), text)
-  await git(repo.path, ['add', '--', path])
+  await git(repo.path, ['--literal-pathspecs', 'add', '--', path])
 }
 
 /** Marks a file resolved as it is on disk (after fixing it in the editor). */
@@ -47,7 +47,7 @@ export async function markResolved(repo: RepoRef, path: string): Promise<void> {
   if (!(await conflicted(repo)).includes(path)) throw new GitError('That file has no conflict')
   const text = await fileText(repo, path, null)
   if (/^(<{7}|>{7})( |$)/m.test(text)) throw new GitError('There are still conflict markers in the file')
-  await git(repo.path, ['add', '--', path])
+  await git(repo.path, ['--literal-pathspecs', 'add', '--', path])
 }
 
 const NO_EDITOR = { GIT_EDITOR: 'true' }

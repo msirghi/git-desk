@@ -56,13 +56,50 @@ function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestart: () 
   return dispatch(ROUTES, { req, res, url, port, onRestart })
 }
 
-function serveStatic(res: ServerResponse, root: string, pathname: string) {
-  const safe = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, '')
+/**
+ * The page's own rules: scripts only from this server, never inline, never framed by
+ * another site. A slip in sanitizing a README or a Jira comment then still cannot run
+ * script with your session. Pictures may come from the web (Markdown, after a click).
+ */
+export function contentPolicy(host: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    "font-src 'self' data:",
+    `connect-src 'self' ws://${host}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+}
+
+/** Sent with every page and file: no sniffing, no referrer, no framing. */
+const BASE_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+}
+
+function serveStatic(res: ServerResponse, root: string, pathname: string, host: string) {
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    throw new HttpError(400, 'Bad path')
+  }
+  const safe = normalize(decoded).replace(/^([/\\])+/, '')
   let file = join(root, safe)
   if (!file.startsWith(root + sep) && file !== root) file = join(root, 'index.html')
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html')
   const immutable = file.includes(`${sep}assets${sep}`)
   res.writeHead(200, {
+    ...BASE_HEADERS,
+    ...(extname(file) === '.html' ? { 'content-security-policy': contentPolicy(host) } : {}),
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
     'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
   })
@@ -92,6 +129,8 @@ export function startServer(opts: {
       if (url.pathname === '/auth') {
         if (!same(url.searchParams.get('token') ?? '', opts.token)) throw new HttpError(403, 'Wrong token')
         res.writeHead(302, {
+          ...BASE_HEADERS,
+          'cache-control': 'no-store',
           'set-cookie': `${cookieName(opts.port)}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
           location: '/',
         })
@@ -106,10 +145,14 @@ export function startServer(opts: {
       }
       if (!opts.staticDir) throw new HttpError(404, 'UI is served by Vite in dev')
       if (!authed && (url.pathname === '/' || url.pathname === '/index.html')) {
-        res.writeHead(401, { 'content-type': 'text/html; charset=utf-8' })
+        res.writeHead(401, {
+          ...BASE_HEADERS,
+          'content-security-policy': contentPolicy(req.headers.host ?? host),
+          'content-type': 'text/html; charset=utf-8',
+        })
         return res.end(LOCKED_PAGE)
       }
-      return serveStatic(res, opts.staticDir, url.pathname)
+      return serveStatic(res, opts.staticDir, url.pathname, req.headers.host ?? host)
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })
       if (e instanceof GitError || e instanceof RootError || e instanceof GhError || e instanceof JiraError)

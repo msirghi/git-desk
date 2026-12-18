@@ -1,10 +1,11 @@
 // The project's own scripts (package.json): run test, lint or typecheck from the app and
 // watch the output. One job per run, kept in memory; the output is read in pieces.
-import { spawn, type ChildProcess } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Job, ProjectScripts } from '../shared/types.ts'
+import { killTree, spawnCommand } from './command.ts'
 import { GitError } from './git.ts'
 import type { RepoRef } from './repos.ts'
 
@@ -83,11 +84,10 @@ export function startJob(repo: RepoRef, name: string, cmd: string, args: string[
     if (j.repoId === repo.id && j.script === name && j.status === 'running')
       throw new GitError(`${name} is already running`)
   const id = randomBytes(6).toString('hex')
-  const child = spawn(cmd, args, {
+  const child = spawnCommand(cmd, args, {
     cwd: o.cwd ?? repo.path,
     env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: process.env.CI ?? '', ...o.env },
     detached: process.platform !== 'win32',
-    shell: process.platform === 'win32',
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const job: Running = {
@@ -170,12 +170,8 @@ export function stopJob(id: string) {
   const j = jobs.get(id)
   if (!j?.child?.pid) return
   j.status = 'stopped'
-  try {
-    // the whole process group: the package manager and what it started
-    process.kill(process.platform === 'win32' ? j.child.pid : -j.child.pid, 'SIGTERM')
-  } catch {
-    j.child.kill('SIGTERM')
-  }
+  // the whole tree: the package manager and what it started
+  killTree(j.child)
 }
 
 /** Waits for a job to finish (for the check before a push). */

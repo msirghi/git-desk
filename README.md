@@ -520,9 +520,18 @@ Reef is meant to be safe on a work laptop.
 - **Signed-in browsers only.** Every API call needs the token cookie (`HttpOnly`, `SameSite=Strict`); writes
   also need an `X-Git-Desk` header and a JSON body, which no other site can send without a CORS preflight.
 - **Careful with your files.** Git runs without a shell and never waits for a password prompt. File paths are
-  checked to stay inside the repository before a file is read or opened.
+  checked to stay inside the repository before a file is read or opened. Reef never starts a repository's
+  `core.fsmonitor` program, and what it does in the background (fetch, snapshots) runs no hooks.
+- **No shell reads your text.** Scripts, Copilot and the test browser start with their arguments kept apart,
+  on Windows too (npm and pnpm shims run through Node, any other `.cmd` gets every argument escaped), so a
+  task or a script name with `&` or a line break stays text.
+- **A strict page.** The app is served with a Content-Security-Policy: scripts only from Reef itself, never
+  inline, and no other site may frame it. Markdown and Jira text is sanitized as well. A picture from the web
+  in a README or pull request is not loaded until you click it, and then without a referrer.
 - **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`.
-  Delete `token` to sign every browser out.
+  `reef reset-token` signs every browser out and prints a new link.
+- **Copilot's modes are guard rails, not a sandbox.** "Edits + commands" refuses `git push`, `rm` and `sudo`,
+  but an allowed command can still do what you can: give it tasks from text you trust.
 - **Checked updates.** Every release carries `git-desk.tgz.sha256`. The installer and `reef update` take
   both files from the same tag and install nothing whose SHA-256 does not match, or that has no checksum. This
   catches a broken or swapped download; it does not stand in for a signature, since both files live in the

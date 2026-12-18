@@ -5,6 +5,7 @@ import { execFile, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BranchTest, Job, TestBrowser, TestOptions, TestScope, TestScreens } from '../shared/types.ts'
+import { spawnCommand } from './command.ts'
 import { TEST_PROFILE, runCopilot } from './copilot.ts'
 import { jobOutput, runScript, scriptsOf, setNext, stopJob } from './scripts.ts'
 import {
@@ -259,7 +260,19 @@ export function openTestBrowser(raw: string): Promise<void> {
   mkdirSync(TEST_PROFILE, { recursive: true, mode: 0o700 })
   const flags = [`--user-data-dir=${TEST_PROFILE}`, '--no-first-run', '--no-default-browser-check', url]
   if (process.platform === 'win32') {
-    spawn('cmd', ['/c', 'start', '""', 'chrome', ...flags], { detached: true, stdio: 'ignore' }).unref()
+    // Start-Process finds Chrome the way the Run box does. The arguments travel in an
+    // environment variable, already quoted, so no shell reads the address as commands.
+    const quoted = flags.map((f) => `"${f.replace(/"/g, '')}"`).join(' ')
+    spawn(
+      'powershell',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        'Start-Process -FilePath chrome -ArgumentList $env:REEF_CHROME_ARGS',
+      ],
+      { detached: true, stdio: 'ignore', env: { ...process.env, REEF_CHROME_ARGS: quoted } },
+    ).unref()
     return Promise.resolve()
   }
   const [cmd, args] =
@@ -330,11 +343,10 @@ function fullTask(o: TestOptions, runId: string, extra = ''): string {
 /** Closes the run's Playwright browser if Copilot left it open, so the profile is free again. */
 function closeCliSession(repo: RepoRef, runId: string): void {
   const [cmd, ...args] = CLI.split(' ')
-  const child = spawn(cmd, [...args, `-s=${cliSession(runId)}`, 'close'], {
+  const child = spawnCommand(cmd, [...args, `-s=${cliSession(runId)}`, 'close'], {
     cwd: repo.path,
     env: { ...process.env, PLAYWRIGHT_MCP_OUTPUT_DIR: runDir(runId) },
     stdio: 'ignore',
-    shell: process.platform === 'win32',
   })
   child.on('error', () => null)
   setTimeout(() => child.kill(), 60_000).unref()

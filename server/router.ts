@@ -124,17 +124,29 @@ export function duplicates(routes: Route[]): string[] {
 }
 
 export function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+  res.writeHead(status, {
+    'content-type': 'application/json',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  })
   res.end(JSON.stringify(body))
 }
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+/** The largest JSON body taken, in bytes: room for a file the editor saves (4 MB, escaped). */
+export const MAX_BODY = 12 * 1024 * 1024
+
+/** Reads the body as bytes and decodes it once, so a character split between two chunks stays whole. */
+export async function readBody(req: IncomingMessage, max = MAX_BODY): Promise<Record<string, unknown>> {
   if (!req.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, 'JSON expected')
-  let raw = ''
-  for await (const chunk of req) {
-    raw += chunk
-    if (raw.length > 100_000) throw new HttpError(413, 'Body too large')
+  if (Number(req.headers['content-length'] ?? 0) > max) throw new HttpError(413, 'Body too large')
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length
+    if (size > max) throw new HttpError(413, 'Body too large')
+    chunks.push(chunk)
   }
+  const raw = Buffer.concat(chunks, size).toString('utf8')
   let parsed: unknown
   try {
     parsed = JSON.parse(raw || '{}')

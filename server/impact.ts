@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { posix } from 'node:path'
 import type { Impact, ImpactFile, Job } from '../shared/types.ts'
-import { GitError } from './git.ts'
+import { GIT_ENV, GitError } from './git.ts'
 import type { RepoRef } from './repos.ts'
 import { scriptsOf, startJob } from './scripts.ts'
 
@@ -22,7 +22,9 @@ const noExt = (p: string) => p.replace(/\.(d\.)?[cm]?[jt]sx?$|\.(vue|svelte)$/, 
 
 function run(cwd: string, args: string[]): Promise<string> {
   return new Promise((resolve) => {
-    execFile('git', args, { cwd, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 }, (_e, out) => resolve(out ?? ''))
+    execFile('git', args, { cwd, env: GIT_ENV, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 }, (_e, out) =>
+      resolve(out ?? ''),
+    )
   })
 }
 

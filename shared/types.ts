@@ -517,6 +517,10 @@ export interface JiraSettings {
   email: string
   /** A token is saved (never sent back to the page). */
   hasToken: boolean
+  /** Where it is kept: the system's keychain, or Reef's own file. */
+  tokenIn: 'keychain' | 'secret-service' | 'file' | null
+  /** A token with scopes (Jira only), used through Atlassian's API address. */
+  scoped: boolean
   moves: JiraMoves
   /** New branch names: {key} and {slug} (the summary, in-words-like-this). */
   branchFormat: string

@@ -4,7 +4,7 @@ import { useDeskContext } from '../../../../../app/DeskContext'
 import { cx } from '../../../../../lib/format'
 import { setRepoHidden } from '../../../../../lib/hiddenRepos'
 import { useListNav } from '../../../../../lib/useListNav'
-import { Skeleton } from '../../../../../ui'
+import { CARD, Skeleton } from '../../../../../ui'
 import type { RepoList } from '../useRepoList'
 import type { Filter } from '../utils'
 import { RepoRow } from './RepoRow'
@@ -53,9 +53,9 @@ export function ReposSection({ list, onOpen, onSettings }: ReposSectionProps) {
   )
 
   return (
-    <section aria-label="Repositories" className="@container">
+    <section aria-label="Repositories" className={cx(CARD, '@container pb-2.5')}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-[15px] font-semibold">
+        <h2 className="text-[14px] font-semibold">
           Repositories <span className="font-normal text-ink3 tabular-nums">{visible.length}</span>
         </h2>
         <SyncAllMenu disabled={anyBusy || !repos.length} />
@@ -84,7 +84,7 @@ export function ReposSection({ list, onOpen, onSettings }: ReposSectionProps) {
       {desk.repos && (
         <div
           aria-hidden
-          className="mt-2 hidden items-center gap-2.5 border-b border-line px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase @min-[38rem]:flex"
+          className="mt-2 hidden items-center gap-2.5 border-b border-line/70 px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-ink3 uppercase @min-[38rem]:flex"
         >
           <span className="w-5" />
           <span className="w-40">Name</span>

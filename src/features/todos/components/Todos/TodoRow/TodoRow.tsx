@@ -15,14 +15,18 @@ export function TodoRow({ todo, run, order, onTicket }: TodoRowProps) {
       {...(order && !editing ? order.props(todo.id) : {})}
       onKeyDown={onOrderKey}
       title={order ? 'Drag to reorder, or ⌥↑ ⌥↓' : undefined}
-      className={cx('group flex items-start gap-3 py-2.5', order && 'cursor-grab', order?.line(todo.id))}
+      className={cx(
+        'group -mx-2 flex items-start gap-2.5 rounded-md px-2 py-[7px] hover:bg-sunken',
+        order && 'cursor-grab',
+        order?.line(todo.id),
+      )}
     >
       <input
         type="checkbox"
         checked={todo.done}
         onChange={(e) => setDone(e.target.checked)}
         aria-label={todo.done ? 'Mark as not done' : 'Mark as done'}
-        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-acc)]"
+        className="mt-[2px] size-[15px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-line2 hover:border-ink3 checked:border-acc checked:bg-acc checked:shadow-[inset_0_0_0_2.5px_var(--color-surface)]"
       />
       <div className="min-w-0 flex-1">
         {editing ? (
@@ -33,14 +37,14 @@ export function TodoRow({ todo, run, order, onTicket }: TodoRowProps) {
             onBlur={finish}
             onKeyDown={onEditKey}
             aria-label="To-do"
-            className="h-7 w-full rounded border border-line2 bg-surface px-2 text-[14px] outline-none focus:border-acc"
+            className="h-6 w-full rounded border border-line2 bg-surface px-1.5 text-[13px] outline-none focus:border-acc"
           />
         ) : (
           <button
             data-nav
             onClick={begin}
             title="Click to edit"
-            className={cx('block w-full text-left text-[14px] break-words', todo.done && 'text-ink3 line-through')}
+            className={cx('block w-full text-left text-[13px] break-words', todo.done && 'text-ink3 line-through')}
           >
             {todo.text}
           </button>

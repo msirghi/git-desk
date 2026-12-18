@@ -6,6 +6,7 @@ import type { Job } from '../../../shared/types.ts'
 import { api } from '../../lib/api'
 import { ago } from '../../lib/time'
 import { useDeskContext } from '../../app/DeskContext'
+import { CARD } from '../../ui'
 
 function useAgentRuns(): Job[] {
   const [runs, setRuns] = useState<Job[]>([])
@@ -39,12 +40,12 @@ export function CopilotRuns() {
   const repos = new Map((desk.repos ?? []).map((r) => [r.id, r]))
   const running = runs.filter((r) => r.status === 'running').length
   return (
-    <section aria-label="Copilot">
-      <h2 className="text-[15px] font-semibold">
+    <section aria-label="Copilot" className={CARD}>
+      <h2 className="text-[14px] font-semibold">
         Copilot{' '}
         <span className="text-[13px] font-normal text-ink3">{running ? `${running} working` : 'all finished'}</span>
       </h2>
-      <ul className="mt-3 divide-y divide-line border-y border-line">
+      <ul className="mt-2 flex flex-col gap-0.5">
         {runs.slice(0, 8).map((j) => {
           const repo = repos.get(j.repoId)
           return (
@@ -52,7 +53,7 @@ export function CopilotRuns() {
               <a
                 href={`#/repo/${j.repoId}?tab=copilot`}
                 data-nav
-                className="flex items-start gap-3 px-1 py-2.5 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
+                className="-mx-2 flex items-start gap-3 rounded-md px-2 py-2 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
               >
                 <span className="mt-0.5 shrink-0">
                   {j.status === 'running' ? (

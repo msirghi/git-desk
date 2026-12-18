@@ -104,7 +104,7 @@ export function Morning({ m }: { m: ReturnType<typeof useMorning> }) {
   if (!lines.length) lines.push(<Line key="calm">Nothing waits on you. A quiet start.</Line>)
 
   return (
-    <section aria-label="While you were away" className="rounded-lg bg-acc-soft px-4 py-2.5">
+    <section aria-label="While you were away" className="rounded-xl bg-acc-soft px-[18px] py-3">
       <div className="flex items-center gap-2">
         <Sun size={15} className="text-acc" />
         <h2 className="flex-1 text-[14px] font-semibold">While you were away</h2>

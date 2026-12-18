@@ -12,14 +12,14 @@ interface CodeRowProps {
 
 export function CodeRow({ todo, onAdd, onTicket }: CodeRowProps) {
   return (
-    <li className="group flex items-start gap-3 py-2">
+    <li className="group -mx-2 flex items-start gap-3 rounded-md px-2 py-1.5 hover:bg-sunken">
       <button
         data-nav
         onClick={() => void openCode(todo)}
         title="Open in your editor"
         className="min-w-0 flex-1 text-left"
       >
-        <span className="block truncate text-[13px]" data-no-translate>
+        <span className="block truncate text-[12px] text-ink2" data-no-translate>
           {todo.text}
         </span>
         <span className="mt-0.5 block truncate font-mono text-[11px] text-ink3">{where(todo)}</span>

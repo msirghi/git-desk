@@ -1,41 +1,27 @@
 // What a change can break: for the changed files (or one file), the files that import them
 // and the tests to run, with a button that runs just those tests.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronRight, FlaskConical, Loader2, Network, Play } from 'lucide-react'
 import type { Impact } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { openFile } from '../../lib/editor'
 import { cx } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { MENU_ITEM } from '../MenuButton'
 
 function useImpact(repoId: string, paths: string[] | null) {
-  const [impact, setImpact] = useState<Impact | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const key = paths?.join('\n') ?? ''
-  useEffect(() => {
-    let live = true
+  // the files given, else every changed one that still exists; the tests they reach start picked
+  const { data: impact, error } = useApi(() => {
     const list = key ? key.split('\n') : null
-    const load = list
+    const files = list
       ? Promise.resolve(list)
       : api.changes(repoId).then((c) => c.filter((f) => f.status !== 'deleted').map((f) => f.path))
-    load
-      .then((p) => api.impact(repoId, p))
-      .then(
-        (r) => {
-          if (!live) return
-          setImpact(r)
-          setPicked(new Set(r.tests))
-        },
-        (e) => live && setError(errorText(e)),
-      )
-    return () => {
-      live = false
-    }
+    return files.then((p) => api.impact(repoId, p)).then((r) => (setPicked(new Set(r.tests)), r))
   }, [repoId, key])
   const toggle = (t: string) =>
     setPicked((s) => {

@@ -25,6 +25,7 @@ import {
 } from '../../lib/terminalLayout'
 import { TerminalView } from './TerminalView'
 import { dropTerminal } from './liveTerminal'
+import { asBool, asNumber, readStored, writeStored } from '../../lib/storage'
 
 const OPEN_KEY = 'git-desk:terminal-open'
 const HEIGHT_KEY = 'git-desk:terminal-height'
@@ -57,8 +58,8 @@ function follow(cursor: string, move: (e: PointerEvent) => void, done: () => voi
 }
 
 export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (message: string) => void }) {
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) === '1')
-  const [height, setHeight] = useState(() => clampHeight(Number(localStorage.getItem(HEIGHT_KEY)) || 320))
+  const [open, setOpen] = useState(() => readStored(OPEN_KEY, false, { parse: asBool }))
+  const [height, setHeight] = useState(() => clampHeight(readStored(HEIGHT_KEY, 320, { parse: asNumber }) || 320))
   const [maxed, setMaxed] = useState(false)
   const [terms, setTerms] = useState<Record<string, TerminalInfo>>({})
   const [layout, setLayoutState] = useState<Layout>(() => loadLayout(repo.id))
@@ -136,7 +137,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
 
   const toggle = useCallback(() => {
     setOpen((o) => {
-      localStorage.setItem(OPEN_KEY, o ? '0' : '1')
+      writeStored(OPEN_KEY, !o)
       if (!o) wantShell.current = true
       return !o
     })
@@ -170,7 +171,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
   useAsk('terminal', toggle)
   const newTab = (run?: 'copilot') => {
     if (!open) {
-      localStorage.setItem(OPEN_KEY, '1')
+      writeStored(OPEN_KEY, true)
       setOpen(true)
     }
     create('tab', run)
@@ -190,6 +191,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
   const close = (id: string) => {
     setLayout((l) => removePane(l, id), true)
     setTerms(({ [id]: _gone, ...rest }) => rest)
+    // already gone on the server (it ended, or Reef restarted): nothing to close
     api.closeTerminal(id).catch(() => {})
     dropTerminal(id)
   }
@@ -204,7 +206,7 @@ export function TerminalDock({ repo, onError }: { repo: RepoSummary; onError: (m
       (ev) => setHeight(clampHeight((window.innerHeight - ev.clientY) / scale)),
       () =>
         setHeight((h) => {
-          localStorage.setItem(HEIGHT_KEY, String(h))
+          writeStored(HEIGHT_KEY, h)
           return h
         }),
     )

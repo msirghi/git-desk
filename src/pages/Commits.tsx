@@ -11,22 +11,21 @@ import { RebaseDialog } from '../components/rebase/RebaseDialog'
 import type { Commit, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { Refs } from '../ui'
 import { JiraLink } from '../components/jira/IssueChip'
 import { EnvRefs } from './Deployments'
 import { useEnvMarks } from '../lib/deployments'
 import { cx, short } from '../lib/format'
+import { useDeskContext } from '../app/DeskContext'
+import { asBool, useStored, writeStored } from '../lib/storage'
 
-export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
+export function Commits({ repo }: { repo: RepoSummary }) {
+  const desk = useDeskContext()
   const [query, setQuery] = useState('')
   const graphKey = `git-desk:graph:${repo.id}`
-  const [all, setAllState] = useState(() => localStorage.getItem(graphKey) === '1')
-  const setAll = (on: boolean) => {
-    setAllState(on)
-    if (on) localStorage.setItem(graphKey, '1')
-    else localStorage.removeItem(graphKey)
-  }
+  const [all] = useStored(graphKey, false, { parse: asBool })
+  // off is the default: not kept
+  const setAll = (on: boolean) => writeStored(graphKey, on || null)
   const nav = useListNav<HTMLDivElement>({ primary: true })
   const [list, setList] = useState<Commit[] | null>(null)
   const envMarks = useEnvMarks(repo)
@@ -79,7 +78,7 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
           <input type="checkbox" className="accent-acc" checked={all} onChange={(e) => setAll(e.target.checked)} />
           Branch graph
         </label>
-        <UndoButton repo={repo} desk={desk} />
+        <UndoButton repo={repo} />
       </div>
 
       {!list && (
@@ -94,7 +93,6 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
           commits={list.slice(0, rewrite + 1)}
           base={list[rewrite].parents[0] ?? null}
           pushed={!!repo.upstream && rewrite + 1 > repo.ahead}
-          desk={desk}
           onClose={() => setRewrite(null)}
         />
       )}
@@ -135,7 +133,6 @@ export function Commits({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
                   <CommitDetails
                     repo={repo}
                     commit={c}
-                    desk={desk}
                     onRewrite={onBranch && !repo.detached ? () => setRewrite(list.indexOf(c)) : undefined}
                   />
                 )}

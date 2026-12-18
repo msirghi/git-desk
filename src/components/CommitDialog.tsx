@@ -2,7 +2,7 @@
 // only some hunks of a file, write the message, optionally amend the last commit or push.
 // Only what you picked goes into the commit.
 import { TypeChips } from './commit/TypeChips'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
 import { GitCommitHorizontal, Loader2 } from 'lucide-react'
 import type { FileChange, RepoSummary } from '../../shared/types.ts'
 import { Button } from '../ui'

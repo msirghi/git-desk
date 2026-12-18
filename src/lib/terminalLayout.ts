@@ -2,6 +2,7 @@
 // side by side or stacked, every one with its share of the space. Kept per repository in
 // this browser. The shells themselves live in Reef: a layout is checked against the
 // ones still running each time it is read.
+import { asObject, readStored, writeStored } from './storage'
 
 export type Direction = 'row' | 'column'
 
@@ -27,26 +28,25 @@ const key = (repoId: string) => `git-desk:terminal-layout:${repoId}`
 const newId = () => Math.random().toString(36).slice(2, 10)
 const even = (n: number) => Array.from({ length: n }, () => 1 / n)
 
-export function loadLayout(repoId: string): Layout {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key(repoId)) ?? 'null') as Layout | null
-    if (!raw || !Array.isArray(raw.groups)) return EMPTY
-    const groups = raw.groups
-      .filter((g) => g && Array.isArray(g.panes) && g.panes.length)
-      .map((g) => ({
-        id: String(g.id),
-        panes: g.panes.map(String),
-        sizes: Array.isArray(g.sizes) && g.sizes.length === g.panes.length ? g.sizes.map(Number) : even(g.panes.length),
-        dir: g.dir === 'column' ? ('column' as const) : ('row' as const),
-      }))
-    return { groups, active: raw.active ?? null, focus: raw.focus ?? null }
-  } catch {
-    return EMPTY
-  }
+/** A stored layout made sane: groups with panes, sizes that fit them. */
+function cleanLayout(v: unknown): Layout | undefined {
+  const raw = asObject<Partial<Layout>>(v)
+  if (!raw || !Array.isArray(raw.groups)) return undefined
+  const groups = raw.groups
+    .filter((g: Group) => g && Array.isArray(g.panes) && g.panes.length)
+    .map((g: Group) => ({
+      id: String(g.id),
+      panes: g.panes.map(String),
+      sizes: Array.isArray(g.sizes) && g.sizes.length === g.panes.length ? g.sizes.map(Number) : even(g.panes.length),
+      dir: g.dir === 'column' ? ('column' as const) : ('row' as const),
+    }))
+  return { groups, active: raw.active ?? null, focus: raw.focus ?? null }
 }
 
+export const loadLayout = (repoId: string): Layout => readStored(key(repoId), EMPTY, { parse: cleanLayout })
+
 export function saveLayout(repoId: string, l: Layout) {
-  localStorage.setItem(key(repoId), JSON.stringify(l))
+  writeStored(key(repoId), l)
 }
 
 /** Shares that add up to 1 again (after a pane left). */

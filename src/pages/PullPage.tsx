@@ -7,19 +7,20 @@ import { usePullView } from '../components/pull/usePullView'
 import { Checks } from '../components/pull/Checks'
 import { MergeButton } from '../components/pull/MergeButton'
 import { Thread } from '../components/pull/Thread'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, ExternalLink, FlaskConical, GitBranch, Loader2, MessageSquarePlus, Send, Wand2 } from 'lucide-react'
 import { ask } from '../lib/commands'
 import { CommentBody } from '../components/pull/CommentBody'
 import { People } from '../components/pull/People'
-import type { DiffLine, DraftComment, PullComment, PullDetail, ReviewDraft } from '../../shared/types.ts'
+import type { DiffLine, DraftComment, PullComment, ReviewDraft } from '../../shared/types.ts'
 import { Review } from '../components/Review'
-import { api, type PullKey } from '../lib/api'
-import type { Desk } from '../useDesk'
+import { api, type PullKey, useApi } from '../lib/api'
 import { Button } from '../ui'
 import { PullMeta } from '../components/pull/PullMeta'
 import { ForAgentButton } from '../components/pull/ForAgent'
 import { keys } from '../lib/keyLabel'
+import { useDeskContext } from '../app/DeskContext'
+import { asObject, useStored, writeStored } from '../lib/storage'
 
 const sideOf = (l: DiffLine): DraftComment['side'] => (l.type === 'del' ? 'LEFT' : 'RIGHT')
 const lineOf = (l: DiffLine) => (l.type === 'del' ? l.oldNo : l.newNo) ?? 0
@@ -30,19 +31,16 @@ interface Drafts {
   comments: DraftComment[]
 }
 
+const NO_DRAFTS: Drafts = { body: '', comments: [] }
+const asDrafts = (v: unknown): Drafts | undefined => {
+  const d = asObject<Partial<Drafts>>(v)
+  return d && typeof d.body === 'string' && Array.isArray(d.comments) ? (d as Drafts) : undefined
+}
+
 function useDrafts(storageKey: string) {
-  const [drafts, setDrafts] = useState<Drafts>(() => {
-    try {
-      return (JSON.parse(localStorage.getItem(storageKey) ?? '') as Drafts) ?? { body: '', comments: [] }
-    } catch {
-      return { body: '', comments: [] }
-    }
-  })
-  const save = (next: Drafts) => {
-    setDrafts(next)
-    if (next.body || next.comments.length) localStorage.setItem(storageKey, JSON.stringify(next))
-    else localStorage.removeItem(storageKey)
-  }
+  const [drafts] = useStored<Drafts>(storageKey, NO_DRAFTS, { parse: asDrafts })
+  // nothing written is not kept
+  const save = (next: Drafts) => writeStored(storageKey, next.body || next.comments.length ? next : null)
   return [drafts, save] as const
 }
 
@@ -58,18 +56,15 @@ function threadsOf(comments: PullComment[]): PullComment[][] {
 
 export function PullPage({
   pr,
-  desk,
   onBack,
   backLabel = 'Pull requests',
 }: {
   pr: PullKey
-  desk: Desk
   onBack: () => void
   backLabel?: string
 }) {
+  const desk = useDeskContext()
   usePageKeys({ u: onBack })
-  const [detail, setDetail] = useState<PullDetail | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [drafts, setDrafts] = useDrafts(`git-desk:review:${pr.host}/${pr.repo}#${pr.number}`)
   const [editing, setEditing] = useState<{ path: string; side: DraftComment['side']; line: number } | null>(null)
   const [lineText, setLineText] = useState('')
@@ -77,18 +72,9 @@ export function PullPage({
   const [submitOpen, setSubmitOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const { toast, version, bump, loadPulls } = desk
+  const pull = useApi(() => api.pull(pr), [pr, version])
+  const { data: detail, error, setData: setDetail, reload: load } = pull
   const pv = usePullView(pr, detail)
-
-  const load = useCallback(() => {
-    api
-      .pull(pr)
-      .then((d) => (setDetail(d), setError(null)))
-      .catch((e: Error) => setError(e.message))
-  }, [pr])
-
-  useEffect(() => {
-    load()
-  }, [load, version])
 
   const listed = [...(desk.pulls?.reviewRequested ?? []), ...(desk.pulls?.reviewed ?? []), ...(desk.pulls?.mine ?? [])]
   const summary = listed.find((p) => p.repo === pr.repo && p.number === pr.number && p.host === pr.host)
@@ -323,7 +309,7 @@ export function PullPage({
               }}
             />
           )}
-          {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} desk={desk} />}
+          {detail.state === 'open' && <ForAgentButton pr={pr} detail={detail} />}
           {detail.localRepoId && detail.state === 'open' && (
             <Button
               onClick={() => void testPull()}

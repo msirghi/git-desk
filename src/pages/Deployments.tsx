@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, ExternalLink, RefreshCw, Rocket, ScrollText } from 'lucide-react'
 import type { Deployment, EnvDeploys, RepoDeploys, RepoSummary } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { cachedDeployments, keepDeployments, type EnvMark } from '../lib/deployments'
 import { cx, short } from '../lib/format'
 import { errorText } from '../lib/notify'
@@ -378,17 +378,7 @@ function Line({ d, repo }: { d: Deployment; repo: RepoDeploys }) {
 
 /** One line under a repository's title: what runs in each of its environments. */
 export function DeployedLine({ repoId, compact = false }: { repoId: string; compact?: boolean }) {
-  const [repo, setRepo] = useState<RepoDeploys | null>(null)
-  useEffect(() => {
-    let stale = false
-    api.repoDeployments(repoId).then(
-      (r) => !stale && setRepo(r),
-      () => {},
-    )
-    return () => {
-      stale = true
-    }
-  }, [repoId])
+  const repo = useApi(() => api.repoDeployments(repoId), [repoId]).data
   const envs = repo?.envs.filter((e) => e.current) ?? []
   if (!repo || !envs.length) return null
   if (compact) {

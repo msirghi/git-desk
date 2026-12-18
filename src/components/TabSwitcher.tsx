@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react'
 import { FolderGit2, GitPullRequest, Home } from 'lucide-react'
 import { cx } from '../lib/format'
 import { currentTab, recentTabs, tabLabel, type Tab } from '../lib/tabs'
-import type { Desk } from '../useDesk'
+import { useDeskContext } from '../app/DeskContext'
 
 const HOME: Tab = { key: 'home', hash: '#/' }
 
-export function TabSwitcher({ desk }: { desk: Desk }) {
+export function TabSwitcher() {
+  const desk = useDeskContext()
   const [list, setList] = useState<Tab[] | null>(null)
   const [at, setAt] = useState(0)
   const state = useRef({ list: null as Tab[] | null, at: 0, mod: '' })

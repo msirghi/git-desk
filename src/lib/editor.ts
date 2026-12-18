@@ -2,6 +2,7 @@
 import type { EditorId, FileSource } from '../../shared/types.ts'
 import { api } from './api'
 import { recordFile } from './recentFiles'
+import { oneOf, readStored, writeStored } from './storage'
 
 export const EDITORS: { id: EditorId; name: string }[] = [
   { id: 'webstorm', name: 'WebStorm' },
@@ -15,12 +16,11 @@ export const EDITORS: { id: EditorId; name: string }[] = [
 const KEY = 'git-desk:editor'
 
 export function editor(): EditorId {
-  const v = localStorage.getItem(KEY)
-  return EDITORS.some((e) => e.id === v) ? (v as EditorId) : 'webstorm'
+  return readStored<EditorId>(KEY, 'webstorm', { parse: oneOf(EDITORS.map((e) => e.id)) })
 }
 
 export function setEditor(id: EditorId) {
-  localStorage.setItem(KEY, id)
+  writeStored(KEY, id)
 }
 
 export const editorName = () => EDITORS.find((e) => e.id === editor())?.name ?? 'editor'

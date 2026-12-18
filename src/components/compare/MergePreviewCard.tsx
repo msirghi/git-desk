@@ -1,10 +1,8 @@
 // "Into origin/main": what merging this branch would do, worked out before the pull request.
 // How far the two moved apart, the files both sides changed, and the ones that would conflict.
-import { useEffect, useState } from 'react'
 import { CircleCheck, GitMerge, Loader2, TriangleAlert } from 'lucide-react'
-import type { MergePreview, RepoSummary } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
-import { errorText } from '../../lib/notify'
+import type { RepoSummary } from '../../../shared/types.ts'
+import { api, useApi } from '../../lib/api'
 
 function Files({ title, files, tone }: { title: string; files: string[]; tone?: 'bad' }) {
   if (!files.length) return null
@@ -31,11 +29,7 @@ export function MergePreviewCard({
   version: number
   onCompare: (from: string, to: string) => void
 }) {
-  const [p, setP] = useState<MergePreview | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    api.mergePreview(repo.id).then(setP, (e) => setError(errorText(e)))
-  }, [repo.id, version])
+  const { data: p, error } = useApi(() => api.mergePreview(repo.id), [repo.id, version])
 
   if (error) return null
   if (!p)

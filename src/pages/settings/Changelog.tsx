@@ -1,9 +1,9 @@
 // What's new: the last releases on GitHub, newest first, with the one you run marked.
 // The newest opens by itself; the rest open with a click.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChevronRight, ExternalLink } from 'lucide-react'
 import type { ReleaseNote } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { cx } from '../../lib/format'
 import { Markdown } from '../../components/markdown/Markdown'
 
@@ -19,19 +19,10 @@ const day = (iso: string) =>
 
 /** `refresh` changes when Settings checks for updates: the list is asked for again then. */
 export function Changelog({ current, refresh }: { current: string | undefined; refresh: number }) {
-  const [notes, setNotes] = useState<ReleaseNote[] | null | 'failed'>(null)
+  // a failed check keeps the list it had; with none, it says so
+  const releases = useApi(() => api.releases(refresh > 0), [refresh])
+  const notes: ReleaseNote[] | null | 'failed' = releases.data ?? (releases.error ? 'failed' : null)
   const [open, setOpen] = useState<Set<string> | null>(null)
-
-  useEffect(() => {
-    let stale = false
-    api.releases(refresh > 0).then(
-      (n) => !stale && setNotes(n),
-      () => !stale && setNotes((was) => (Array.isArray(was) ? was : 'failed')),
-    )
-    return () => {
-      stale = true
-    }
-  }, [refresh])
 
   const shown = open ?? new Set(Array.isArray(notes) && notes[0] ? [notes[0].version] : [])
   const toggle = (v: string) => {

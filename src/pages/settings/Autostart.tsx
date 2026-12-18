@@ -1,13 +1,9 @@
 // Start Reef when you log in, in the background, so it is always there.
-import { useEffect, useState } from 'react'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 
 export function Autostart() {
-  const [state, setState] = useState<{ supported: boolean; on: boolean } | null>(null)
-  useEffect(() => {
-    api.autostart().then(setState, () => setState(null))
-  }, [])
+  const { data: state, setData: setState } = useApi(() => api.autostart(), [])
   if (!state?.supported) return null
   return (
     <label className="mt-4 flex cursor-pointer items-start gap-2 text-[13px]">

@@ -6,11 +6,11 @@
 //   Windows  a reef key under HKCU\Software\Classes that runs ~/.git-desk/launch.vbs
 // Only the installed release sets these up; running from the source folder never does.
 import { execFile } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { HOME_DIR } from './store.ts'
+import { HOME_DIR, writeFileAtomic } from './storage.ts'
 
 const run = promisify(execFile)
 
@@ -50,8 +50,7 @@ export function ensureReefCommand() {
   const old = join(BIN_DIR, 'git-desk')
   const next = join(BIN_DIR, 'reef')
   if (!existsSync(old) || existsSync(next)) return
-  writeFileSync(next, readFileSync(old))
-  chmodSync(next, 0o755)
+  writeFileAtomic(next, readFileSync(old), 0o755)
 }
 
 const APP = join(HOME_DIR, 'Reef.app')
@@ -124,8 +123,7 @@ end run
 
 async function registerLinux(port: number) {
   const { args, env } = launchCommand(port)
-  mkdirSync(join(LINUX_ENTRY, '..'), { recursive: true })
-  writeFileSync(
+  writeFileAtomic(
     LINUX_ENTRY,
     `[Desktop Entry]
 Type=Application
@@ -137,13 +135,14 @@ Exec=env ${Object.entries(env)
 NoDisplay=true
 MimeType=x-scheme-handler/reef;
 `,
+    0o644,
   )
   await run('xdg-mime', ['default', 'reef-launcher.desktop', 'x-scheme-handler/reef'])
   await run('update-desktop-database', [join(LINUX_ENTRY, '..')]).catch(() => {})
 }
 
 async function registerWindows(port: number) {
-  writeFileSync(WIN_LAUNCHER, windowsLauncher(port))
+  writeFileAtomic(WIN_LAUNCHER, windowsLauncher(port), 0o644)
   const key = 'HKCU\\Software\\Classes\\reef'
   const reg = (...a: string[]) => run('reg', ['add', ...a, '/f'])
   await reg(key, '/ve', '/d', 'URL:Reef')

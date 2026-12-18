@@ -1,9 +1,9 @@
 // Tags: create one on a commit (with a message: an annotated tag), push it, delete it here
 // or on the remote, and compare two tags (what went into a release).
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowUpFromLine, GitCompare, Loader2, Plus, Tag as TagIcon, Trash2 } from 'lucide-react'
-import type { RepoSummary, Tag } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import type { RepoSummary } from '../../../shared/types.ts'
+import { api, useApi } from '../../lib/api'
 import { short } from '../../lib/format'
 import { errorText, notify } from '../../lib/notify'
 import { ago } from '../../lib/time'
@@ -13,19 +13,13 @@ const field =
   'h-8 rounded-md border border-line2 bg-surface px-2.5 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 
 export function Tags({ repo, version, onChange }: { repo: RepoSummary; version: number; onChange: () => void }) {
-  const [tags, setTags] = useState<Tag[] | null>(null)
+  const loaded = useApi(() => api.tags(repo.id), [repo.id, version], { onError: (m) => notify(m, 'error') })
+  const tags = loaded.error ? [] : loaded.data
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [at, setAt] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
-
-  useEffect(() => {
-    api.tags(repo.id).then(setTags, (e) => {
-      setTags([])
-      notify(errorText(e), 'error')
-    })
-  }, [repo.id, version])
 
   const run = async (key: string, fn: () => Promise<unknown>, done: string) => {
     setBusy(key)

@@ -1,27 +1,22 @@
 // The sidebar can be narrowed to a strip of icons, for more room to work. The choice is kept,
 // and set on <html> before the first paint (imported from main.tsx) so nothing jumps.
-import { useSyncExternalStore } from 'react'
+import { asBool, storedValue } from './storage'
 
-const KEY = 'git-desk:sidebar-narrow'
-const EVENT = 'git-desk:sidebar-narrow'
+const narrow = storedValue('git-desk:sidebar-narrow', false, { parse: asBool })
 
 const apply = (narrow: boolean) => {
   if (narrow) document.documentElement.dataset.side = 'narrow'
   else delete document.documentElement.dataset.side
 }
-apply(localStorage.getItem(KEY) === 'true')
+apply(narrow.get())
+// another tab narrowed it
+narrow.subscribe(() => apply(narrow.get()))
 
-export const sidebarNarrow = () => localStorage.getItem(KEY) === 'true'
+export const sidebarNarrow = narrow.get
 
-export function setSidebarNarrow(narrow: boolean) {
-  localStorage.setItem(KEY, String(narrow))
-  apply(narrow)
-  window.dispatchEvent(new Event(EVENT))
+export function setSidebarNarrow(on: boolean) {
+  narrow.set(on)
+  apply(on)
 }
 
-export function useSidebarNarrow(): boolean {
-  return useSyncExternalStore((cb) => {
-    window.addEventListener(EVENT, cb)
-    return () => window.removeEventListener(EVENT, cb)
-  }, sidebarNarrow)
-}
+export const useSidebarNarrow = (): boolean => narrow.use()

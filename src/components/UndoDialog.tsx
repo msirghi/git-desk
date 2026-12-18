@@ -1,18 +1,18 @@
 // "Undo anything": every move of HEAD (commit, amend, rebase, reset, pull, checkout), newest
 // first. Going back to one keeps your uncommitted changes; going back is itself in the list.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { History, Loader2, RotateCcw } from 'lucide-react'
 import type { ReflogEntry, RepoSummary } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { short } from '../lib/format'
 import { errorText, notify } from '../lib/notify'
 import { ago } from '../lib/time'
 import { useListNav } from '../lib/useListNav'
-import type { Desk } from '../useDesk'
 import { Button, Confirm } from '../ui'
-import { Dialog } from './Dialog'
+import { Dialog } from '../ui/Dialog'
+import { useDeskContext } from '../app/DeskContext'
 
-export function UndoButton({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
+export function UndoButton({ repo }: { repo: RepoSummary }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -23,17 +23,15 @@ export function UndoButton({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       >
         <History size={14} /> Undo…
       </button>
-      {open && <UndoDialog repo={repo} desk={desk} onClose={() => setOpen(false)} />}
+      {open && <UndoDialog repo={repo} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-export function UndoDialog({ repo, desk, onClose }: { repo: RepoSummary; desk: Desk; onClose: () => void }) {
-  const [list, setList] = useState<ReflogEntry[] | null>(null)
+export function UndoDialog({ repo, onClose }: { repo: RepoSummary; onClose: () => void }) {
+  const desk = useDeskContext()
+  const { data: list } = useApi(() => api.reflog(repo.id), [repo.id], { onError: (m) => notify(m, 'error') })
   const nav = useListNav<HTMLUListElement>()
-  useEffect(() => {
-    api.reflog(repo.id).then(setList, (e) => notify(errorText(e), 'error'))
-  }, [repo.id])
   const back = async (e: ReflogEntry) => {
     try {
       await api.restore(repo.id, e.hash)

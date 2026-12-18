@@ -6,8 +6,8 @@ import { Bug, Check, Cherry, ChevronDown, ChevronRight, Copy, GitBranch, History
 import type { Commit, CommitDetail, RepoSummary } from '../../shared/types.ts'
 import { api } from '../lib/api'
 import { cx, isBranchName, short } from '../lib/format'
-import type { Desk } from '../useDesk'
 import { Button, DiffView, FileIcon, LineStats } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
 /** Open every file at once when the whole commit is this small. */
 const OPEN_ALL_UNDER_LINES = 300
@@ -15,15 +15,14 @@ const OPEN_ALL_UNDER_LINES = 300
 export function CommitDetails({
   repo,
   commit,
-  desk,
   onRewrite,
 }: {
   repo: RepoSummary
   commit: Commit
-  desk: Desk
   /** Present when the commit is on the current branch: rewrite history from it. */
   onRewrite?: () => void
 }) {
+  const desk = useDeskContext()
   const [detail, setDetail] = useState<CommitDetail | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -118,7 +117,7 @@ export function CommitDetails({
           </Button>
         )}
       </div>
-      {bisecting && <StartBisect repo={repo} commit={commit} desk={desk} onClose={() => setBisecting(false)} />}
+      {bisecting && <StartBisect repo={repo} commit={commit} onClose={() => setBisecting(false)} />}
 
       {branching && (
         <InlineBranch

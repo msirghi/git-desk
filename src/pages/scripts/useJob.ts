@@ -27,6 +27,7 @@ export function useJob(job: Job | null) {
         if (j.next) setNext({ of: job.id, id: j.next })
         if (j.status === 'running') timer = window.setTimeout(poll, 600)
       } catch {
+        // the run is gone (Reef restarted) or the server is out of reach: it can't finish
         if (live) setStatus('failed')
       }
     }

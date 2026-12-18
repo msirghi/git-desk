@@ -6,9 +6,9 @@ import { Bot, ClipboardCopy, FileText, Loader2 } from 'lucide-react'
 import type { ConversationComment, PullComment, PullDetail } from '../../../shared/types.ts'
 import { api, type PullKey } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
-import type { Desk } from '../../useDesk'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
+import { useDeskContext } from '../../app/DeskContext'
 
 /** The code on a line of the pull request's diff, when it is in a hunk. */
 function codeAt(detail: PullDetail, c: PullComment): string {
@@ -55,7 +55,7 @@ function reviewText(pr: PullKey, detail: PullDetail, conversation: ConversationC
   return { text: out.join('\n') + '\n', count: open.length + general.length }
 }
 
-export function ForAgentButton({ pr, detail, desk }: { pr: PullKey; detail: PullDetail; desk: Desk }) {
+export function ForAgentButton({ pr, detail }: { pr: PullKey; detail: PullDetail }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -65,22 +65,13 @@ export function ForAgentButton({ pr, detail, desk }: { pr: PullKey; detail: Pull
       >
         <Bot size={14} /> For the agent
       </Button>
-      {open && <ForAgentDialog pr={pr} detail={detail} desk={desk} onClose={() => setOpen(false)} />}
+      {open && <ForAgentDialog pr={pr} detail={detail} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function ForAgentDialog({
-  pr,
-  detail,
-  desk,
-  onClose,
-}: {
-  pr: PullKey
-  detail: PullDetail
-  desk: Desk
-  onClose: () => void
-}) {
+function ForAgentDialog({ pr, detail, onClose }: { pr: PullKey; detail: PullDetail; onClose: () => void }) {
+  const desk = useDeskContext()
   const [text, setText] = useState<string | null>(null)
   const [count, setCount] = useState(0)
   const local = desk.repos?.find((r) => r.id === detail.localRepoId)

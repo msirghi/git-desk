@@ -1,30 +1,25 @@
 // Branches of one repository: switch, see how far each is from its remote, and clean up
 // the ones already merged.
 import { Tags } from './branches/Tags'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowDown, ArrowUp, Check, GitBranch, Loader2, Trash2 } from 'lucide-react'
 import type { Branch, RepoSummary } from '../../shared/types.ts'
-import { api } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { useListNav } from '../lib/useListNav'
 import { cx } from '../lib/format'
 import { ago } from '../lib/time'
-import type { Desk } from '../useDesk'
 import { Button, Confirm } from '../ui'
+import { useDeskContext } from '../app/DeskContext'
 
-export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
-  const [list, setList] = useState<Branch[] | null>(null)
+export function Branches({ repo }: { repo: RepoSummary }) {
+  const desk = useDeskContext()
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const nav = useListNav({ primary: true })
   const { toast, bump, version } = desk
 
-  const load = useCallback(() => {
-    api
-      .branches(repo.id)
-      .then(setList)
-      .catch((e: Error) => (setList([]), toast(e.message, 'error')))
-  }, [repo.id, toast])
-  useEffect(load, [load, version])
+  const branches = useApi(() => api.branches(repo.id), [repo.id, version], { onError: (m) => toast(m, 'error') })
+  const list: Branch[] | null = branches.error ? [] : branches.data
 
   const run = async (key: string, fn: () => Promise<unknown>, done: string) => {
     setBusy(key)
@@ -36,7 +31,7 @@ export function Branches({ repo, desk }: { repo: RepoSummary; desk: Desk }) {
       toast(e instanceof Error ? e.message : String(e), 'error')
     } finally {
       setBusy(null)
-      load()
+      branches.reload()
     }
   }
 

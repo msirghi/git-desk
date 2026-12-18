@@ -1,23 +1,17 @@
 // A script that must pass before Reef pushes this repository (Push, Commit and push,
 // a new pull request). When it fails, nothing is pushed and its output is here.
-import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import type { ProjectScripts, RepoSummary } from '../../../shared/types.ts'
-import { api } from '../../lib/api'
+import type { ProjectScripts, RepoSettings, RepoSummary } from '../../../shared/types.ts'
+import { api, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 
 export function BeforePush({ repo, info }: { repo: RepoSummary; info: ProjectScripts }) {
-  const [check, setCheck] = useState<string | null>(null)
-  useEffect(() => {
-    api.repoSettings(repo.id).then(
-      (s) => setCheck(s.prePush ?? ''),
-      () => setCheck(''),
-    )
-  }, [repo.id])
+  const settings = useApi(() => api.repoSettings(repo.id).catch((): RepoSettings => ({})), [repo.id])
+  const check = settings.data ? (settings.data.prePush ?? '') : null
   const pick = (name: string) =>
     api.setRepoSettings(repo.id, { prePush: name }).then(
       (s) => {
-        setCheck(s.prePush ?? '')
+        settings.setData(s)
         notify(name ? `${name} now runs before every push` : 'Pushes no longer wait for a check')
       },
       (e) => notify(errorText(e), 'error'),

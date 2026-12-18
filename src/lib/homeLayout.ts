@@ -1,6 +1,6 @@
 // The start page's layout: which sections show, in which column and in what order.
 // Kept in this browser, like favorites.
-import { useSyncExternalStore } from 'react'
+import { storedValue } from './storage'
 
 export type SectionId = 'morning' | 'copilot' | 'todos' | 'pulls' | 'tickets' | 'repos'
 
@@ -21,7 +21,6 @@ export interface HomeLayout {
   compact: boolean
 }
 
-const STORE = 'git-desk:home-layout-v2'
 const ALL = Object.keys(SECTIONS) as SectionId[]
 const IN_COLUMNS: SectionId[] = ALL.filter((x) => x !== 'morning')
 export const DEFAULT_LAYOUT: HomeLayout = {
@@ -32,7 +31,6 @@ export const DEFAULT_LAYOUT: HomeLayout = {
   hidden: [],
   compact: false,
 }
-const listeners = new Set<() => void>()
 
 /** Keeps a stored layout sane: known sections once each; new ones go where the default puts them. */
 function clean(v: unknown): HomeLayout {
@@ -59,34 +57,16 @@ function clean(v: unknown): HomeLayout {
   return { columns, hidden: [...new Set(hidden)], compact: o.compact === true }
 }
 
-let layout: HomeLayout = (() => {
-  try {
-    return clean(JSON.parse(localStorage.getItem(STORE) ?? 'null'))
-  } catch {
-    return clean(null)
-  }
-})()
+const stored = storedValue<HomeLayout>('git-desk:home-layout-v2', clean(null), { parse: clean })
+const save = (next: HomeLayout) => stored.set(clean(next))
 
-function save(next: HomeLayout) {
-  layout = clean(next)
-  localStorage.setItem(STORE, JSON.stringify(layout))
-  for (const l of listeners) l()
-}
-
-export function useHomeLayout(): HomeLayout {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => layout,
-  )
-}
+export const useHomeLayout = (): HomeLayout => stored.use()
 
 export const columnOf = (l: HomeLayout, id: SectionId): 0 | 1 => (l.columns[0].includes(id) ? 0 : 1)
 
 /** Puts a section into a column, before another section (null: at the end). */
 export function moveSection(id: SectionId, column: 0 | 1, before: SectionId | null) {
+  const layout = stored.get()
   const columns = layout.columns.map((c) => c.filter((x) => x !== id)) as [SectionId[], SectionId[]]
   const at = before ? columns[column].indexOf(before) : -1
   columns[column].splice(at < 0 ? columns[column].length : at, 0, id)
@@ -95,6 +75,7 @@ export function moveSection(id: SectionId, column: 0 | 1, before: SectionId | nu
 
 /** One place up or down in its column. */
 export function nudgeSection(id: SectionId, delta: -1 | 1) {
+  const layout = stored.get()
   const col = columnOf(layout, id)
   const list = layout.columns[col]
   const i = list.indexOf(id)
@@ -105,6 +86,7 @@ export function nudgeSection(id: SectionId, delta: -1 | 1) {
 
 /** To the other column, at the same height where it can. */
 export function switchColumn(id: SectionId) {
+  const layout = stored.get()
   const col = columnOf(layout, id)
   const other = layout.columns[col === 0 ? 1 : 0]
   const i = layout.columns[col].indexOf(id)
@@ -113,9 +95,10 @@ export function switchColumn(id: SectionId) {
 
 export function setHidden(id: SectionId, hide: boolean) {
   if (id === 'repos') return
+  const layout = stored.get()
   save({ ...layout, hidden: hide ? [...layout.hidden, id] : layout.hidden.filter((x) => x !== id) })
 }
 
-export const setCompact = (compact: boolean) => save({ ...layout, compact })
+export const setCompact = (compact: boolean) => save({ ...stored.get(), compact })
 
 export const resetLayout = () => save(DEFAULT_LAYOUT)

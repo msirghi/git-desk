@@ -1,10 +1,10 @@
 // Fix a line without leaving the review: the whole file in a text box, ⌘S / ⌘↵ saves.
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Loader2, Save } from 'lucide-react'
-import { api } from '../../lib/api'
+import { api, useApi } from '../../lib/api'
 import { errorText, notify } from '../../lib/notify'
 import { Button } from '../../ui'
-import { Dialog } from '../Dialog'
+import { Dialog } from '../../ui/Dialog'
 import { keys } from '../../lib/keyLabel'
 
 export function EditFile({
@@ -18,22 +18,18 @@ export function EditFile({
   line: number
   onClose: () => void
 }) {
-  const [text, setText] = useState<string | null>(null)
   const [saved, setSaved] = useState('')
   const [busy, setBusy] = useState(false)
-  const close = useRef(onClose)
-  useEffect(() => {
-    api.fileText({ kind: 'local', repoId }, path).then(
-      (t) => {
-        setText(t)
-        setSaved(t)
+  const { data: text, setData: setText } = useApi(
+    () => api.fileText({ kind: 'local', repoId }, path).then((t) => (setSaved(t), t)),
+    [repoId, path],
+    {
+      onError: (m) => {
+        notify(m, 'error')
+        onClose()
       },
-      (e) => {
-        notify(errorText(e), 'error')
-        close.current()
-      },
-    )
-  }, [repoId, path])
+    },
+  )
 
   const box = (el: HTMLTextAreaElement | null) => {
     if (!el || el.dataset.placed || text === null) return

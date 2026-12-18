@@ -26,6 +26,7 @@ import type { Desk } from '../useDesk'
 import { setSidebarNarrow, useSidebarNarrow } from '../lib/sidebarNarrow'
 import { keys } from '../lib/keyLabel'
 import { useDeskContext } from '../app/DeskContext'
+import { asBool, asStrings, useStored } from '../lib/storage'
 
 const FOLDED = 'git-desk:sidebar-open-groups'
 const REPOS_OPEN = 'git-desk:sidebar-repos-open'
@@ -156,24 +157,11 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const tabs = useTabs()
   const favs = useFavorites()
   const deploys = useAllDeployments()
-  const [shown, setShown] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(FOLDED) ?? '[]') as string[]
-    } catch {
-      return []
-    }
-  })
-  const toggle = (id: string) => {
-    const next = shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]
-    setShown(next)
-    localStorage.setItem(FOLDED, JSON.stringify(next))
-  }
+  const [shown, setShown] = useStored<string[]>(FOLDED, [], { parse: asStrings })
+  const toggle = (id: string) => setShown(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id])
 
-  const [reposOpen, setReposOpen] = useState(() => localStorage.getItem(REPOS_OPEN) !== 'false')
-  const toggleRepos = () => {
-    setReposOpen(!reposOpen)
-    localStorage.setItem(REPOS_OPEN, String(!reposOpen))
-  }
+  const [reposOpen, setReposOpen] = useStored(REPOS_OPEN, true, { parse: asBool })
+  const toggleRepos = () => setReposOpen(!reposOpen)
   const hidden = useHiddenRepos()
   const [showHidden, setShowHidden] = useState(false)
 

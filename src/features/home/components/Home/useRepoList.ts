@@ -6,7 +6,8 @@ import { favoritesFirst, moveFavorite, useFavorites } from '../../../../lib/favo
 import { useHiddenRepos } from '../../../../lib/hiddenRepos'
 import { useHomeLayout } from '../../../../lib/homeLayout'
 import { useReorder } from '../../../../lib/useReorder'
-import { readList, stale, type Filter } from './utils'
+import { stale, type Filter } from './utils'
+import { asBool, asStrings, useStored } from '../../../../lib/storage'
 
 const OPEN_TREES = 'git-desk:home-open-worktrees'
 const SHOW_QUIET = 'git-desk:home-show-quiet'
@@ -21,17 +22,10 @@ export function useRepoList() {
   const favs = useFavorites()
   const hidden = useHiddenRepos()
   const [filter, setFilter] = useState<Filter>('all')
-  const [openTrees, setOpenTrees] = useState<string[]>(() => readList(OPEN_TREES))
-  const toggleTree = (id: string) => {
-    const next = openTrees.includes(id) ? openTrees.filter((x) => x !== id) : [...openTrees, id]
-    setOpenTrees(next)
-    localStorage.setItem(OPEN_TREES, JSON.stringify(next))
-  }
-  const [showQuiet, setShowQuiet] = useState(() => localStorage.getItem(SHOW_QUIET) === 'true')
-  const keepQuiet = (v: boolean) => {
-    setShowQuiet(v)
-    localStorage.setItem(SHOW_QUIET, String(v))
-  }
+  const [openTrees, setOpenTrees] = useStored<string[]>(OPEN_TREES, [], { parse: asStrings })
+  const toggleTree = (id: string) =>
+    setOpenTrees(openTrees.includes(id) ? openTrees.filter((x) => x !== id) : [...openTrees, id])
+  const [showQuiet, keepQuiet] = useStored(SHOW_QUIET, false, { parse: asBool })
   const deploys = useAllDeployments()
   const repos = favoritesFirst(desk.repos ?? [], favs)
   // favorites keep the order you drag them into (or ⌥↑ / ⌥↓ on one)

@@ -1,6 +1,7 @@
 // The list of a repository's files (for the Files tab and ⌘P), kept for a little while so
 // opening ⌘P again is instant, and a finder by name.
 import { api } from './api'
+import { asObject, readStored, writeStored } from './storage'
 
 const KEEP_MS = 30_000
 const cache = new Map<string, { at: number; list: Promise<{ files: string[]; cut: boolean }> }>()
@@ -51,12 +52,7 @@ export function findFiles(files: string[], query: string, limit = 200): string[]
 export const OPEN_FILE_EVENT = 'git-desk:open-file'
 export function openFile(repoId: string, path: string, line?: number) {
   const key = `git-desk:files:${repoId}`
-  let saved = {}
-  try {
-    saved = JSON.parse(sessionStorage.getItem(key) ?? '{}') as object
-  } catch {
-    /* start afresh */
-  }
-  sessionStorage.setItem(key, JSON.stringify({ ...saved, mode: 'files', open: { path, line } }))
+  const saved = readStored<object>(key, {}, { area: 'session', parse: asObject })
+  writeStored(key, { ...saved, mode: 'files', open: { path, line } }, 'session')
   window.dispatchEvent(new CustomEvent(OPEN_FILE_EVENT, { detail: { repoId, path, line } }))
 }

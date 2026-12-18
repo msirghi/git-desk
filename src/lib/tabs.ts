@@ -2,6 +2,7 @@
 // switch between projects. Each tab remembers where you were in it (Changes, Commits…).
 // Kept in this browser.
 import { useSyncExternalStore } from 'react'
+import { asList, asStrings, readStored, writeStored } from './storage'
 
 export interface Tab {
   /** "repo:<id>" or "pull:<host>/<owner>/<name>/<number>" */
@@ -15,29 +16,15 @@ const RECENT = 'git-desk:tabs-recent'
 const MAX = 12
 const listeners = new Set<() => void>()
 
-let tabs: Tab[] = (() => {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(STORE) ?? '[]')
-    return Array.isArray(v) ? (v as Tab[]).filter((t) => typeof t?.key === 'string') : []
-  } catch {
-    return []
-  }
-})()
+let tabs = readStored<Tab[]>(STORE, [], { parse: (v) => asList<Tab>(v)?.filter((t) => typeof t?.key === 'string') })
 
 /** Tab keys, the one you were on last first: the order of the ⌃Tab switcher. */
-let recent: string[] = (() => {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(RECENT) ?? '[]')
-    return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : []
-  } catch {
-    return []
-  }
-})()
+let recent = readStored<string[]>(RECENT, [], { parse: asStrings })
 
 function visit(key: string) {
   if (recent[0] === key) return
   recent = [key, ...recent.filter((k) => k !== key)].slice(0, 50)
-  localStorage.setItem(RECENT, JSON.stringify(recent))
+  writeStored(RECENT, recent)
 }
 
 /** The open tabs, the most recently used first. */
@@ -58,7 +45,7 @@ export function tabLabel(t: Tab, repos: { id: string; name: string }[] | null): 
 
 function save(next: Tab[]) {
   tabs = next
-  localStorage.setItem(STORE, JSON.stringify(tabs))
+  writeStored(STORE, tabs)
   for (const l of listeners) l()
 }
 

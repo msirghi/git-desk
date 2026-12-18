@@ -42,7 +42,7 @@ import { notifyOn, notifySupported, setNotify } from '../lib/desktopNotify'
 import { FolderPicker } from '../components/FolderPicker'
 import { runUpdate } from '../lib/update'
 import { notify } from '../lib/notify'
-import { api, type ReleaseInfo } from '../lib/api'
+import { api, useApi } from '../lib/api'
 import { Button } from '../ui'
 import { keys } from '../lib/keyLabel'
 import { START_TABS, setStartTab, startTabSetting, type StartTab } from '../lib/repoTabs'
@@ -470,17 +470,11 @@ function InstallApp() {
 }
 
 function About() {
-  const [info, setInfo] = useState<ReleaseInfo | null>(null)
+  // offline, or GitHub out of reach: no version news until Check again
+  const { data: info, setData: setInfo } = useApi(() => api.release(), [])
   const [checking, setChecking] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [checked, setChecked] = useState(0)
-
-  useEffect(() => {
-    api
-      .release()
-      .then(setInfo)
-      .catch(() => {})
-  }, [])
 
   const check = async () => {
     setChecking(true)

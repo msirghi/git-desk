@@ -5,17 +5,13 @@ import { notesText, type Note } from '../../lib/notes'
 import { errorText, notify } from '../../lib/notify'
 import { isBranchName } from '../../lib/format'
 import { useJob } from '../scripts/useJob'
+import { asList, asString, oneOf, readStored, useStored, writeStored } from '../../lib/storage'
 
 const MODE_KEY = 'git-desk:copilot-mode'
 const MODEL_KEY = 'git-desk:copilot-model'
+const COPILOT_MODES: CopilotMode[] = ['safe', 'edit', 'all', 'test']
 
-function storedNotes(repoId: string): Note[] {
-  try {
-    return (JSON.parse(localStorage.getItem(`git-desk:notes:${repoId}`) ?? '[]') as Note[]) ?? []
-  } catch {
-    return []
-  }
-}
+const storedNotes = (repoId: string): Note[] => readStored<Note[]>(`git-desk:notes:${repoId}`, [], { parse: asList })
 
 /** Tells you when a run ends while the tab is in the background. */
 function useFinishedNotice(repo: RepoSummary, job: Job | null, status: Job['status'] | null) {
@@ -39,10 +35,8 @@ export function useCopilot(repo: RepoSummary) {
   const [runs, setRuns] = useState<Job[]>([])
   const [job, setJob] = useState<Job | null>(null)
   const [prompt, setPrompt] = useState('')
-  const [mode, setModeState] = useState<CopilotMode>(
-    () => (localStorage.getItem(MODE_KEY) as CopilotMode | null) ?? 'safe',
-  )
-  const [model, setModelState] = useState(() => localStorage.getItem(MODEL_KEY) ?? '')
+  const [mode, setMode] = useStored<CopilotMode>(MODE_KEY, 'safe', { parse: oneOf(COPILOT_MODES) })
+  const [model, setModelState] = useState(() => readStored(MODEL_KEY, '', { parse: asString }))
   const [resume, setResume] = useState(false)
   const [folder, setFolder] = useState('')
   const [inFolder, setInFolder] = useState(false)
@@ -81,14 +75,9 @@ export function useCopilot(repo: RepoSummary) {
     )
   }, [next, status, repo.id])
 
-  const setMode = (m: CopilotMode) => {
-    setModeState(m)
-    localStorage.setItem(MODE_KEY, m)
-  }
   const setModel = (m: string) => {
     setModelState(m)
-    if (m.trim()) localStorage.setItem(MODEL_KEY, m.trim())
-    else localStorage.removeItem(MODEL_KEY)
+    writeStored(MODEL_KEY, m.trim() || null)
   }
 
   const takeNotes = () => {

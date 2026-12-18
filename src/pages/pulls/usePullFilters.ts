@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PullRequest } from '../../../shared/types.ts'
+import { asObject, readStored, writeStored } from '../../lib/storage'
 
 export type ChecksFilter = 'any' | 'failure' | 'pending' | 'success'
 export interface PullFilters {
@@ -12,13 +13,7 @@ export interface PullFilters {
 const KEY = 'git-desk:pull-filters'
 const EMPTY: PullFilters = { repo: '', author: '', checks: 'any', drafts: true }
 
-function saved(): PullFilters {
-  try {
-    return { ...EMPTY, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<PullFilters>) }
-  } catch {
-    return EMPTY
-  }
-}
+const saved = (): PullFilters => ({ ...EMPTY, ...readStored<Partial<PullFilters>>(KEY, {}, { parse: asObject }) })
 
 /** Filters for the pull request lists, kept in this browser. */
 export function usePullFilters(repoFilter?: string) {
@@ -26,7 +21,7 @@ export function usePullFilters(repoFilter?: string) {
   const set = (patch: Partial<PullFilters>) =>
     setF((cur) => {
       const next = { ...cur, ...patch }
-      localStorage.setItem(KEY, JSON.stringify(next))
+      writeStored(KEY, next)
       return next
     })
   const repo = repoFilter ?? f.repo

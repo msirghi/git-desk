@@ -17,6 +17,7 @@ export function Mark({
   try {
     re = new RegExp(regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), caseSensitive ? 'g' : 'gi')
   } catch {
+    // a regular expression still being typed: the line unmarked
     return <>{t}</>
   }
   const parts: ReactNode[] = []

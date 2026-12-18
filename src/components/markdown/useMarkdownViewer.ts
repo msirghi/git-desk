@@ -4,12 +4,15 @@ import { api, useApi } from '../../lib/api'
 import { renderMarkdown } from '../../lib/markdown'
 import { recordFile } from '../../lib/recentFiles'
 import { errorText, notify } from '../../lib/notify'
+import { asString, readStored, writeStored } from '../../lib/storage'
 
 const PICK = (repoId: string) => `git-desk:md:${repoId}`
 
 /** The files, the one picked (remembered per repository) and it rendered, kept current. */
 export function useMarkdownViewer(repo: RepoSummary) {
-  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(PICK(repo.id)))
+  const [picked, setPicked] = useState<string | null>(() =>
+    readStored<string | null>(PICK(repo.id), null, { parse: asString }),
+  )
   const [html, setHtml] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -31,7 +34,7 @@ export function useMarkdownViewer(repo: RepoSummary) {
   // the file as it is now; again every 2 seconds, so an agent's edits show as they land
   useEffect(() => {
     if (!picked) return
-    localStorage.setItem(PICK(repo.id), picked)
+    writeStored(PICK(repo.id), picked)
     last.current = null
     let live = true
     let timer: number | undefined

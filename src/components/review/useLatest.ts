@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FileChange } from '../../../shared/types.ts'
 import { fileId } from './useReviewNav'
+import { asBool, readStored, writeStored } from '../../lib/storage'
 
 const LATEST_KEY = 'git-desk:latest'
 const FOLLOW_KEY = 'git-desk:follow'
 /** "Just changed": highlighted this long. */
 export const FRESH_MS = 15_000
 
-const saved = (k: string) => localStorage.getItem(k) === '1'
-const save = (k: string, v: boolean) => localStorage.setItem(k, v ? '1' : '0')
+const saved = (k: string) => readStored(k, false, { parse: asBool })
+const save = (k: string, v: boolean) => writeStored(k, v)
 
 export function useLatest(files: FileChange[], enabled: boolean, openFile: (path: string) => void) {
   const [latest, setLatestState] = useState(() => enabled && saved(LATEST_KEY))

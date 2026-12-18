@@ -1,6 +1,8 @@
 // Look, kept in this browser: light or dark (or as the system is), the size of code in
 // diffs, and a zoom for the whole interface. Applied before the first render, so the page
 // never flashes or jumps.
+import { asNumber, oneOf, readStored, removeStored, writeStored } from './storage'
+
 export const CODE_SIZES = [11, 12, 13, 14, 15, 16, 18]
 export const UI_SCALES = [90, 100, 110, 125]
 
@@ -13,23 +15,22 @@ export const THEMES: Theme[] = ['system', 'light', 'dark']
 const dark = window.matchMedia('(prefers-color-scheme: dark)')
 
 export function theme(): Theme {
-  const t = localStorage.getItem(THEME_KEY) as Theme | null
-  return t && THEMES.includes(t) ? t : 'system'
+  return readStored<Theme>(THEME_KEY, 'system', { parse: oneOf(THEMES) })
 }
 
 export function setTheme(t: Theme) {
-  localStorage.setItem(THEME_KEY, t)
+  writeStored(THEME_KEY, t)
   applyAppearance()
   dark.addEventListener('change', applyAppearance)
 }
 
 export function codeSize(): number {
-  const n = Number(localStorage.getItem(CODE_KEY))
+  const n = readStored(CODE_KEY, 12, { parse: asNumber })
   return CODE_SIZES.includes(n) ? n : 12
 }
 
 export function uiScale(): number {
-  const n = Number(localStorage.getItem(UI_KEY))
+  const n = readStored(UI_KEY, 100, { parse: asNumber })
   return UI_SCALES.includes(n) ? n : 100
 }
 
@@ -42,7 +43,7 @@ export function applyAppearance() {
 }
 
 export function setCodeSize(n: number) {
-  localStorage.setItem(CODE_KEY, String(n))
+  writeStored(CODE_KEY, n)
   applyAppearance()
   window.dispatchEvent(new Event(TERM_SIZE_EVENT)) // the terminal follows, until it has a size of its own
   dark.addEventListener('change', applyAppearance)
@@ -55,19 +56,19 @@ const TERM_KEY = 'git-desk:terminal-font-size'
 export const TERM_SIZE_EVENT = 'git-desk:terminal-font-size'
 
 export function termSize(): number {
-  const n = Number(localStorage.getItem(TERM_KEY))
+  const n = readStored(TERM_KEY, 0, { parse: asNumber })
   return TERM_SIZES.includes(n) ? n : Math.round((codeSize() * uiScale()) / 100)
 }
 
 export function setTermSize(n: number) {
-  localStorage.setItem(TERM_KEY, String(n))
+  writeStored(TERM_KEY, n)
   window.dispatchEvent(new Event(TERM_SIZE_EVENT))
 }
 
 /** One step bigger (1) or smaller (-1), or back to following the code size (0). */
 export function stepTermSize(dir: -1 | 0 | 1) {
   if (dir === 0) {
-    localStorage.removeItem(TERM_KEY)
+    removeStored(TERM_KEY)
     window.dispatchEvent(new Event(TERM_SIZE_EVENT))
     return
   }
@@ -77,7 +78,7 @@ export function stepTermSize(dir: -1 | 0 | 1) {
 }
 
 export function setUiScale(n: number) {
-  localStorage.setItem(UI_KEY, String(n))
+  writeStored(UI_KEY, n)
   applyAppearance()
   window.dispatchEvent(new Event(TERM_SIZE_EVENT)) // the terminal follows, until it has a size of its own
   dark.addEventListener('change', applyAppearance)

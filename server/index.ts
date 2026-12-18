@@ -3,7 +3,7 @@
 //   reef                     start the app (or just open it, when it is already running)
 //   reef --root ~/work       also scan ~/work for repositories (saved)
 //   reef update              install the latest release and restart
-//   reef update --from <tgz> install a release archive from disk
+//   reef update --from <tgz> install a release archive from disk (its .sig next to it, or --unsigned)
 //   reef version | stop
 //   reef reset-token         sign every browser out (a new link is printed)
 // Start options: --port <port> (default 4321), --no-open, --dev (API only; the UI comes from Vite)
@@ -66,7 +66,7 @@ const command = args[0] && !args[0].startsWith('-') ? args[0] : 'start'
 
 if (command === 'help' || flag('--help') || flag('-h')) {
   console.log(`reef [--root <folder>] [--port <port>] [--no-open]
-reef update [--from <archive.tgz>]
+reef update [--from <archive.tgz> [--unsigned]]
 reef version
 reef stop
 reef reset-token
@@ -87,7 +87,7 @@ Sign in again with http://localhost:${port}/auth?token=${token}${wasRunning && !
 } else if (command === 'update') {
   const from = value('--from')
   console.log(from ? `Installing ${from}…` : 'Downloading the latest release…')
-  const version = await install(from)
+  const version = await install(from, { unsigned: flag('--unsigned') })
   const wasRunning = await stop()
   if (wasRunning) startInstalled(['--no-open'])
   console.log(`Reef ${version} installed${wasRunning ? ' and restarted' : ''}.`)

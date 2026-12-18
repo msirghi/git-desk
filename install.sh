@@ -1,8 +1,12 @@
 #!/bin/sh
 # Installs Reef: the latest release from GitHub, or an archive you pass.
 #   curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh
-#   sh install.sh ./git-desk.tgz
+#   sh install.sh ./git-desk.tgz              (git-desk.tgz.sig next to it)
+#   sh install.sh ./git-desk.tgz --unsigned   (your own build)
 set -eu
+
+# Reef's release keys (Ed25519, SPKI DER in base64): the same list as server/releaseKeys.ts.
+RELEASE_KEYS=""
 
 REPO="${GIT_DESK_REPO:-msirghi/reef}"
 HOME_DIR="${GIT_DESK_HOME:-$HOME/.git-desk}"
@@ -26,6 +30,22 @@ verify() {
   [ "$actual" = "$expected" ] || fail "The archive does not match its checksum (expected $expected, got $actual). Nothing was installed."
 }
 
+# Checks that $1 is signed by a release key: $2 holds the signature (base64). Node does the
+# check (it is needed anyway); the archive is never unpacked when it fails.
+verify_sig() {
+  [ -n "$RELEASE_KEYS" ] || fail "This installer has no release key to check the archive with."
+  node -e '
+    const c = require("node:crypto"), f = require("node:fs")
+    const [archive, sigFile, ...keys] = process.argv.slice(1)
+    const sig = Buffer.from(f.readFileSync(sigFile, "utf8").trim(), "base64"), data = f.readFileSync(archive)
+    const ok = sig.length === 64 && keys.some((k) => {
+      try { return c.verify(null, data, c.createPublicKey({ key: Buffer.from(k, "base64"), format: "der", type: "spki" }), sig) }
+      catch { return false }
+    })
+    process.exit(ok ? 0 : 1)
+  ' "$1" "$2" $RELEASE_KEYS || fail "The archive is not signed with Reef's release key. Nothing was installed."
+}
+
 command -v node >/dev/null 2>&1 || fail "Node.js 22 or newer is required (https://nodejs.org)."
 major=$(node -p 'process.versions.node.split(".")[0]')
 [ "$major" -ge 22 ] || fail "Node.js 22 or newer is required (found $(node -v))."
@@ -40,6 +60,11 @@ if [ $# -gt 0 ]; then
   cp "$1" "$work/git-desk.tgz"
   # Checked when the release's .sha256 was copied over with it.
   if [ -f "$1.sha256" ]; then verify "$work/git-desk.tgz" "$1.sha256"; fi
+  if [ -f "$1.sig" ]; then
+    verify_sig "$work/git-desk.tgz" "$1.sig"
+  elif [ "${2:-}" != "--unsigned" ]; then
+    fail "There is no signature next to the archive ($1.sig), so it was not installed. Your own build? Add --unsigned."
+  fi
 else
   echo "Downloading the latest Reef…"
   # Both files from one tag: "latest" could move between two requests.
@@ -50,9 +75,12 @@ else
   base="https://github.com/$REPO/releases/download/$tag"
   curl -fsSL "$base/git-desk.tgz.sha256" -o "$work/git-desk.tgz.sha256" \
     || fail "Release $tag has no checksum, so it was not installed."
+  curl -fsSL "$base/git-desk.tgz.sig" -o "$work/git-desk.tgz.sig" \
+    || fail "Release $tag is not signed, so it was not installed."
   curl -fsSL "$base/git-desk.tgz" -o "$work/git-desk.tgz" \
     || fail "Download failed. Can this machine reach github.com?"
   verify "$work/git-desk.tgz" "$work/git-desk.tgz.sha256"
+  verify_sig "$work/git-desk.tgz" "$work/git-desk.tgz.sig"
 fi
 
 tar -xzf "$work/git-desk.tgz" -C "$work"

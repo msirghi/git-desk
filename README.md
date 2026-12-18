@@ -40,7 +40,7 @@ GitHub, Jira and a deploy dashboard.
   SSH keys, credential helper and company config just work. Nothing is deployed, nothing leaves the
   laptop except what you send to GitHub or Jira.
 - **No setup to speak of.** One command installs it; it starts with your computer, updates itself and
-  checks every release against its checksum. No clone, no `pnpm install`, no account.
+  checks that every release is signed by its maintainer. No clone, no `pnpm install`, no account.
 
 <table>
   <tr>
@@ -64,8 +64,9 @@ curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh
 It puts the app in `~/.git-desk/app` and a `reef` command in `~/.local/bin` (`git-desk` too, the same command under its old name) (it tells you if that
 folder is not on your `PATH` yet).
 
-No access to GitHub from that machine? Copy `git-desk.tgz` and `git-desk.tgz.sha256` from a release over and
-run `sh install.sh ./git-desk.tgz` (the checksum is checked when it lies next to the archive).
+No access to GitHub from that machine? Copy `git-desk.tgz`, `git-desk.tgz.sig` and `git-desk.tgz.sha256` from a
+release over and run `sh install.sh ./git-desk.tgz`: the signature next to the archive is required (your own
+build: add `--unsigned`), the checksum is checked when it lies there too.
 
 ### Run
 
@@ -114,8 +115,8 @@ Or press **Update** in the app — on the start page or in **Settings → About*
 **What's new** in Settings → App lists the last five releases and what each one changed.
 
 Updating replaces only `~/.git-desk/app` and restarts the server; your folders, "Viewed" marks and sign-in
-stay. `reef update --from ./git-desk.tgz` installs an archive from disk (checked against
-`git-desk.tgz.sha256` when that lies next to it).
+stay. `reef update --from ./git-desk.tgz` installs an archive from disk: `git-desk.tgz.sig` must lie next to it (your
+own build: add `--unsigned`), and `git-desk.tgz.sha256` is checked when it lies there too.
 
 ## Features
 
@@ -259,11 +260,11 @@ starts it), or take your review notes as the task; continue the last conversatio
 task folder (a worktree) so your own files stay as they are. Choose what it may do without asking — it cannot
 ask while it runs here:
 
-| Mode               | Copilot CLI flags                                                               |
-| ------------------ | ------------------------------------------------------------------------------- |
-| Edits and commands | `--allow-all-tools --deny-tool=shell(git push) --deny-tool=shell(rm)` (default) |
-| Only edits         | `--allow-tool=write`                                                            |
-| Everything         | `--allow-all-tools`                                                             |
+| Mode               | Copilot CLI flags                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| Edits and commands | `--allow-all-tools --deny-tool=shell(git push) --deny-tool=shell(rm) --deny-tool=shell(sudo)` (default) |
+| Only edits         | `--allow-tool=write`                                                                                    |
+| Everything         | `--allow-all-tools`                                                                                     |
 
 The output shows as it comes; a snapshot is taken before and after, so a run is one step to review in Changes
 and undo in **Snapshots**. A notification tells you when it finishes in the background. The start page lists
@@ -530,12 +531,15 @@ Reef is meant to be safe on a work laptop.
   in a README or pull request is not loaded until you click it, and then without a referrer.
 - **Your data stays in `~/.git-desk`**: `config.json`, `reviewed.json`, `token`, `jira.json`, all `0600`.
   `reef reset-token` signs every browser out and prints a new link.
-- **Copilot's modes are guard rails, not a sandbox.** "Edits + commands" refuses `git push`, `rm` and `sudo`,
-  but an allowed command can still do what you can: give it tasks from text you trust.
-- **Checked updates.** Every release carries `git-desk.tgz.sha256`. The installer and `reef update` take
-  both files from the same tag and install nothing whose SHA-256 does not match, or that has no checksum. This
-  catches a broken or swapped download; it does not stand in for a signature, since both files live in the
-  same GitHub release.
+- **Copilot's modes are guard rails, not a sandbox.** "Edits + commands" refuses `git push`, `rm` and `sudo` by
+  name. That stops a slip, not a task meant to do harm: `sh -c "rm …"`, `find -delete` or a package script still
+  run, with all you can do. Only "Only edits" runs no command at all. Give Copilot tasks whose text you wrote or
+  read through, never one pasted from an issue or a page you have not read.
+- **Signed updates.** Every release carries `git-desk.tgz.sig`, an Ed25519 signature made with a key that never
+  leaves the maintainer's machine, and `git-desk.tgz.sha256`. `reef update` and the installer install nothing
+  that is not signed with a key built into Reef (`server/releaseKeys.ts`), so a release swapped on GitHub is
+  refused even with a matching checksum. The first install with `curl … | sh` still trusts the `install.sh` it
+  downloads; every update after it is checked against the key.
 - **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered;
   the daily update check against this repository's GitHub releases; and whatever your own `git`, `gh` and
   `copilot` do. No telemetry, no analytics, no account.
@@ -546,6 +550,7 @@ Reef is meant to be safe on a work laptop.
 pnpm install
 pnpm dev                # API on :4321 (restarts on change) + Vite UI on :5180
 pnpm release            # patch; or: pnpm release minor | major
+pnpm release:keygen     # once: the release signing key
 ```
 
 Use the link the API prints, with port 5180. `GIT_DESK_HOME=/some/dir` keeps a separate config for testing.
@@ -559,18 +564,26 @@ what the page keeps in the browser, the release archive `git-desk.tgz` and the `
 `pnpm test` runs the server tests (`node --test`, in `test/`) and the UI tests (Vitest, next to the code in
 `src/`). How UI code is written: [docs/REACT_CODING_STANDARDS.md](docs/REACT_CODING_STANDARDS.md).
 
-`pnpm release` (from a clean `main`) bumps the version, builds `release/git-desk.tgz` — the server bundled into
-one `git-desk.mjs` plus the built UI, no dependencies — commits, tags `vX.Y.Z`, pushes and publishes a GitHub
-release with the archive. Installed copies see it within a day. `pnpm bundle` builds the archive without
+`pnpm release` (from a clean `main`) asks the signing key's passphrase, bumps the version, builds
+`release/git-desk.tgz` — the server bundled into one `git-desk.mjs` plus the built UI, no dependencies — signs
+it (`git-desk.tgz.sig`), commits, tags `vX.Y.Z`, pushes and publishes a GitHub release with the archive, its
+signature and its checksum. Installed copies see it within a day. `pnpm bundle` builds the archive without
 releasing.
 
-| Path               | What                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `server/`          | HTTP server (`http.ts`), git calls and parsers (`git.ts`), repo operations (`repos.ts`), local storage (`store.ts`) |
-| `shared/types.ts`  | What the API returns                                                                                                |
-| `src/`             | React UI (`pages/`, `ui.tsx`, `useDesk.ts`)                                                                         |
-| `scripts/`         | `bundle.mjs` (release archive), `release.mjs` (publish); `install.sh` at the root                                   |
-| `docs/screenshots` | The pictures in this README, taken on demo repositories                                                             |
+The signing key is made once with `pnpm release:keygen`: an Ed25519 key in `~/.config/reef/release-key.pem`
+(`$REEF_SIGNING_KEY_FILE`), encrypted with a passphrase you choose. Its public half is written into
+`server/releaseKeys.ts` and `install.sh`, to commit. `$REEF_SIGNING_PASSPHRASE` skips the question. Keep a
+copy of the key file and the passphrase in a password manager: installed copies accept only releases signed
+with a key they know, so without it they can update only by installing again. A new key goes in next to the
+old one, in a release still signed with the old one.
+
+| Path               | What                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `server/`          | HTTP server (`http.ts`), git calls and parsers (`git.ts`), repo operations (`repos.ts`), local storage (`store.ts`)    |
+| `shared/types.ts`  | What the API returns                                                                                                   |
+| `src/`             | React UI (`pages/`, `ui.tsx`, `useDesk.ts`)                                                                            |
+| `scripts/`         | `bundle.mjs` (release archive), `release.mjs` (sign and publish), `keygen.mjs` (signing key); `install.sh` at the root |
+| `docs/screenshots` | The pictures in this README, taken on demo repositories                                                                |
 
 The clickable design prototype the UI was chosen from (variants A–D) lives on the `prototype/ui-variants`
 branch.

@@ -118,9 +118,10 @@ export function useGlobalSearch({
     }
     if (e.key === 'Enter' && items[current]) choose(items[current])
     if (e.key === 'Escape') {
+      // in the ⌘U window Esc closes it at once; the search box on a page empties and lets go
+      if (onDone) return onDone()
       setQuery('')
       input.current?.blur()
-      onDone?.()
     }
   }
   return {

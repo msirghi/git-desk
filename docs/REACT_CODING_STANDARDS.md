@@ -6,7 +6,8 @@
 
 The UI is React 19 + TypeScript (strict, `erasableSyntaxOnly`, `verbatimModuleSyntax`), built by
 Vite, styled with Tailwind 4. It talks only to the local server in `server/`; the types both sides
-share live in `shared/types.ts`.
+share live in `shared/types/` (one file per domain, imported from `shared/types/index.ts`). The
+server has its own guide: [SERVER_CODING_STANDARDS.md](SERVER_CODING_STANDARDS.md).
 
 ---
 
@@ -203,7 +204,7 @@ TypeScript `enum` is not available: the project compiles with `erasableSyntaxOnl
 when the values are listed, iterated or labelled:
 
 ```ts
-// wire types shared with the server: a union in shared/types.ts
+// wire types shared with the server: a union in shared/types/
 export type SyncOp = 'fetch' | 'pull' | 'push'
 
 // in the UI, when you need the list or a label for each
@@ -218,7 +219,7 @@ export const SYNC_LABEL: Record<SyncOp, string> = {
 
 - Label and icon maps are `Record<Union, …>`, so adding a value fails to compile until every map
   handles it.
-- Values that cross the network are defined once, in `shared/types.ts`. The UI never redefines them.
+- Values that cross the network are defined once, in `shared/types/`. The UI never redefines them.
 - `switch` over a union ends with an exhaustiveness check (`const _: never = value`) when the
   cases must cover every value.
 
@@ -231,7 +232,7 @@ export const SYNC_LABEL: Record<SyncOp, string> = {
 | One component              | Its folder (`types.ts`) or its file |
 | One feature                | `features/<f>/types.ts`             |
 | Several features (UI only) | `src/lib/types.ts`                  |
-| Shared with the server     | `shared/types.ts`                   |
+| Shared with the server     | `shared/types/`                     |
 
 - **No `any`.** Use `unknown` and narrow it.
 - `interface` for object shapes, `type` for unions, intersections and aliases.
@@ -252,7 +253,7 @@ import { useState } from 'react'
 import { GitBranch } from 'lucide-react'
 
 // 3. Types shared with the server
-import type { Branch } from '../../../../shared/types.ts'
+import type { Branch } from '../../../../shared/types/index.ts'
 
 // 4. App-wide: lib, ui, app
 import { api, useApi } from '../../../../lib/api'
@@ -387,7 +388,7 @@ Before a UI change is done:
 - [ ] Every component file is under 300 lines
 - [ ] Every component has its own folder with `index.ts`; shared hooks and utils too
 - [ ] No import from another feature's internals; `ui/` and `lib/` import no feature
-- [ ] Finite sets are unions with `Record` maps; nothing redefines `shared/types.ts`
+- [ ] Finite sets are unions with `Record` maps; nothing redefines `shared/types/`
 - [ ] No `any`; `import type` for types
 - [ ] Props have a named interface; ~6 props at most; no `desk` passed down
 - [ ] Imports grouped: React → packages → shared types → lib/ui/app → feature → folder

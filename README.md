@@ -12,20 +12,17 @@ review changes file by file · hand tasks to GitHub Copilot and test the branch 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-3c873a)
 
-[Install](#install) · [Features](#features) · [Keyboard](#keyboard) · [Safety](#safety) · [Develop](#develop-and-release)
+[Install](#install) · [Features](#features) · [Keyboard](#keyboard) · [Safety](#safety) · [Develop](#develop)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
-  <img src="docs/screenshots/home-light.png" alt="The start page: Copilot tasks, to-dos and every repository with its branch and changes" width="900">
-</picture>
+<img src="docs/screenshots/home.png" alt="The start page: pull requests waiting for you, to-dos, Copilot runs and every repository with its branch and changes" width="900">
 
 </div>
 
 > [!NOTE]
 > **Your code and data stay on your laptop.** Reef is a small local server on `127.0.0.1` that nothing
-> else on the network can reach. It keeps its data in `~/.reef` and talks to GitHub and Jira only
-> through your own `git`, `gh` and the Jira site you connect. It has no telemetry, no analytics, no
-> crash reports, no account and no Reef cloud. Every version is built in public by GitHub Actions and comes through npm with provenance.
+> else on the network can reach. It talks to GitHub and Jira only through your own `git`, `gh` and
+> the Jira site you connect. It has no telemetry, no analytics, no
+> crash reports, no account and no Reef cloud. Every version is built in public from this repository.
 > Everything it sends anywhere is listed under [What leaves your machine](#what-leaves-your-machine).
 
 ## Why Reef
@@ -60,6 +57,14 @@ GitHub, Jira and a deploy dashboard.
     <td align="center"><sub><b>Changes</b>: a file tree, diffs and "Viewed" marks, like a pull request</sub></td>
     <td align="center"><sub><b>Copilot</b>: give it a task, watch it run, review and undo it as one step</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/pulls.png" alt="Pull requests waiting for your review, reviewed by you and your own, with checks and review state"></td>
+    <td width="50%"><img src="docs/screenshots/commits.png" alt="The commit history of a branch with tags, remote branches and worktrees"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Pull requests</b>: what waits for you across every repository, with checks and reviews</sub></td>
+    <td align="center"><sub><b>Commits</b>: history with branches, tags and worktrees; search, cherry-pick, undo</sub></td>
+  </tr>
 </table>
 
 ## Install
@@ -70,17 +75,8 @@ Needs Node.js 22.18+ and git. Works the same on macOS, Windows and Linux.
 npm install -g @msirghi/reef
 ```
 
-The package has no dependencies and no install scripts, so installing it runs nothing. It is built and
-published by [GitHub Actions](.github/workflows/npm.yml) from the tagged commit, with provenance:
-`npm audit signatures` checks that what you installed came from this repository. It installs from the
-registry in your `.npmrc`, so a company npm mirror decides which versions get in.
-
-Update with `reef update`, the Update button, or `npm install -g @msirghi/reef@latest`: all three ask
-npm, so they see only what your registry offers.
-
-Coming from a version before 1.2, installed with the old install script? Run `reef stop`, delete
-`~/.git-desk/app` and the `reef` and `git-desk` commands in `~/.local/bin`, then install with npm. Your
-settings move over by themselves on the first start (see [Update](#update)).
+It has no dependencies and runs nothing while installing. It comes from the registry in your `.npmrc`,
+so a company npm mirror works too.
 
 ### Run
 
@@ -89,10 +85,7 @@ reef --root ~/work   # first time: the folder that holds your repos (saved)
 reef                 # when it is not running
 ```
 
-It prints a link and opens it. The link signs this browser in once, within ten minutes, and never carries the
-token itself (a cookie kept for 30 days, renewed whenever you open Reef). After that `http://localhost:4321` is
-enough — bookmark it. Running `reef` again while it is already running opens the page with a fresh link, once it
-has checked that what answers on the port is this Reef.
+It opens Reef in your browser and signs it in. After that `http://localhost:4321` is enough — bookmark it.
 
 On first run the app asks where your repositories are: press **Choose a folder…** (Finder / Explorer
 opens), click one of the code folders it found on the computer, or type a path. Change them any time in
@@ -108,19 +101,11 @@ each folder and up to two levels below it.
 
 Other commands: `reef version`, `reef stop`, `reef update`.
 
-**Keep it running.** Turn on Settings → App → _Start Reef when I log in_ (or start it once with
-`reef --autostart`) and it starts in the background (`--no-open`): a LaunchAgent on macOS
-(`~/Library/LaunchAgents/dev.reef.plist`, started again if it crashes), an autostart entry on Linux,
-`Reef.vbs` in the Startup folder on Windows. It is off until you turn it on: a new login item is what a
-company's security tools look for.
-
-**When it is not running**, the page shows **Start Reef**: with start at login on, a `reef://start` link that
-Reef registers with the system (a small `Reef.app` in `~/.reef` on macOS, a `.desktop` handler on Linux, an
-`HKCU\Software\Classes\reef` key on Windows). The browser asks once; the page opens Reef as soon as it
-answers.
+**Keep it running.** Turn on Settings → App → _Start Reef when I log in_ (or run `reef --autostart` once).
+It is off until you turn it on. When Reef is not running, the page offers a **Start Reef** button.
 
 **Install as an app.** In Chrome or Edge, the install icon in the address bar, or the button in Settings.
-It opens in its own window; Reef still has to be running (see above).
+It opens in its own window; Reef still has to be running.
 
 ### Update
 
@@ -128,13 +113,9 @@ It opens in its own window; Reef still has to be running (see above).
 reef update
 ```
 
-Or press **Update** in the app — on the start page or in **Settings → About**. Both run
-`npm install -g @msirghi/reef@<version>` and restart the server. Reef asks npm for a new version once a
-day. **What's new** in Settings → App lists the last five releases and what each one changed.
-
-Your folders, "Viewed" marks and sign-in stay in `~/.reef`. Before 1.2 Reef was called git-desk and kept
-them in `~/.git-desk`: 1.2 moves that folder, the browser's saved layout, the sign-in cookie, start at
-login and the undo refs in your repositories (`refs/git-desk/` → `refs/reef/`) over by itself.
+Or press **Update** in the app, on the start page or in **Settings → About**. Reef checks for a new
+version once a day, and **What's new** in Settings lists what each release changed. Coming from
+git-desk (before 1.2)? Install with npm as above: your settings move over by themselves.
 
 ## Features
 
@@ -571,9 +552,8 @@ For a security review:
 - **The page loads no code from the web.** Its Content-Security-Policy allows scripts only from Reef
   itself, and fonts and icons are bundled. A picture from the web in a README or pull request loads only
   when you click it.
-- **Every version can be traced to its commit.** It is built by GitHub Actions from a tagged commit and
-  published with provenance; `npm audit signatures` checks it. It goes out only after the maintainer
-  approves it with two-factor authentication (see _Updates through npm_ below).
+- **Every version can be traced to its commit.** `npm audit signatures` checks that what you installed
+  was built from this repository.
 
 ### How it is protected
 
@@ -602,49 +582,18 @@ For a security review:
   task meant to do harm: a package script still runs, with all you can do. Give Copilot tasks whose text you
   wrote or read through, never one pasted from an issue or a page you have not read. Packages fetched with
   `npx` for the test browser never run install scripts.
-- **Updates through npm.** `reef update` and the Update button run `npm install -g` from the registry
-  in your `.npmrc`, so a company mirror decides which versions you can get, and npm checks each package
-  against its hash. Reef never goes back to an older version. A version is built by
-  [GitHub Actions](.github/workflows/npm.yml) from its tag, with no npm token anywhere (trusted
-  publishing), and only staged: it is published once the maintainer approves it with 2FA.
+- **Updates through npm.** Reef updates only from the npm registry you use, so a company mirror
+  decides which versions you get, and it never goes back to an older one. Each version is built from
+  this repository in public and published only after the maintainer approves it.
 
-## Develop and release
+## Develop
 
 ```bash
 pnpm install
-pnpm dev                # API on :4321 (restarts on change) + Vite UI on :5180
-pnpm release            # patch; or: pnpm release minor | major
+pnpm dev
 ```
 
-Use the link the API prints, with port 5180. `REEF_HOME=/some/dir` keeps a separate config for testing.
-
-`pnpm test` runs the server tests (`node --test`, in `test/`) and the UI tests (Vitest, next to the code in
-`src/`). How UI code is written: [docs/REACT_CODING_STANDARDS.md](docs/REACT_CODING_STANDARDS.md).
-
-`pnpm release` (from a clean `main`) bumps the version, checks that the package builds, commits, tags
-`vX.Y.Z`, pushes and makes a GitHub release whose text lists what changed for users (Reef shows it in
-**What's new**). The pushed tag starts [`.github/workflows/npm.yml`](.github/workflows/npm.yml): it
-type-checks and tests that commit, builds `release/reef` — the server bundled into one `reef.mjs` plus the
-built UI, no dependencies — and stages it on npm as `@msirghi/reef` with provenance, through trusted
-publishing. Approve it with 2FA to publish it:
-
-```bash
-npm stage list @msirghi/reef
-npm stage approve <id>
-```
-
-Installed copies see it within a day. `pnpm bundle` builds the package without releasing.
-
-| Path               | What                                                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `server/`          | One folder per domain (`git/`, `repos/`, `github/`, `jira/`, …), in layers: see `docs/SERVER_CODING_STANDARDS.md`     |
-| `shared/types/`    | What the API returns, one file per domain                                                                             |
-| `src/`             | React UI: `features/` (one folder per feature), `ui/` (components), `lib/` (api, storage, utilities), `app/` (wiring) |
-| `scripts/`         | `bundle.mjs` (the npm package), `release.mjs` (version, tag and release notes)                                        |
-| `docs/screenshots` | The pictures in this README, taken on demo repositories                                                               |
-
-The clickable design prototype the UI was chosen from (variants A–D) lives on the `prototype/ui-variants`
-branch.
+How to run the tests, release a version and retake the README pictures: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## License
 

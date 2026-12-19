@@ -6,7 +6,7 @@ import { recordFile } from '../../../../lib/recentFiles'
 import { errorText, notify } from '../../../../lib/notify'
 import { asString, readStored, writeStored } from '../../../../lib/storage'
 
-const PICK = (repoId: string) => `git-desk:md:${repoId}`
+const PICK = (repoId: string) => `reef:md:${repoId}`
 
 /** The files, the one picked (remembered per repository) and it rendered, kept current. */
 export function useMarkdownViewer(repo: RepoSummary) {

@@ -14,7 +14,7 @@ import { useDrafts, sideOf, lineOf, keyOf } from './drafts'
 export function usePullPage(pr: PullKey, onBack: () => void) {
   const desk = useDeskContext()
   usePageKeys({ u: onBack })
-  const [drafts, setDrafts] = useDrafts(`git-desk:review:${pr.host}/${pr.repo}#${pr.number}`)
+  const [drafts, setDrafts] = useDrafts(`reef:review:${pr.host}/${pr.repo}#${pr.number}`)
   const [editing, setEditing] = useState<{ path: string; side: DraftComment['side']; line: number } | null>(null)
   const [lineText, setLineText] = useState('')
   const [text, setText] = useState('')

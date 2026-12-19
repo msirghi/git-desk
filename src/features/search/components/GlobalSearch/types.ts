@@ -17,7 +17,7 @@ export interface GlobalSearchProps {
   onDone?: () => void
   repos: RepoSummary[]
   pulls: PullLists | null
-  /** Actions to offer when the query names one (“push git-desk”, “fetch all”). */
+  /** Actions to offer when the query names one (“push reef”, “fetch all”). */
   commands?: Command[]
   onOpenRepo: (id: string) => void
   onPick: (hit: CommitHit) => void

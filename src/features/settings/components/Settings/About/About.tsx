@@ -37,7 +37,7 @@ export function About() {
         </Button>
       </div>
       <p className="mt-2 text-[12px] text-ink3">
-        Settings, “Viewed” marks and sign-in live in <code className="font-mono">~/.git-desk</code>.
+        Settings, “Viewed” marks and sign-in live in <code className="font-mono">~/.reef</code>.
       </p>
       <Changelog current={info?.current} refresh={checks} />
     </section>

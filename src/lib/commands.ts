@@ -14,7 +14,7 @@ export interface Command {
 
 export type Ask =
   'commit' | 'new-pull' | 'new-branch' | 'undo' | 'test-branch' | 'terminal' | 'new-terminal' | 'copilot-terminal'
-const EVENT = 'git-desk:ask'
+const EVENT = 'reef:ask'
 let pending: Ask | null = null
 
 /** Asks the repository page for a dialog (after switching to the right tab if needed). */

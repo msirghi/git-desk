@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-// reef — the command (git-desk is the same command under its old name).
+// reef — the command.
 //   reef                     start the app (or just open it, when it is already running)
 //   reef --root ~/work       also scan ~/work for repositories (saved)
-//   reef update              install the latest release and restart
-//   reef update --from <tgz> install a release archive from disk (its .sig next to it, or --unsigned)
+//   reef update              install the latest version with npm and restart
 //   reef version | stop
 //   reef reset-token         sign every browser out (run reef again to sign in)
 // Start options: --port <port> (default 4321), --no-open, --dev (API only; the UI comes from Vite),
@@ -37,7 +36,7 @@ const value = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined
 }
 const PID_FILE = join(HOME_DIR, 'server.pid')
-const port = Number(value('--port') ?? process.env.GIT_DESK_PORT ?? 4321)
+const port = Number(value('--port') ?? process.env.REEF_PORT ?? 4321)
 
 function runningPid(): number | null {
   try {
@@ -76,16 +75,16 @@ const command = args[0] && !args[0].startsWith('-') ? args[0] : 'start'
 
 if (command === 'help' || flag('--help') || flag('-h')) {
   console.log(`reef [--root <folder>] [--port <port>] [--no-open] [--autostart]
-reef update [--from <archive.tgz> [--unsigned]]
+reef update
 reef version
 reef stop
-reef reset-token
-
-git-desk is the same command under its old name.`)
+reef reset-token`)
 } else if (command === 'version') {
   const latest = await latestVersion(true)
-  const how = CHANNEL === 'npm' ? ' (installed with npm)' : CHANNEL === 'source' ? ' (source folder)' : ''
-  console.log(`Reef ${VERSION}${how}${latest && newer(latest, VERSION) ? ` — ${latest} is available: reef update` : ''}`)
+  const how = CHANNEL === 'npm' ? ' (installed with npm)' : ' (source folder)'
+  console.log(
+    `Reef ${VERSION}${how}${latest && newer(latest, VERSION) ? ` — ${latest} is available: reef update` : ''}`,
+  )
 } else if (command === 'stop') {
   console.log((await stop()) ? 'Stopped.' : 'Reef is not running.')
 } else if (command === 'reset-token') {
@@ -96,11 +95,14 @@ git-desk is the same command under its old name.`)
   console.log(`New token made: every browser is signed out.
 Sign in again: run reef${wasRunning && !restart ? '\n(Reef was stopped: start it again.)' : ''}`)
 } else if (command === 'update') {
-  const from = value('--from')
-  console.log(from ? `Installing ${from}…` : CHANNEL === 'npm' ? 'Installing the latest release with npm…' : 'Downloading the latest release…')
+  if (!PACKAGED) {
+    console.error('Running from the source folder: update it with git pull.')
+    process.exit(1)
+  }
+  console.log('Installing the latest version with npm…')
   let version: string
   try {
-    version = await install(from, { unsigned: flag('--unsigned') })
+    version = await install()
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e))
     process.exit(1)

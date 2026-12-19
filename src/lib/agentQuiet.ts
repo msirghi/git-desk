@@ -6,7 +6,7 @@ import type { RepoSummary } from '../../shared/types/index.ts'
 import { notifyOn } from './desktopNotify'
 import { asBool, storedValue } from './storage'
 
-const quiet = storedValue('git-desk:notify-quiet', false, { parse: asBool })
+const quiet = storedValue('reef:notify-quiet', false, { parse: asBool })
 export const QUIET_MS = 2 * 60_000
 /** A burst shorter than this is a save in the editor, not an agent at work. */
 const WORK_MS = 20_000

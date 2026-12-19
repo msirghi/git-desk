@@ -12,7 +12,7 @@ export async function runUpdate(setUpdating: (v: boolean) => void, onError: (mes
       const now = await api.release().catch(() => null)
       if (now?.current === version) return location.reload()
     }
-    onError('Updated, but the app did not come back. Run git-desk in the terminal.')
+    onError('Updated, but the app did not come back. Run reef in the terminal.')
   } catch (e) {
     onError(e instanceof Error ? e.message : String(e))
   }

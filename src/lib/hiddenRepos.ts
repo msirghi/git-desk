@@ -2,7 +2,7 @@
 // again (Hidden on the start page). Kept in this browser.
 import { asStrings, storedValue } from './storage'
 
-const hiddenRepos = storedValue<string[]>('git-desk:hidden-repos', [], { parse: asStrings })
+const hiddenRepos = storedValue<string[]>('reef:hidden-repos', [], { parse: asStrings })
 
 export function setRepoHidden(id: string, hide: boolean) {
   const hidden = hiddenRepos.get()

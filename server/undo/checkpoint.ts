@@ -1,6 +1,6 @@
 // Checkpoints: remember the files as they are now (committed or not, new files included),
 // then see only what changed since — the agent's next round, not everything again.
-// Kept as a commit under refs/git-desk/, outside every branch.
+// Kept as a commit under refs/reef/, outside every branch.
 import { randomBytes } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,14 +9,14 @@ import type { Checkpoint, FileChange } from '../../shared/types/index.ts'
 import { git, gitOptional, parseDiff, headTree, recoveryRefs, type RepoRef } from '../git/index.ts'
 const WHO = {
   GIT_AUTHOR_NAME: 'Reef',
-  GIT_AUTHOR_EMAIL: 'git-desk@localhost',
+  GIT_AUTHOR_EMAIL: 'reef@localhost',
   GIT_COMMITTER_NAME: 'Reef',
-  GIT_COMMITTER_EMAIL: 'git-desk@localhost',
+  GIT_COMMITTER_EMAIL: 'reef@localhost',
 }
 
 /** A tree of the working copy as it is now, built in a throwaway index. */
 export async function snapshot(repo: RepoRef): Promise<string> {
-  const index = join(tmpdir(), `git-desk-snap-${randomBytes(6).toString('hex')}`)
+  const index = join(tmpdir(), `reef-snap-${randomBytes(6).toString('hex')}`)
   const env = { GIT_INDEX_FILE: index }
   try {
     const head = await headTree(repo)

@@ -12,8 +12,8 @@ import { startJob } from '../scripts/index.ts'
 import { takeSnapshot } from '../undo/index.ts'
 import { HOME_DIR } from '../storage/index.ts'
 
-/** The Copilot CLI's command: GIT_DESK_COPILOT points to another one. */
-const bin = () => process.env.GIT_DESK_COPILOT || 'copilot'
+/** The Copilot CLI's command: REEF_COPILOT points to another one. */
+const bin = () => process.env.REEF_COPILOT || 'copilot'
 
 let version: { at: number; value: string | null } | null = null
 

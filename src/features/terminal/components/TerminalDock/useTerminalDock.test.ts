@@ -19,7 +19,7 @@ it('reconciles existing terminals, splits the active tab, and hides without clos
   const repo = repoFixture()
   const first = { id: 't1', repoId: repo.id, title: 'zsh', started: '' }
   const second = { ...first, id: 't2', title: 'zsh 2' }
-  writeStored('git-desk:terminal-open', true)
+  writeStored('reef:terminal-open', true)
   vi.spyOn(api, 'terminals').mockResolvedValue({ supported: true, terminals: [first] })
   vi.spyOn(api, 'openTerminal').mockResolvedValue(second)
   const close = vi.spyOn(api, 'closeTerminal').mockResolvedValue({ ok: true })

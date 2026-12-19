@@ -83,7 +83,7 @@ const clamp = (n: unknown, lo: number, hi: number, dflt: number) => {
  */
 function launcherOnly(k: string, v: string | undefined): boolean {
   return (
-    k.startsWith('GIT_DESK') ||
+    k.startsWith('REEF_') ||
     /^(npm|pnpm)_/i.test(k) ||
     /^NODE_CHANNEL_/.test(k) ||
     [
@@ -109,7 +109,7 @@ function shellEnv(): NodeJS.ProcessEnv {
       .join(':')
   env.TERM = 'xterm-256color'
   env.COLORTERM = 'truecolor'
-  env.TERM_PROGRAM = 'git-desk'
+  env.TERM_PROGRAM = 'reef'
   // started at login (autostart), the app may have no locale: the shell would mangle UTF-8
   if (!env.LANG && !env.LC_ALL && !env.LC_CTYPE) env.LANG = 'en_US.UTF-8'
   return env

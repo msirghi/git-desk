@@ -1,7 +1,17 @@
 // Commits: the history, one commit in full, search across every repository; and the changes
 // to it, fetch, pull, push and new branches.
 import type { Commit, CommitDetail, CommitHit, SyncOp } from '../../shared/types/index.ts'
-import { GitError, LOG_FORMAT, git, gitMaybe, gitOptional, parseDiff, parseLog, parseStatus } from '../git/index.ts'
+import {
+  GitError,
+  LEGACY_REF_PREFIXES,
+  LOG_FORMAT,
+  git,
+  gitMaybe,
+  gitOptional,
+  parseDiff,
+  parseLog,
+  parseStatus,
+} from '../git/index.ts'
 import type { RepoRef } from '../git/index.ts'
 import { listRepos } from './scan.ts'
 
@@ -14,8 +24,9 @@ function matches(c: Commit, q: string): boolean {
 /** Branches, tags and remotes; not stashes or Reef's own checkpoints. */
 const EVERY_BRANCH = [
   '--exclude=refs/stash',
-  '--exclude=refs/git-desk/*',
-  '--exclude=refs/worktree/git-desk/*',
+  '--exclude=refs/reef/*',
+  '--exclude=refs/worktree/reef/*',
+  ...LEGACY_REF_PREFIXES.map((p) => `--exclude=${p}*`),
   '--all',
 ]
 

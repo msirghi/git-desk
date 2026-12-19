@@ -36,6 +36,6 @@ export function releaseNotes(commits) {
     changesOf(commits) ?? '- Improvements under the hood',
     '',
     'Update: `reef update`, or the Update button in the app.',
-    'First install: `curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh`',
+    'First install: `npm install -g @msirghi/reef`',
   ].join('\n')
 }

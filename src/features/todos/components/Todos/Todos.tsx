@@ -36,7 +36,7 @@ export function Todos({ version }: TodosProps) {
     codeTicket,
   } = useTodoList(version)
   // comments left in code for later: folded to one line until you open them
-  const [codeOpen, setCodeOpen] = useStored('git-desk:home-code-todos-open', false, { parse: asBool })
+  const [codeOpen, setCodeOpen] = useStored('reef:home-code-todos-open', false, { parse: asBool })
   const form = (
     <form className={cx('flex items-center gap-2', bare && 'flex-1')} onSubmit={submit}>
       <div className="relative flex-1">

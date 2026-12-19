@@ -22,7 +22,7 @@ function useNotes(key: string) {
 }
 
 export function useAgentNotes(repo: RepoSummary) {
-  const [notes, setNotes] = useNotes(`git-desk:notes:${repo.id}`)
+  const [notes, setNotes] = useNotes(`reef:notes:${repo.id}`)
   const [editing, setEditing] = useState<{ path: string; side: Note['side']; line: number; code: string } | null>(null)
   const [text, setText] = useState('')
   const [panel, setPanel] = useState(false)

@@ -3,7 +3,7 @@
 //  - the token cookie, set from a one-time link printed in the terminal (login.ts),
 //  - no Sec-Fetch-Site other than same-origin: a page on another localhost port counts as the
 //    same site for cookies, and is refused here, whatever it asks for,
-//  - for writes, the X-Git-Desk header and a JSON body (forces a CORS preflight that we never allow).
+//  - for writes, the X-Reef header and a JSON body (forces a CORS preflight that we never allow).
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
@@ -20,7 +20,9 @@ import { PROOF_PATH, loginChecker, proofOf, same } from './login.ts'
 
 // Cookies on localhost are shared by every port: name it per port so two copies
 // (say, a test one and the real one) never sign each other out.
-const cookieName = (port: number) => `git_desk_${port}`
+const cookieName = (port: number) => `reef_${port}`
+/** The cookie of a version from before 1.2 (Reef's old name): still signs in, and opening the page swaps it for the new one. */
+const legacyCookieName = (port: number) => `git_desk_${port}`
 /** How long a browser stays signed in without opening Reef; every visit starts it again. */
 const COOKIE_AGE = 30 * 24 * 3600
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -53,10 +55,10 @@ export function fromThisApp(req: IncomingMessage): boolean {
   return site === undefined || site === 'same-origin' || site === 'none'
 }
 
-/** An API call, signed in: writes need the X-Git-Desk header; the route table does the rest (routes/). */
+/** An API call, signed in: writes need the X-Reef header; the route table does the rest (routes/). */
 function api(req: IncomingMessage, res: ServerResponse, url: URL, onRestart: () => void, port: number) {
   const method = req.method ?? 'GET'
-  if (method !== 'GET' && req.headers['x-git-desk'] !== '1') throw new HttpError(403, 'Missing X-Git-Desk header')
+  if (method !== 'GET' && req.headers['x-reef'] !== '1') throw new HttpError(403, 'Missing X-Reef header')
   return dispatch(ROUTES, { req, res, url, port, onRestart })
 }
 
@@ -125,6 +127,8 @@ export function startServer(opts: {
   scheduleFetch()
   scheduleSnapshots()
   const signIn = loginChecker(opts.token)
+  const signedIn = (req: IncomingMessage) =>
+    same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, legacyCookieName(opts.port)), opts.token)
   const sessionCookie = `${cookieName(opts.port)}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${COOKIE_AGE}`
   const server = createServer(async (req, res) => {
     try {
@@ -147,7 +151,7 @@ export function startServer(opts: {
         return res.end()
       }
 
-      const authed = same(cookie(req, cookieName(opts.port)), opts.token)
+      const authed = signedIn(req)
       if (url.pathname.startsWith('/api/')) {
         if (!fromThisApp(req)) throw new HttpError(403, 'Requests from other pages are refused')
         if (!authed) throw new HttpError(401, 'Not signed in: run reef in a terminal')
@@ -175,7 +179,7 @@ export function startServer(opts: {
     }
   })
   // Terminals. A WebSocket gets no CORS protection: any site you visit may try to open one
-  // to localhost, and it can't carry the X-Git-Desk header. So, besides the Host and the
+  // to localhost, and it can't carry the X-Reef header. So, besides the Host and the
   // cookie: the Origin must be the app's own (a browser sets it, a page can't), and a
   // one-time ticket from POST /api/terminals (which has every usual check) is required.
   server.on('upgrade', (req, socket, head) => {
@@ -186,7 +190,7 @@ export function startServer(opts: {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname !== '/api/terminals/ws') return refuse('404 Not Found')
     if (!opts.origins.includes(req.headers.origin ?? '') || !fromThisApp(req)) return refuse('403 Forbidden')
-    const authed = same(cookie(req, cookieName(opts.port)), opts.token)
+    const authed = signedIn(req)
     if (!authed) return refuse('401 Unauthorized')
     const id = redeemTicket(url.searchParams.get('ticket'))
     if (!id) return refuse('403 Forbidden')

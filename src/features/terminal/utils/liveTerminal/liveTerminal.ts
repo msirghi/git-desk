@@ -1,4 +1,4 @@
-// One terminal: xterm.js drawing a shell that runs on the git-desk server. It connects
+// One terminal: xterm.js drawing a shell that runs on the Reef server. It connects
 // with a one-time ticket (see server/terminal.ts), comes back after a dropped connection,
 // and on a reload shows what the shell printed so far.
 // Each terminal is made once and kept while the shell lives: leave the page and come back,

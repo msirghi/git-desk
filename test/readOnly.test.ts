@@ -23,7 +23,7 @@ import { after, before, describe, it } from 'node:test'
 
 // Reef's own files go to a folder of this test, before any server module reads where they are.
 const work = mkdtempSync(join(tmpdir(), 'reef-readonly-'))
-process.env.GIT_DESK_HOME = join(work, 'home')
+process.env.REEF_HOME = join(work, 'home')
 const code = join(work, 'code')
 const repoPath = join(code, 'demo')
 mkdirSync(repoPath, { recursive: true })

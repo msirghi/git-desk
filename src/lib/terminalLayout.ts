@@ -24,7 +24,7 @@ export interface Layout {
 }
 
 export const EMPTY: Layout = { groups: [], active: null, focus: null }
-const key = (repoId: string) => `git-desk:terminal-layout:${repoId}`
+const key = (repoId: string) => `reef:terminal-layout:${repoId}`
 const newId = () => Math.random().toString(36).slice(2, 10)
 const even = (n: number) => Array.from({ length: n }, () => 1 / n)
 

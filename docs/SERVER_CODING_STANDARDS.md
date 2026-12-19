@@ -43,7 +43,7 @@ server/
 ├── files/
 ├── scripts/
 ├── git/  app/        # the git CLI and a repository's identity; Reef's own version and update
-└── storage/  platform/   # ~/.git-desk and secrets; starting programs on every OS
+└── storage/  platform/   # ~/.reef and secrets; starting programs on every OS
 shared/
 └── types/            # what the API returns, one file per domain; import from types/index.ts
 ```
@@ -60,7 +60,7 @@ shared/
 | 3     | `files`                               | One file at a time: text, blame, history, impact                                       |
 | 2     | `scripts`                             | A project's own scripts, run as jobs                                                   |
 | 1     | `git`, `app`                          | The git CLI and its parsers, `RepoRef`, the change lock, read-only GETs; Reef's update |
-| 0     | `storage`, `platform`                 | Files in `~/.git-desk`, settings, secrets; starting programs, system certificates      |
+| 0     | `storage`, `platform`                 | Files in `~/.reef`, settings, secrets; starting programs, system certificates          |
 
 The layers are the list `LAYERS` in `test/serverBoundaries.test.ts`, and that test is what keeps
 them. A new domain goes into `LAYERS` when its folder is made.
@@ -189,7 +189,7 @@ repoChange('branch', (repo, c) => createBranch(repo, str(c.body.name, 'name').tr
 
 ## 9. What Reef keeps
 
-- **Everything lives in `HOME_DIR`** (`~/.git-desk`, or `$GIT_DESK_HOME`), through
+- **Everything lives in `HOME_DIR`** (`~/.reef`, or `$REEF_HOME`), through
   `storage/storage.ts`: `readJson`, `writeJson`, `writeFileAtomic`. A write goes to a temporary
   file and is renamed over the old one, so a reader sees the old file or the new one, never half
   of one. Files are private (0600) and the folder is 0700.
@@ -198,8 +198,8 @@ repoChange('branch', (repo, c) => createBranch(repo, str(c.body.name, 'name').tr
 - **Secrets** (the Jira token) go through `storage/secrets.ts`: the macOS Keychain or Linux
   Secret Service, with the private file as the fallback. A secret is passed to a program on stdin,
   never as an argument, and never appears in a log, an error message or a URL.
-- Tests set `GIT_DESK_HOME` to a temporary folder. Nothing in `test/` touches the user's real
-  `~/.git-desk` or keychain.
+- Tests set `REEF_HOME` to a temporary folder. Nothing in `test/` touches the user's real
+  `~/.reef` or keychain.
 
 ---
 
@@ -213,7 +213,8 @@ repoChange('branch', (repo, c) => createBranch(repo, str(c.body.name, 'name').tr
 - Every request has a timeout (`AbortSignal.timeout`).
 - TLS trusts the system's certificates as well (`platform/systemCa.ts`), so company proxies work.
   A certificate error gets the hint in `CERT_HINT` and never turns verification off.
-- **An update is installed only when its signature checks out** (`app/releaseKeys.ts`).
+- **An update is installed only by npm** (`app/npm.ts`), from the person's own registry, and never
+  an older version than the one running (`checkNewer`).
 
 ---
 
@@ -265,7 +266,7 @@ repoChange('branch', (repo, c) => createBranch(repo, str(c.body.name, 'name').tr
 - **Test with the real thing where it is cheap.** Real Git repositories in temporary folders
   (`mkdtemp`). A local HTTP server for an outside API (`test/jira.test.ts`). A fake program
   first on `PATH` for one that must not really run (`security` in `test/jira.test.ts`).
-- Every test that writes sets `GIT_DESK_HOME` to its own temporary folder and removes it after.
+- Every test that writes sets `REEF_HOME` to its own temporary folder and removes it after.
 - A bug fixed gets a test that failed before the fix.
 - Structural rules are tests too: `test/serverBoundaries.test.ts` (folders, layers, the line cap),
   `test/routes.test.ts` (unique paths), `test/git.test.ts` (git only through `git/git.ts`).
@@ -299,4 +300,4 @@ Updated on 18 December 2026.
 - [ ] Errors the user sees are written for them; no empty `catch`
 - [ ] No `any`, no `enum`, `.ts` in relative imports, `import type` for types
 - [ ] New API shapes are in `shared/types/<domain>.ts`
-- [ ] Tests use temporary folders and `GIT_DESK_HOME`; `pnpm test`, `pnpm type-check`, `pnpm lint` pass
+- [ ] Tests use temporary folders and `REEF_HOME`; `pnpm test`, `pnpm type-check`, `pnpm lint` pass

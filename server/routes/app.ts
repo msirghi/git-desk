@@ -39,7 +39,13 @@ export const appRoutes: Route[] = [
 
   get('/api/version', async (c) => {
     const latest = await latestVersion(c.q.has('check'))
-    return { current: VERSION, latest, updateAvailable: !!latest && newer(latest, VERSION), canUpdate: PACKAGED, channel: CHANNEL }
+    return {
+      current: VERSION,
+      latest,
+      updateAvailable: !!latest && newer(latest, VERSION),
+      canUpdate: PACKAGED,
+      channel: CHANNEL,
+    }
   }),
   get('/api/releases', (c) => releaseNotes(c.q.has('refresh'))),
   post('/api/update', async (c) => {

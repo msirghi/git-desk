@@ -13,8 +13,8 @@ import { useTabs } from '../../../../lib/tabs'
 
 import { item, here } from './styles'
 
-const FOLDED = 'git-desk:sidebar-open-groups'
-const REPOS_OPEN = 'git-desk:sidebar-repos-open'
+const FOLDED = 'reef:sidebar-open-groups'
+const REPOS_OPEN = 'reef:sidebar-repos-open'
 export function useSidebar() {
   const desk = useDeskContext()
   const tabs = useTabs()

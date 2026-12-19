@@ -1,14 +1,11 @@
 // pnpm release [patch|minor|major]
-// Bumps the version, builds the archive, signs it, commits, tags vX.Y.Z, pushes, and
-// publishes a GitHub release with git-desk.tgz, git-desk.tgz.sha256 and git-desk.tgz.sig
-// (install.sh and reef update check both). Notes list what changed for users since the
-// previous release (releaseNotes.mjs). The signing key's passphrase is asked first
-// ($REEF_SIGNING_PASSPHRASE skips the question).
+// Bumps the version, checks that the package builds, commits, tags vX.Y.Z, pushes, and makes a
+// GitHub release with what changed for users since the previous one (releaseNotes.mjs): text
+// only, for "What's new" in the app. The pushed tag starts .github/workflows/npm.yml, which
+// builds the package from that commit and stages it on npm; it goes live once you approve it
+// (npm stage list, then npm stage approve <id>).
 import { execFileSync } from 'node:child_process'
-import { sign } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { RELEASE_KEYS, keyId, signatureValid } from '../server/app/releaseKeys.ts'
-import { openReleaseKey } from './releaseKey.mjs'
 import { parseLog, releaseNotes } from './releaseNotes.mjs'
 
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', ...opts }).trim()
@@ -18,11 +15,6 @@ if (!['patch', 'minor', 'major'].includes(bump)) throw new Error('Usage: pnpm re
 if (sh('git', ['branch', '--show-current']) !== 'main') throw new Error('Release from main')
 if (sh('git', ['status', '--porcelain'])) throw new Error('Commit or stash your changes first')
 sh('git', ['fetch', '--tags', '--quiet'])
-
-// Before anything changes: a release that cannot be signed is not made at all.
-const key = await openReleaseKey()
-if (!RELEASE_KEYS.includes(keyId(key)))
-  throw new Error('This key is not in server/app/releaseKeys.ts: installed Reefs would refuse what it signs')
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const [ma, mi, pa] = pkg.version.split('.').map(Number)
@@ -41,30 +33,14 @@ const notes = releaseNotes(log)
 pkg.version = version
 writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
 execFileSync('node', ['scripts/bundle.mjs'], { stdio: 'inherit' })
-const archive = readFileSync('release/git-desk.tgz')
-const signature = sign(null, archive, key).toString('base64')
-if (!signatureValid(archive, signature)) throw new Error('The new signature does not check out: nothing was released')
-writeFileSync('release/git-desk.tgz.sig', signature + '\n')
 
 sh('git', ['commit', '-am', `chore: release ${tag}`])
 sh('git', ['tag', '-a', tag, '-m', tag])
 execFileSync('git', ['push', 'origin', 'main', tag], { stdio: 'inherit' })
-execFileSync(
-  'gh',
-  [
-    'release',
-    'create',
-    tag,
-    'release/git-desk.tgz',
-    'release/git-desk.tgz.sha256',
-    'release/git-desk.tgz.sig',
-    '--title',
-    tag,
-    '--notes',
-    notes,
-  ],
-  {
-    stdio: 'inherit',
-  },
-)
-console.log(`\nReleased ${tag}`)
+execFileSync('gh', ['release', 'create', tag, '--title', tag, '--notes', notes], {
+  stdio: 'inherit',
+})
+console.log(`
+Released ${tag}. npm: once the "Publish to npm" run is done, approve it:
+  npm stage list @msirghi/reef
+  npm stage approve <id>`)

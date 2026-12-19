@@ -52,9 +52,9 @@ jobs:
       - name: The package is this tag's version
         run: |
           tag="${{ inputs.tag || github.ref_name }}"
-          version=$(node -p 'require("./release/git-desk/package.json").version')
+          version=$(node -p 'require("./release/reef/package.json").version')
           [ "v$version" = "$tag" ] || { echo "package.json says $version, the tag is $tag"; exit 1; }
 
       - name: Stage for publishing
-        working-directory: release/git-desk
+        working-directory: release/reef
         run: npm stage publish --provenance --access public

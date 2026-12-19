@@ -7,8 +7,8 @@ import { errorText, notify } from '../../../../lib/notify'
 import { useApi } from '../../../../lib/api'
 import { asBool, asString, readStored, useStored, writeStored } from '../../../../lib/storage'
 
-const LAST_REPO = 'git-desk:jira-repo'
-const WORKTREE = 'git-desk:jira-worktree'
+const LAST_REPO = 'reef:jira-repo'
+const WORKTREE = 'reef:jira-worktree'
 
 /** Jira's HTML, safe here: links point at the site, pictures (they need a login) become links. */
 const KEY = /\b[A-Z][A-Z0-9_]+-\d+\b/g

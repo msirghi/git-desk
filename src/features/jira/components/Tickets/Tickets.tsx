@@ -14,10 +14,10 @@ import { TicketMenu } from './TicketMenu'
 import { oneOf, readStored, useStored, writeStored } from '../../../../lib/storage'
 
 type View = 'sprint' | 'open'
-const VIEW_KEY = 'git-desk:jira-view'
+const VIEW_KEY = 'reef:jira-view'
 
 type Order = 'board' | 'status' | 'priority' | 'updated'
-const ORDER_KEY = 'git-desk:jira-order'
+const ORDER_KEY = 'reef:jira-order'
 const ORDERS: [Order, string][] = [
   ['board', 'Board order'],
   ['status', 'By status'],

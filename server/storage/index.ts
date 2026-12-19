@@ -1,4 +1,4 @@
-// What Reef keeps for itself in ~/.git-desk (atomic writes, private files), its settings,
+// What Reef keeps for itself in ~/.reef (atomic writes, private files), its settings,
 // and secrets kept in the system's keychain.
 export { secretPlace, secretStore } from './secrets.ts'
 export type { SecretPlace } from './secrets.ts'

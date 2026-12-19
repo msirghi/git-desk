@@ -5,8 +5,8 @@ import type { FileChange } from '../../../../../shared/types/index.ts'
 import { fileId } from '../useReviewNav'
 import { asBool, readStored, writeStored } from '../../../../lib/storage'
 
-const LATEST_KEY = 'git-desk:latest'
-const FOLLOW_KEY = 'git-desk:follow'
+const LATEST_KEY = 'reef:latest'
+const FOLLOW_KEY = 'reef:follow'
 /** "Just changed": highlighted this long. */
 export const FRESH_MS = 15_000
 

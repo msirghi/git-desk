@@ -180,7 +180,7 @@ export function useIssue(key: string | null): JiraIssue | null {
 
 // ---- the issue panel, opened from anywhere -------------------------------------------------
 
-export const OPEN_ISSUE = 'git-desk:open-issue'
+export const OPEN_ISSUE = 'reef:open-issue'
 export function openIssue(key: string) {
   window.dispatchEvent(new CustomEvent(OPEN_ISSUE, { detail: key }))
 }

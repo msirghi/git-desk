@@ -1,14 +1,18 @@
-// Files Reef keeps for itself, in ~/.git-desk (or $GIT_DESK_HOME). Every write goes to a
+// Files Reef keeps for itself, in ~/.reef (or $REEF_HOME). Every write goes to a
 // temporary file next to the target and is renamed over it, so a crash or a second Reef
 // writing at the same moment never leaves half a file: readers see the old or the new one.
 import { randomBytes } from 'node:crypto'
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
+import { moveLegacyHome } from './legacy.ts'
 
-export const HOME_DIR = process.env.GIT_DESK_HOME ?? join(homedir(), '.git-desk')
+export const HOME_DIR = process.env.REEF_HOME ?? join(homedir(), '.reef')
 
-/** Creates ~/.git-desk, readable by you only; one made open by an older installer is closed. */
+// Before anything is read: the folder of a version from before 1.2 becomes this one.
+if (!process.env.REEF_HOME) moveLegacyHome(HOME_DIR)
+
+/** Creates ~/.reef, readable by you only; one made open by an older installer is closed. */
 export function ensureHome() {
   mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 })
   if (process.platform !== 'win32' && (statSync(HOME_DIR).mode & 0o077) !== 0) chmodSync(HOME_DIR, 0o700)

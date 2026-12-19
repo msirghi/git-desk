@@ -1,6 +1,6 @@
 // A GET changes nothing. Any page the browser has open on localhost counts as the same site
 // for the sign-in cookie, so it can make a GET that carries it (an <img>, a link). It cannot
-// read the answer (no CORS) nor make a POST we accept (X-Git-Desk, see server.ts): as long as a
+// read the answer (no CORS) nor make a POST we accept (X-Reef, see server.ts): as long as a
 // GET only reads, such a page can do nothing. The router runs every GET inside readOnly(), and
 // mutateRepository (every change to a repository) refuses to run there.
 import { AsyncLocalStorage } from 'node:async_hooks'

@@ -34,10 +34,10 @@ export function useReview({ files, onViewed, annotations, keys = true, source, l
     [annotations, repoId],
   )
   const [open, setOpen] = useState<Record<string, boolean>>({})
-  const [split, setMode] = useStored('git-desk:split', false, { parse: asBool })
+  const [split, setMode] = useStored('reef:split', false, { parse: asBool })
   const [filter, setFilter] = useState('')
   const [treeOpen, setTreeOpen] = useState(false)
-  const [ws, setWhitespace] = useStored('git-desk:ws', false, { parse: asBool })
+  const [ws, setWhitespace] = useStored('reef:ws', false, { parse: asBool })
   const [help, setHelp] = useState(false)
   const tree = useTreeWidth()
 

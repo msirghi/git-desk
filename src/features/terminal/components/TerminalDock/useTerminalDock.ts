@@ -22,8 +22,8 @@ import { dropTerminal } from '../../utils/liveTerminal'
 
 import type { TerminalDockProps } from './types'
 
-const OPEN_KEY = 'git-desk:terminal-open'
-const HEIGHT_KEY = 'git-desk:terminal-height'
+const OPEN_KEY = 'reef:terminal-open'
+const HEIGHT_KEY = 'reef:terminal-height'
 /** The panel's bar alone (h-9 and its border). */
 const BAR_H = 37
 const MIN_HEIGHT = 140

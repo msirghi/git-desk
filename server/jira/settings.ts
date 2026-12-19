@@ -114,7 +114,7 @@ export async function tokenOf(s: Stored): Promise<string> {
 export function checkSite(site: string): string {
   const s = site.trim().replace(/\/+$/, '')
   // Tests point Reef at a fake Jira on this machine.
-  const test = process.env.GIT_DESK_JIRA_TEST_SITE
+  const test = process.env.REEF_JIRA_TEST_SITE
   if (test && s === test) return s
   const host = /^https:\/\/([a-z0-9][a-z0-9-]*)\.atlassian\.net$/i.exec(s.startsWith('http') ? s : `https://${s}`)
   if (!host) throw new JiraError('Use your Jira Cloud address, like https://your-team.atlassian.net')

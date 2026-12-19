@@ -57,7 +57,7 @@ function clean(v: unknown): HomeLayout {
   return { columns, hidden: [...new Set(hidden)], compact: o.compact === true }
 }
 
-const stored = storedValue<HomeLayout>('git-desk:home-layout-v2', clean(null), { parse: clean })
+const stored = storedValue<HomeLayout>('reef:home-layout-v2', clean(null), { parse: clean })
 const save = (next: HomeLayout) => stored.set(clean(next))
 
 export const useHomeLayout = (): HomeLayout => stored.use()

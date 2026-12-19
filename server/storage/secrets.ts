@@ -1,6 +1,6 @@
 // Secrets Reef keeps for you (the Jira API token): in the system's own store where there is
 // one, so no file holds them in plain text, to be copied into a backup, a synced dotfiles
-// folder or an archive of ~/.git-desk. macOS: the login keychain (the `security` command);
+// folder or an archive of ~/.reef. macOS: the login keychain (the `security` command);
 // Linux: the Secret Service (`secret-tool`, GNOME Keyring or KWallet). Elsewhere, or when that
 // store does not answer, the secret stays in Reef's own file, readable by you only.
 //
@@ -32,18 +32,18 @@ const run: Runner = (cmd, args, input) =>
   })
 
 /**
- * Where secrets go here. A Reef with its own GIT_DESK_HOME (a second setup, the tests) keeps
+ * Where secrets go here. A Reef with its own REEF_HOME (a second setup, the tests) keeps
  * them in that folder, so it never reads or changes the keychain of the Reef you use;
- * $GIT_DESK_SECRETS (keychain, secret-service or file) says otherwise.
+ * $REEF_SECRETS (keychain, secret-service or file) says otherwise.
  */
 export function secretPlace(
   env: NodeJS.ProcessEnv = process.env,
   platform = process.platform,
   home = HOME_DIR,
 ): SecretPlace {
-  const asked = env.GIT_DESK_SECRETS
+  const asked = env.REEF_SECRETS
   if (asked === 'keychain' || asked === 'secret-service' || asked === 'file') return asked
-  if (home !== join(homedir(), '.git-desk')) return 'file'
+  if (home !== join(homedir(), '.reef')) return 'file'
   return platform === 'darwin' ? 'keychain' : platform === 'linux' ? 'secret-service' : 'file'
 }
 

@@ -9,7 +9,7 @@ import { Button } from '../../../../ui'
 const TOKEN_PLACE = {
   keychain: 'The token is kept in the macOS keychain.',
   'secret-service': 'The token is kept in the system keyring.',
-  file: 'The token is kept in ~/.git-desk/jira.json: there is no keychain to keep it in here.',
+  file: 'The token is kept in ~/.reef/jira.json: there is no keychain to keep it in here.',
 }
 
 /** What Reef needs: the same list as SCOPES in server/jira.ts. */
@@ -77,7 +77,7 @@ function JiraForm({ s }: { s: JiraSettings }) {
       </h2>
       <p className="mt-1 text-[13px] text-ink2">
         Your issues on the start page, next to your repositories. The token stays on this computer, in the system’s
-        keychain where there is one (else in ~/.git-desk, readable by you only), and is sent only to your Jira site.
+        keychain where there is one (else in ~/.reef, readable by you only), and is sent only to your Jira site.
       </p>
       <div className="mt-4 grid max-w-2xl gap-3 sm:grid-cols-2">
         <label className="block text-[12px] text-ink2 sm:col-span-2">

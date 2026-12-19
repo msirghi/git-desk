@@ -6,9 +6,9 @@ import { asNumber, oneOf, readStored, removeStored, writeStored } from './storag
 export const CODE_SIZES = [11, 12, 13, 14, 15, 16, 18]
 export const UI_SCALES = [90, 100, 110, 125]
 
-const CODE_KEY = 'git-desk:code-size'
-const UI_KEY = 'git-desk:ui-scale'
-const THEME_KEY = 'git-desk:theme'
+const CODE_KEY = 'reef:code-size'
+const UI_KEY = 'reef:ui-scale'
+const THEME_KEY = 'reef:theme'
 
 export type Theme = 'system' | 'light' | 'dark'
 export const THEMES: Theme[] = ['system', 'light', 'dark']
@@ -52,8 +52,8 @@ export function setCodeSize(n: number) {
 // The terminal's own font size, in screen pixels: not tied to diffs or the interface zoom.
 // Until it is set, it follows them, as it did before it had a setting of its own.
 export const TERM_SIZES = [10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24]
-const TERM_KEY = 'git-desk:terminal-font-size'
-export const TERM_SIZE_EVENT = 'git-desk:terminal-font-size'
+const TERM_KEY = 'reef:terminal-font-size'
+export const TERM_SIZE_EVENT = 'reef:terminal-font-size'
 
 export function termSize(): number {
   const n = readStored(TERM_KEY, 0, { parse: asNumber })

@@ -2,7 +2,7 @@
 // the search. Kept in this browser.
 import { asStrings, storedValue } from './storage'
 
-const favorites = storedValue<string[]>('git-desk:favorites', [], { parse: asStrings })
+const favorites = storedValue<string[]>('reef:favorites', [], { parse: asStrings })
 
 export function toggleFavorite(id: string) {
   const favs = favorites.get()

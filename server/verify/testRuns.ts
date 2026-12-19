@@ -1,5 +1,5 @@
 // Branch tests that have finished, kept on disk: the report, the screenshots Copilot took,
-// and how it went, in ~/.git-desk/test-runs/<id>/. Newest 200 are kept.
+// and how it went, in ~/.reef/test-runs/<id>/. Newest 200 are kept.
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'

@@ -22,7 +22,7 @@ import { asBool, useStored, writeStored } from '../../../../lib/storage'
 export function Commits({ repo }: { repo: RepoSummary }) {
   const desk = useDeskContext()
   const [query, setQuery] = useState('')
-  const graphKey = `git-desk:graph:${repo.id}`
+  const graphKey = `reef:graph:${repo.id}`
   const [all] = useStored(graphKey, false, { parse: asBool })
   // off is the default: not kept
   const setAll = (on: boolean) => writeStored(graphKey, on || null)

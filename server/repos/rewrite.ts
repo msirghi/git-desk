@@ -88,7 +88,7 @@ export async function rebase(repo: RepoRef, base: string | null, steps: RebaseSt
     throw new GitError('The first commit cannot be squashed: there is nothing before it to join')
 
   // Kept in .git while the rebase runs: a reword after a conflict still needs its message.
-  const dir = await gitPath(repo, 'git-desk-rebase')
+  const dir = await gitPath(repo, 'reef-rebase')
   await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   let result = { conflicts: false }

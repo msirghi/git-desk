@@ -12,7 +12,7 @@ export interface PullFilters {
   drafts: boolean
 }
 
-const KEY = 'git-desk:pull-filters'
+const KEY = 'reef:pull-filters'
 const EMPTY: PullFilters = { repo: '', author: '', checks: 'any', drafts: true }
 
 const saved = (): PullFilters => ({ ...EMPTY, ...readStored<Partial<PullFilters>>(KEY, {}, { parse: asObject }) })

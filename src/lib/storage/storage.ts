@@ -23,6 +23,34 @@ export interface StoreOptions<T> {
 const areaOf = (area: Area = 'local'): Storage => (area === 'session' ? sessionStorage : localStorage)
 const id = (key: string, area: Area = 'local') => `${area}:${key}`
 
+/**
+ * Before 1.2 every key began with `git-desk:` (Reef's old name). The first page of 1.2 renames
+ * them to `reef:`, so tabs, layout and settings stay. Once nobody runs a version from before
+ * 1.2, this goes.
+ */
+export function moveLegacyKeys(store: Storage) {
+  const old = 'git-desk:'
+  const keys: string[] = []
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i)
+    if (key?.startsWith(old)) keys.push(key)
+  }
+  for (const key of keys) {
+    const next = `reef:${key.slice(old.length)}`
+    const value = store.getItem(key)
+    if (store.getItem(next) === null && value !== null) store.setItem(next, value)
+    store.removeItem(key)
+  }
+}
+
+for (const area of ['local', 'session'] as const) {
+  try {
+    moveLegacyKeys(areaOf(area))
+  } catch {
+    // storage blocked or full: the old keys stay, the page starts fresh
+  }
+}
+
 const cache = new Map<string, unknown>()
 const listeners = new Map<string, Set<() => void>>()
 

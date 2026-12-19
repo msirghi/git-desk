@@ -64,13 +64,29 @@ GitHub, Jira and a deploy dashboard.
 
 ## Install
 
-Needs Node.js 22+, git and curl. One command:
+Needs Node.js 22+ and git. Works the same on macOS, Windows and Linux.
+
+### With npm
+
+```bash
+npm install -g @msirghi/reef
+```
+
+The package has no dependencies and no install scripts, so installing it runs nothing. It is built and
+published by [GitHub Actions](.github/workflows/npm.yml) from the tagged commit, with provenance:
+`npm audit signatures` checks that what you installed came from this repository. It installs from the
+registry in your `.npmrc`, so a company npm mirror decides which versions get in.
+
+Update with `reef update`, the Update button, or `npm install -g @msirghi/reef@latest`: all three ask
+npm, so they see only what your registry offers.
+
+### With the install script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/msirghi/reef/main/install.sh | sh
 ```
 
-It puts the app in `~/.git-desk/app` and a `reef` command in `~/.local/bin` (`git-desk` too, the same command under its old name) (it tells you if that
+macOS and Linux, needs curl. It puts the app in `~/.git-desk/app` and a `reef` command in `~/.local/bin` (`git-desk` too, the same command under its old name) (it tells you if that
 folder is not on your `PATH` yet).
 
 No access to GitHub from that machine? Copy `git-desk.tgz`, `git-desk.tgz.sig` and `git-desk.tgz.sha256` from a
@@ -123,7 +139,8 @@ It opens in its own window; Reef still has to be running (see above).
 reef update
 ```
 
-Or press **Update** in the app — on the start page or in **Settings → About**. It checks GitHub once a day.
+Or press **Update** in the app — on the start page or in **Settings → About**. It checks once a day: npm
+for an npm install, GitHub releases for one made by the install script.
 **What's new** in Settings → App lists the last five releases and what each one changed.
 
 Updating replaces only `~/.git-desk/app` and restarts the server; your folders, "Viewed" marks and sign-in
@@ -543,7 +560,7 @@ own.
 | Your repositories' remotes                              | When you fetch, pull or push, or on a timer if you turn on background fetch (off by default) | Your own `git`, with your SSH keys and credential helper                             |
 | GitHub (github.com or your company's GitHub Enterprise) | Pull requests, issues, Copilot tasks                                                         | Your own `gh` CLI. Reef never sees or stores a GitHub token                          |
 | Your Jira site (`https://*.atlassian.net`)              | Only if you connect Jira in Settings                                                         | HTTPS with your API token, to that site (or Atlassian's API address for it, for a scoped token) only, never following a redirect |
-| GitHub releases of this repository                      | Once a day, and when you press Check for updates or Update                                   | An anonymous request for the latest version. Nothing about you or your repos is sent |
+| GitHub releases of this repository, or your npm registry for an npm install | Once a day, and when you press Check for updates or Update                                   | An anonymous request for the latest version. Nothing about you or your repos is sent |
 | GitHub Copilot                                          | Only when you give Copilot a task                                                            | Your own `copilot` CLI, under your own Copilot license                               |
 | npm registry                                            | Only when you test a branch in a browser                                                     | `npx` downloads the Playwright MCP package, with install scripts off                 |
 
@@ -560,7 +577,7 @@ For a security review:
 - **Every HTTP request the server makes is in two files**: the update check in
   [`server/app/update.ts`](server/app/update.ts) and Jira in [`server/jira/client.ts`](server/jira/client.ts).
   `grep -rn "fetch(" server` finds them, plus two to `localhost`: the sign-in check and the test
-  run's "is the app up yet". Everything else goes through `git`, `gh`, `copilot` or `npx`, which you
+  run's "is the app up yet". Everything else goes through `git`, `gh`, `copilot`, `npm` or `npx`, which you
   already trust and configure.
 - **The page loads no code from the web.** Its Content-Security-Policy allows scripts only from Reef
   itself, and fonts and icons are bundled. A picture from the web in a README or pull request loads only
@@ -625,8 +642,9 @@ what the page keeps in the browser, the release archive `git-desk.tgz` and the `
 `pnpm release` (from a clean `main`) asks the signing key's passphrase, bumps the version, builds
 `release/git-desk.tgz` — the server bundled into one `git-desk.mjs` plus the built UI, no dependencies — signs
 it (`git-desk.tgz.sig`), commits, tags `vX.Y.Z`, pushes and publishes a GitHub release with the archive, its
-signature and its checksum. Installed copies see it within a day. `pnpm bundle` builds the archive without
-releasing.
+signature and its checksum. The pushed tag starts [`.github/workflows/npm.yml`](.github/workflows/npm.yml),
+which builds the same folder again from that commit and publishes it to npm as `@msirghi/reef` with
+provenance. Installed copies see it within a day. `pnpm bundle` builds the archive without releasing.
 
 The signing key is made once with `pnpm release:keygen`: an Ed25519 key in `~/.config/reef/release-key.pem`
 (`$REEF_SIGNING_KEY_FILE`), encrypted with a passphrase you choose. Its public half is written into

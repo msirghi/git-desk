@@ -2,6 +2,8 @@
 //   git-desk/git-desk.mjs  the whole server in one file (Node built-ins only)
 //   git-desk/ui/           the built UI
 //   git-desk/VERSION
+//   git-desk/package.json  the npm package @msirghi/reef: the same folder is published to npm
+//   git-desk/README.md, git-desk/LICENSE
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -26,6 +28,24 @@ await build({
 })
 cpSync('dist', `${out}/ui`, { recursive: true })
 writeFileSync(`${out}/VERSION`, version + '\n')
+// No dependencies and no install scripts: installing it runs nothing.
+const npmPackage = {
+  name: '@msirghi/reef',
+  version,
+  description: 'A local workspace for developers who work across many repositories, and with agents.',
+  license: 'MIT',
+  author: 'Sirghi Mihail',
+  homepage: 'https://github.com/msirghi/reef#readme',
+  repository: { type: 'git', url: 'git+https://github.com/msirghi/reef.git' },
+  bugs: 'https://github.com/msirghi/reef/issues',
+  type: 'module',
+  bin: { reef: 'git-desk.mjs' },
+  engines: { node: '>=22.18' },
+  keywords: ['git', 'github', 'pull-requests', 'code-review', 'copilot', 'jira', 'local'],
+}
+writeFileSync(`${out}/package.json`, JSON.stringify(npmPackage, null, 2) + '\n')
+cpSync('README.md', `${out}/README.md`)
+cpSync('LICENSE', `${out}/LICENSE`)
 execFileSync('tar', ['-czf', 'release/git-desk.tgz', '-C', 'release', 'git-desk'])
 // The `shasum -a 256` / `sha256sum` format, so `shasum -a 256 -c` can check it by hand too.
 const sum = createHash('sha256').update(readFileSync('release/git-desk.tgz')).digest('hex')

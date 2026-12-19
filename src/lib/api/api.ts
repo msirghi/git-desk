@@ -105,6 +105,8 @@ export interface ReleaseInfo {
   latest: string | null
   updateAvailable: boolean
   canUpdate: boolean
+  /** How this Reef was installed: npm installs new versions with npm. */
+  channel: 'npm' | 'archive' | 'source'
 }
 
 export type TodoOp =

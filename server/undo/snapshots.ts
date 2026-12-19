@@ -15,6 +15,7 @@ import {
   type RepoRef,
   inBackground,
   ownedByMe,
+  backgroundAllowed,
 } from '../git/index.ts'
 import { listRepos } from '../repos/index.ts'
 import { readConfig } from '../storage/index.ts'
@@ -226,7 +227,8 @@ async function snapAll() {
   running = true
   try {
     for (const r of await listRepos())
-      if (await ownedByMe(r)) await mutateRepository(r, () => takeSnapshot(r)).catch(() => null)
+      if ((await ownedByMe(r)) && backgroundAllowed(r.path))
+        await mutateRepository(r, () => takeSnapshot(r)).catch(() => null)
   } finally {
     running = false
   }

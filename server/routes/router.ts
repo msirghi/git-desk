@@ -4,7 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { imageType } from '../files/index.ts'
 import { findRepo, summarize } from '../repos/index.ts'
-import { readOnly, mutateRepository, type RepoRef } from '../git/index.ts'
+import { readOnly, mutateRepository, trustRepository, type RepoRef } from '../git/index.ts'
 
 export class HttpError extends Error {
   status: number
@@ -68,6 +68,7 @@ export const repoGet = (action: string, handler: RepoHandler) =>
 export const repoPost = (action: string, handler: RepoHandler) =>
   post(`/api/repos/:repo/${action}`, async (c) => {
     const repo = await findRepo(c.params.repo)
+    trustRepository(repo.path) // you act on it: its own programs may run from now on (git/trust.ts)
     return mutateRepository(repo, () => handler(repo, c))
   })
 

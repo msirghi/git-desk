@@ -8,6 +8,7 @@ Every repo, pull request, ticket and deployment on one screen · browse code, ru
 review changes file by file · hand tasks to GitHub Copilot and test the branch in a browser
 
 [![Latest release](https://img.shields.io/github/v/release/msirghi/reef?label=release)](https://github.com/msirghi/reef/releases/latest)
+[![CI](https://github.com/msirghi/reef/actions/workflows/ci.yml/badge.svg)](https://github.com/msirghi/reef/actions/workflows/ci.yml)
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-3c873a)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-3c873a)
@@ -568,6 +569,10 @@ For a security review:
   checked to stay inside the repository before a file is read or opened. Reef never starts a repository's
   `core.fsmonitor` program or diff `textconv` drivers, and what it does in the background (fetch, snapshots)
   runs no hooks and skips repositories whose `.git` belongs to another user.
+- **A repository's own programs wait for you.** A `.git/config` that came with an archive or a download can
+  name programs git runs (a filter on `git status`, an ssh command on a fetch). Until you act on a repository
+  in Reef, its filters are off, its submodules' folders are not read, and the background leaves it alone if
+  it names any program. A program added after that is not trusted either.
 - **No shell reads your text.** Scripts, Copilot and the test browser start with their arguments kept apart,
   on Windows too (npm and pnpm shims run through Node, any other `.cmd` gets every argument escaped), so a
   task or a script name with `&` or a line break stays text.

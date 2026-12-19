@@ -114,7 +114,7 @@ export async function releaseNotes(force = false): Promise<ReleaseNote[]> {
 }
 
 /**
- * Refuses a release that is not newer than the running one: an old release is still signed,
+ * Refuses a release that is not newer than the running one: an old release is still on npm,
  * and whoever could move "latest" back to it would bring back what it got wrong.
  */
 export function checkNewer(tag: string, current = VERSION): string {

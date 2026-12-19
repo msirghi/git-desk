@@ -2,7 +2,7 @@
 // and set on <html> before the first paint (imported from main.tsx) so nothing jumps.
 import { asBool, storedValue } from './storage'
 
-const narrow = storedValue('git-desk:sidebar-narrow', false, { parse: asBool })
+const narrow = storedValue('reef:sidebar-narrow', false, { parse: asBool })
 
 const apply = (narrow: boolean) => {
   if (narrow) document.documentElement.dataset.side = 'narrow'

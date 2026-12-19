@@ -4,7 +4,7 @@
 import { asObject, readStored, writeStored } from './storage'
 import { tabOf } from './tabs'
 
-const STORE = 'git-desk:came-from'
+const STORE = 'reef:came-from'
 
 /** The page an address shows, so moving within it (another tab of a repository) is no move. */
 function pageOf(hash: string): string {

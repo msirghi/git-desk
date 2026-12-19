@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
 
 const home = mkdtempSync(join(tmpdir(), 'reef-jira-'))
-process.env.GIT_DESK_HOME = home
+process.env.REEF_HOME = home
 const { SCOPES, jiraMe, jiraSettings, saveJiraSettings } = await import('../server/jira/index.ts')
 const { secretPlace, secretStore } = await import('../server/storage/secrets.ts')
 after(() => rmSync(home, { recursive: true, force: true }))
@@ -40,13 +40,13 @@ describe('the token goes to the Jira site and nowhere else', () => {
     })
     await new Promise<void>((done) => jira.listen(0, '127.0.0.1', done))
     const site = `http://127.0.0.1:${(jira.address() as AddressInfo).port}`
-    process.env.GIT_DESK_JIRA_TEST_SITE = site
+    process.env.REEF_JIRA_TEST_SITE = site
     try {
       await saveJiraSettings({ site, email: 'test@example.invalid', token: 'fake-token' })
       await assert.rejects(jiraMe(), /redirect \(302\)/)
       assert.equal(elsewhere, 0, 'the other address was never asked')
     } finally {
-      delete process.env.GIT_DESK_JIRA_TEST_SITE
+      delete process.env.REEF_JIRA_TEST_SITE
       jira.close()
       other.close()
     }
@@ -93,9 +93,9 @@ describe('the token goes to the Jira site and nowhere else', () => {
 })
 
 describe('where the token is kept', () => {
-  it('a separate GIT_DESK_HOME keeps its own token in its folder, never in your keychain', () => {
+  it('a separate REEF_HOME keeps its own token in its folder, never in your keychain', () => {
     assert.equal(secretPlace({}, 'darwin', '/tmp/other-home'), 'file')
-    assert.equal(secretPlace({ GIT_DESK_SECRETS: 'keychain' }, 'darwin', '/tmp/other-home'), 'keychain')
+    assert.equal(secretPlace({ REEF_SECRETS: 'keychain' }, 'darwin', '/tmp/other-home'), 'keychain')
     assert.equal(secretPlace({}, 'win32'), 'file')
   })
 
@@ -131,11 +131,11 @@ esac
     const path = process.env.PATH
     process.env.PATH = `${bin}:${path}`
     try {
-      process.env.GIT_DESK_SECRETS = 'file'
+      process.env.REEF_SECRETS = 'file'
       await saveJiraSettings({ site: SITE, email: 'test@example.invalid', token: 'old-token' })
       assert.equal(stored().token, 'old-token')
 
-      process.env.GIT_DESK_SECRETS = 'keychain'
+      process.env.REEF_SECRETS = 'keychain'
       let sent = ''
       const fetchMock = async (_url: string, init: RequestInit) => {
         sent = (init.headers as Record<string, string>).authorization
@@ -159,7 +159,7 @@ esac
       assert.equal(jiraSettings().hasToken, false)
     } finally {
       process.env.PATH = path
-      delete process.env.GIT_DESK_SECRETS
+      delete process.env.REEF_SECRETS
     }
   })
 })

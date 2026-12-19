@@ -56,10 +56,42 @@ async function gitDirectories(repo: RepoRef) {
   return { dir: await realpath(dir), common: await realpath(common) }
 }
 
+/** Where versions before 1.2 kept them, under Reef's old name (git-desk). */
+export const LEGACY_REF_PREFIXES = ['refs/git-desk/', 'refs/worktree/git-desk/']
+const moved = new Set<string>()
+
+/**
+ * Checkpoints and snapshots made before 1.2 move to Reef's own refs, once per worktree, so undo
+ * keeps its history. Only where a change is allowed (never in a GET), and never in the way.
+ */
+async function moveLegacyRefs(repo: RepoRef, dir: string, from: string, to: string) {
+  if (moved.has(dir)) return
+  try {
+    assertWritable('Moving Reef refs')
+  } catch {
+    return
+  }
+  moved.add(dir)
+  try {
+    const out = await git(repo.path, ['for-each-ref', '--format=%(refname) %(objectname)', from])
+    const lines = out
+      .split('\n')
+      .filter(Boolean)
+      .flatMap((line) => {
+        const [ref, oid] = line.split(' ')
+        return [`create ${to}${ref.slice(from.length)} ${oid}`, `delete ${ref} ${oid}`]
+      })
+    if (lines.length) await git(repo.path, ['update-ref', '--stdin'], 20_000, undefined, lines.join('\n') + '\n')
+  } catch {
+    // the old refs stay, out of sight (history.ts leaves them out); new ones start fresh
+  }
+}
+
 /** The primary worktree retains its historical refs. Git stores refs/worktree separately in each linked worktree. */
 export async function recoveryRefs(repo: RepoRef) {
   const { dir, common } = await gitDirectories(repo)
-  const prefix = dir === common ? 'refs/git-desk' : 'refs/worktree/git-desk'
+  const prefix = dir === common ? 'refs/reef' : 'refs/worktree/reef'
+  await moveLegacyRefs(repo, dir, dir === common ? LEGACY_REF_PREFIXES[0] : LEGACY_REF_PREFIXES[1], `${prefix}/`)
   return {
     checkpoint: `${prefix}/checkpoint`,
     snapshots: `${prefix}/snapshots`,

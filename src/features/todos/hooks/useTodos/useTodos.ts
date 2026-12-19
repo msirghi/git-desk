@@ -1,4 +1,4 @@
-// The to-do list's state: your to-dos (on the server, ~/.git-desk/todos.json) and the
+// The to-do list's state: your to-dos (on the server, ~/.reef/todos.json) and the
 // TODO comments added in your repositories, read again when the repositories change.
 import { useCallback, useEffect } from 'react'
 
@@ -7,7 +7,7 @@ import type { CodeTodo, Todo } from '../../../../../shared/types/index.ts'
 import { api, type TodoOp, useApi } from '../../../../lib/api'
 import { errorText, notify } from '../../../../lib/notify'
 
-const CHANGED = 'git-desk:todos-changed'
+const CHANGED = 'reef:todos-changed'
 
 /** Adds a to-do from anywhere (a review note, a code comment); the list on the start page updates. */
 export async function addTodo(text: string, source?: Todo['source'], issueKey?: string) {

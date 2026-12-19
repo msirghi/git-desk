@@ -10,7 +10,7 @@ import { asString, readStored, writeStored } from '../../../../lib/storage'
 import { Button } from '../../../../ui'
 import { Dialog } from '../../../../ui/Dialog'
 
-const PROJECT_KEY = 'git-desk:jira-project'
+const PROJECT_KEY = 'reef:jira-project'
 const field =
   'w-full rounded-md border border-line2 bg-surface px-2.5 text-[13px] outline-none focus:border-acc focus:ring-2 focus:ring-acc/20'
 

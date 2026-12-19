@@ -11,8 +11,8 @@ export interface Tab {
   hash: string
 }
 
-const STORE = 'git-desk:tabs'
-const RECENT = 'git-desk:tabs-recent'
+const STORE = 'reef:tabs'
+const RECENT = 'reef:tabs-recent'
 const MAX = 12
 const listeners = new Set<() => void>()
 

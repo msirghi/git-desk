@@ -94,7 +94,7 @@ export async function commitChanges(repo: RepoRef, req: CommitRequest): Promise<
       if (byPath.get(path)!.status !== 'modified')
         throw new GitError(`Only changed files can be committed in part: ${path}`)
     // Build the commit in a throwaway index: HEAD + whole files + the chosen hunks.
-    const index = join(tmpdir(), `git-desk-index-${randomBytes(6).toString('hex')}`)
+    const index = join(tmpdir(), `reef-index-${randomBytes(6).toString('hex')}`)
     const patchFile = `${index}.patch`
     const stagedIndex = `${index}.staged`
     const stagedEnv = { GIT_INDEX_FILE: stagedIndex }

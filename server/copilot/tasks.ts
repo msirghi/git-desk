@@ -47,9 +47,9 @@ async function folderCommit(repo: RepoRef, path: string): Promise<string> {
   return (
     await git(repo.path, ['commit-tree', tree, '-m', 'Reef: compare folders'], 60_000, {
       GIT_AUTHOR_NAME: 'Reef',
-      GIT_AUTHOR_EMAIL: 'git-desk@localhost',
+      GIT_AUTHOR_EMAIL: 'reef@localhost',
       GIT_COMMITTER_NAME: 'Reef',
-      GIT_COMMITTER_EMAIL: 'git-desk@localhost',
+      GIT_COMMITTER_EMAIL: 'reef@localhost',
     })
   ).trim()
 }

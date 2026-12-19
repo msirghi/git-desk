@@ -124,8 +124,8 @@ export function Info() {
             [
               'Other sites cannot act for you',
               <>
-                Every change also needs an {code('X-Git-Desk')} header and a JSON body. A page on another site cannot
-                send those without asking the browser first, and Reef never says yes.
+                Every change also needs an {code('X-Reef')} header and a JSON body. A page on another site cannot send
+                those without asking the browser first, and Reef never says yes.
               </>,
             ],
             [
@@ -134,7 +134,7 @@ export function Info() {
             ],
             [
               'Sign everyone out',
-              <>Delete {code('~/.git-desk/token')} and restart Reef: every browser has to open a new link again.</>,
+              <>Delete {code('~/.reef/token')} and restart Reef: every browser has to open a new link again.</>,
             ],
           ]}
         />
@@ -177,7 +177,7 @@ export function Info() {
             ['Jira', 'Only the *.atlassian.net site you entered', 'Only if you set Jira up'],
             [
               'Update check',
-              'GitHub releases of Reef, or your npm registry when Reef was installed with npm',
+              'Your npm registry for the version, GitHub releases of Reef for What’s new',
               'Once a day, and when you press Check for updates',
             ],
             ['Test in a browser', 'The npm registry, for the Playwright MCP package', 'Only when you test a branch'],
@@ -189,7 +189,7 @@ export function Info() {
         title="What it keeps"
         lead={
           <>
-            Everything Reef saves is in {code('~/.git-desk')}. Settings files are readable only by you ({code('0600')}).
+            Everything Reef saves is in {code('~/.reef')}. Settings files are readable only by you ({code('0600')}).
           </>
         }
       >
@@ -238,7 +238,7 @@ export function Info() {
               'The reef:// link',
               <>
                 comes and goes with start at login, and lets the “not running” page start Reef. On macOS it is a small{' '}
-                {code('Reef.app')} in {code('~/.git-desk')} (opening it from Spotlight starts Reef too), on Linux a{' '}
+                {code('Reef.app')} in {code('~/.reef')} (opening it from Spotlight starts Reef too), on Linux a{' '}
                 {code('.desktop')} file, on Windows a key under {code('HKCU\\Software\\Classes\\reef')}. It only starts
                 Reef: the link carries nothing it acts on, and your browser asks before opening it.
               </>,
@@ -252,15 +252,19 @@ export function Info() {
           items={[
             ['Only when you say so', 'Reef checks for a new version once a day but never installs one by itself.'],
             [
-              'Checked downloads',
+              'Through npm',
               <>
-                Each release carries a SHA-256 checksum ({code('git-desk.tgz.sha256')}). An update whose archive does
-                not match it, or that has none, is not installed.
+                An update is {code('npm install -g @msirghi/reef')}, from the registry in your {code('.npmrc')}: a
+                company mirror decides which versions you can get. npm checks every package against its hash.
               </>,
             ],
             [
-              'What the checksum does not cover',
-              'The archive and its checksum come from the same GitHub release, so the checksum catches a broken or swapped download, not someone who could change the release itself.',
+              'Built where you can see it',
+              <>
+                Each version is built by GitHub Actions from a tagged commit and carries provenance:{' '}
+                {code('npm audit signatures')} shows which commit and which run it came from. It goes out only once the
+                maintainer approves it with two-factor authentication.
+              </>,
             ],
           ]}
         />

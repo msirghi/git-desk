@@ -15,7 +15,7 @@ export async function discardHunk(repo: RepoRef, path: string, header: string): 
   const { head, hunks } = await rawHunks(repo, path)
   const hunk = hunks.find((h) => h.header === header)
   if (!hunk) throw new GitError(`${path} changed since you opened it: reload`)
-  const patchFile = join(tmpdir(), `git-desk-hunk-${randomBytes(6).toString('hex')}.patch`)
+  const patchFile = join(tmpdir(), `reef-hunk-${randomBytes(6).toString('hex')}.patch`)
   try {
     await writeFile(patchFile, `${head}\n${hunk.text.replace(/\n$/, '')}\n`)
     const apply = (extra: string[]) =>

@@ -96,7 +96,7 @@ it('does not overwrite changes if the backup ref cannot be updated', () =>
     await writeFile(file, 'snapshot\n')
     const first = (await takeSnapshot(repo))!
     await writeFile(file, 'current\n')
-    await writeFile(join(repo.path, '.git/refs/git-desk/snapshots.lock'), '')
+    await writeFile(join(repo.path, '.git/refs/reef/snapshots.lock'), '')
     await assert.rejects(restoreFromSnapshot(repo, first.hash, 'file'))
     assert.equal(await readFile(file, 'utf8'), 'current\n')
   }))
@@ -112,7 +112,7 @@ it('keeps the newest 200 snapshots when the history reaches its limit', () =>
       const parent = hashes.length ? ['-p', hashes.at(-1)!] : []
       hashes.push((await git(repo.path, ['commit-tree', tree, ...parent, '-m', `snapshot ${i}`])).trim())
     }
-    await git(repo.path, ['update-ref', 'refs/git-desk/snapshots', hashes.at(-1)!])
+    await git(repo.path, ['update-ref', 'refs/reef/snapshots', hashes.at(-1)!])
     await writeFile(join(repo.path, 'file'), 'new\n')
     const newest = (await takeSnapshot(repo))!
     const history = await snapshotsOf(repo)
@@ -128,9 +128,8 @@ it('keeps the newest 200 snapshots when the history reaches its limit', () =>
     assert.equal(rotated[1].hash, newest.hash)
     assert.equal(rotated.at(-1)?.hash, hashes[2])
     assert.equal(
-      (await git(repo.path, ['for-each-ref', '--format=%(refname)', 'refs/git-desk/snapshot-history/']))
-        .trim()
-        .split('\n').length,
+      (await git(repo.path, ['for-each-ref', '--format=%(refname)', 'refs/reef/snapshot-history/'])).trim().split('\n')
+        .length,
       200,
     )
   }))

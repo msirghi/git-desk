@@ -56,7 +56,7 @@ export const REPO_TAB_LABEL: Record<RepoTab, string> = {
 /** What a project opens on: a tab, or "auto": Changes when there are any, else Files. */
 export type StartTab = 'auto' | 'files' | 'changes' | 'commits'
 export const START_TABS: StartTab[] = ['files', 'changes', 'auto', 'commits']
-const KEY = 'git-desk:start-tab'
+const KEY = 'reef:start-tab'
 
 export function startTabSetting(): StartTab {
   return readStored<StartTab>(KEY, 'files', { parse: oneOf(START_TABS) })

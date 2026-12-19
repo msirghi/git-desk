@@ -16,7 +16,7 @@ const info = (o: Partial<ReleaseInfo>): ReleaseInfo => ({
   current: '0.48.2',
   latest: '0.48.2',
   updateAvailable: false,
-  channel: 'archive',
+  channel: 'npm',
   canUpdate: true,
   ...o,
 })

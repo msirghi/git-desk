@@ -3,7 +3,7 @@ import type { JiraIssue } from '../../../../../shared/types/index.ts'
 import { jiraApi } from '../../../../lib/jira'
 import { asString, readStored, writeStored } from '../../../../lib/storage'
 
-const KEY = 'git-desk:last-seen'
+const KEY = 'reef:last-seen'
 /** Away this long, and the start page says what happened meanwhile. */
 const AWAY = 3 * 3600_000
 

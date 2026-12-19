@@ -8,8 +8,8 @@ import { useReorder } from '../../../../lib/useReorder'
 import { stale, type Filter } from './utils'
 import { asBool, asStrings, useStored } from '../../../../lib/storage'
 
-const OPEN_TREES = 'git-desk:home-open-worktrees'
-const SHOW_QUIET = 'git-desk:home-show-quiet'
+const OPEN_TREES = 'reef:home-open-worktrees'
+const SHOW_QUIET = 'reef:home-show-quiet'
 
 /**
  * The start page's repository list: favorites first, the filter, worktrees folded under

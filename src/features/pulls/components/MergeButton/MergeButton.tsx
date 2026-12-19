@@ -15,7 +15,7 @@ const LABEL: Record<Method, string> = {
   merge: 'Create a merge commit',
   rebase: 'Rebase and merge',
 }
-const KEY = 'git-desk:merge-method'
+const KEY = 'reef:merge-method'
 
 export function MergeButton({ pr, blocked, onDone }: { pr: PullKey; blocked: string | null; onDone: () => void }) {
   const [open, setOpen] = useState(false)

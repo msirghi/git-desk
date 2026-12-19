@@ -7,7 +7,7 @@ import { Dialog } from '../../../../ui/Dialog'
 import { keys } from '../../../../lib/keyLabel'
 import { asStrings, useStored } from '../../../../lib/storage'
 
-const RECENT = (id: string) => `git-desk:quick-open:${id}`
+const RECENT = (id: string) => `reef:quick-open:${id}`
 
 export function QuickOpen({ repoId, repoName, onClose }: { repoId: string; repoName: string; onClose: () => void }) {
   const [files, setFiles] = useState<string[] | null>(null)

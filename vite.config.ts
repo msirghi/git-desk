@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { randomBytes } from 'node:crypto'
 import { defineConfig } from 'vite'
 
-// In dev the UI runs on Vite and the API on the git-desk server (port 4321).
+// In dev the UI runs on Vite and the API on the Reef server (port 4321).
 const api = { target: 'http://127.0.0.1:4321', changeOrigin: false }
 const UI_PORT = 5180
 

@@ -17,7 +17,7 @@ const VERB: Record<SyncOp, string> = { fetch: 'Fetched', pull: 'Pulled', push: '
 const POLL_MS = 60_000
 
 // The last answers, kept in this browser: the page shows them at once, then the fresh ones.
-const CACHE = 'git-desk:cache:'
+const CACHE = 'reef:cache:'
 const cached = <T>(key: string): T | null => readStored<T | null>(CACHE + key, null)
 // when the browser is full, writeStored says so; the cache is only a head start
 const keep = (key: string, value: unknown) => writeStored(CACHE + key, value)

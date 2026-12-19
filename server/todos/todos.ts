@@ -1,5 +1,5 @@
 // Your to-do list, shown on the start page: things you write down, TODO comments an agent
-// (or you) added in the code, notes from a review. Kept in ~/.git-desk/todos.json.
+// (or you) added in the code, notes from a review. Kept in ~/.reef/todos.json.
 import { randomBytes } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'

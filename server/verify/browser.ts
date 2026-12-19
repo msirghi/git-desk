@@ -66,7 +66,7 @@ const SCREENS: Record<TestScreens, string> = {
 }
 
 /** Playwright's command line, for a run: its own session, so runs never share a browser. */
-const cliSession = (runId: string) => `gitdesk-${runId}`
+const cliSession = (runId: string) => `reef-${runId}`
 
 const CLI = `npx -y ${PLAYWRIGHT_CLI}`
 

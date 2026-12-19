@@ -56,10 +56,10 @@ async function openPicker(start: string): Promise<string | null> {
       'Add-Type -AssemblyName System.Windows.Forms',
       '$d = New-Object System.Windows.Forms.FolderBrowserDialog',
       `$d.Description = '${PROMPT}'`,
-      '$d.SelectedPath = $env:GIT_DESK_START',
+      '$d.SelectedPath = $env:REEF_START',
       'if ($d.ShowDialog() -eq "OK") { $d.SelectedPath }',
     ].join('; ')
-    const { out } = await run('powershell', ['-NoProfile', '-STA', '-Command', script], { GIT_DESK_START: start })
+    const { out } = await run('powershell', ['-NoProfile', '-STA', '-Command', script], { REEF_START: start })
     return out || null
   }
   const { code, out } = await run('zenity', [

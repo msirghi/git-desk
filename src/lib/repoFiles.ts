@@ -49,9 +49,9 @@ export function findFiles(files: string[], query: string, limit = 200): string[]
 }
 
 /** Ask the Files tab to show a file; RepoPage switches to the tab. */
-export const OPEN_FILE_EVENT = 'git-desk:open-file'
+export const OPEN_FILE_EVENT = 'reef:open-file'
 export function openFile(repoId: string, path: string, line?: number) {
-  const key = `git-desk:files:${repoId}`
+  const key = `reef:files:${repoId}`
   const saved = readStored<object>(key, {}, { area: 'session', parse: asObject })
   writeStored(key, { ...saved, mode: 'files', open: { path, line } }, 'session')
   window.dispatchEvent(new CustomEvent(OPEN_FILE_EVENT, { detail: { repoId, path, line } }))

@@ -1,4 +1,4 @@
-// A repository's letters in a small tinted square: "git-desk" → "GD", "odysseus" → "OD".
+// A repository's letters in a small tinted square: "reef-api" → "RA", "odysseus" → "OD".
 // The tint comes from the name, so a repository keeps its colour wherever it shows.
 import { cx } from '../../../../../lib/format'
 

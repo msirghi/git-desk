@@ -9,7 +9,7 @@ export interface Toast {
 }
 // Toasts from anywhere (deep components that don't get the desk): useDesk listens.
 
-const EVENT = 'git-desk:toast'
+const EVENT = 'reef:toast'
 
 export function notify(text: string, tone: Toast['tone'] = 'ok') {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { text, tone } }))

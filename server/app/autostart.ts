@@ -4,22 +4,13 @@
 import { existsSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import {
-  ensureReefCommand,
-  launchCommand,
-  linkHandlerPresent,
-  registerLink,
-  removeLink,
-  sh,
-  windowsLauncher,
-  xml,
-} from './launcher.ts'
+import { launchCommand, linkHandlerPresent, registerLink, removeLink, sh, windowsLauncher, xml } from './launcher.ts'
 import { HOME_DIR, readJson, writeFileAtomic, writeJson } from '../storage/index.ts'
 
-const LABEL = 'dev.git-desk'
+const LABEL = 'dev.reef'
 const PLATFORM = process.platform
 const DIR =
-  process.env.GIT_DESK_AUTOSTART_DIR ??
+  process.env.REEF_AUTOSTART_DIR ??
   (PLATFORM === 'darwin'
     ? join(homedir(), 'Library', 'LaunchAgents')
     : PLATFORM === 'win32'
@@ -32,10 +23,10 @@ const DIR =
           'Startup',
         )
       : join(homedir(), '.config', 'autostart'))
-const FILE = join(
-  DIR,
-  PLATFORM === 'darwin' ? `${LABEL}.plist` : PLATFORM === 'win32' ? 'Reef.vbs' : 'git-desk.desktop',
-)
+const FILE = join(DIR, PLATFORM === 'darwin' ? `${LABEL}.plist` : PLATFORM === 'win32' ? 'Reef.vbs' : 'reef.desktop')
+/** The entry versions before 1.2 made under Reef's old name (git-desk); Windows kept Reef.vbs. */
+const LEGACY_FILE =
+  PLATFORM === 'win32' ? null : join(DIR, PLATFORM === 'darwin' ? 'dev.git-desk.plist' : 'git-desk.desktop')
 
 export const autostartSupported = PLATFORM === 'darwin' || PLATFORM === 'linux' || PLATFORM === 'win32'
 
@@ -128,12 +119,11 @@ export async function setStartAtLogin(on: boolean, port: number): Promise<boolea
 
 function rememberLink(port: number) {
   const { args, env } = launchCommand(port)
-  writeJson(MARK, { link: JSON.stringify({ args, home: env.GIT_DESK_HOME }) } satisfies Mark)
+  writeJson(MARK, { link: JSON.stringify({ args, home: env.REEF_HOME }) } satisfies Mark)
 }
 
 /**
- * Run by the installed release as it starts, in the background: the `reef` command, and,
- * when start at login is on, both it and the reef://start link made again for this version.
+ * Run by the installed release as it starts, in the background: when start at login is on, both it and the reef://start link made again for this version.
  * Never stops Reef from starting: what fails is written to the log and tried next time.
  */
 export async function setupLaunch(port: number) {
@@ -146,8 +136,12 @@ export async function setupLaunch(port: number) {
       return false
     }
   }
-  await attempt('add the reef command', ensureReefCommand)
   if (!autostartSupported) return
+  // start at login turned on by a version from before 1.2: the same, under Reef's own name
+  if (LEGACY_FILE && existsSync(LEGACY_FILE)) {
+    rmSync(LEGACY_FILE, { force: true })
+    await attempt('move start at login to its new name', () => setAutostart(true, port))
+  }
   if (!autostartOn()) {
     // left from a version that added it by itself: it goes with start at login
     if (linkHandlerPresent()) await attempt('remove reef://start', removeLink)
@@ -156,7 +150,7 @@ export async function setupLaunch(port: number) {
   await attempt('refresh start at login', () => setAutostart(true, port))
   // The program and home it starts, not PATH: that differs between a terminal and a login.
   const { args, env } = launchCommand(port)
-  const link = JSON.stringify({ args, home: env.GIT_DESK_HOME })
+  const link = JSON.stringify({ args, home: env.REEF_HOME })
   if (readJson<Mark>(MARK, {}).link !== link || !linkHandlerPresent()) {
     if (await attempt('set up reef://start', () => registerLink(port))) rememberLink(port)
   }

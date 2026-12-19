@@ -1,7 +1,7 @@
 // Jira Cloud (your-team.atlassian.net): your issues next to your repositories. An issue's key
 // in a branch name, a commit or a pull request links them; starting an issue makes its branch;
 // opening the pull request and merging it move the issue along. The API token is kept in the
-// system's keychain where there is one (storage/secrets.ts), else in ~/.git-desk/jira.json,
+// system's keychain where there is one (storage/secrets.ts), else in ~/.reef/jira.json,
 // readable by you only; it is only ever sent to your Jira site, or to Atlassian's API address
 // for that site when it is a token with scopes, and never after a redirect.
 //

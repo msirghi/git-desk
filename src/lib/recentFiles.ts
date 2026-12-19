@@ -10,7 +10,7 @@ export interface RecentFile {
   at: string
 }
 
-const STORE = 'git-desk:recent-files'
+const STORE = 'reef:recent-files'
 const MAX = 40
 const listeners = new Set<() => void>()
 

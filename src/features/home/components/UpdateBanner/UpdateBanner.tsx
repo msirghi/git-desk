@@ -1,5 +1,5 @@
 // A quiet line on the home page when a newer release is out. Updating swaps the app in
-// ~/.git-desk/app, the server restarts itself, and the page reloads once it is back.
+// npm installs the new version, the server restarts itself, and the page reloads once it is back.
 import { useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import { api, useApi } from '../../../../lib/api'

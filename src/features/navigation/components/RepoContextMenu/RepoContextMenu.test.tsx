@@ -24,9 +24,9 @@ it('hides a repository from its menu, and shows it again', () => {
   rightClick()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Hide' }))
   expect(screen.queryByRole('menu')).toBeNull()
-  expect(JSON.parse(localStorage.getItem('git-desk:hidden-repos') ?? '[]')).toEqual([repo.id])
+  expect(JSON.parse(localStorage.getItem('reef:hidden-repos') ?? '[]')).toEqual([repo.id])
 
   rightClick()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Show again' }))
-  expect(JSON.parse(localStorage.getItem('git-desk:hidden-repos') ?? '[]')).toEqual([])
+  expect(JSON.parse(localStorage.getItem('reef:hidden-repos') ?? '[]')).toEqual([])
 })

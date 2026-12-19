@@ -1,5 +1,5 @@
 // Automatic snapshots: every few minutes (Settings), a copy of the changed files is kept
-// outside every branch (refs/git-desk/snapshots). Any file can go back to how it was then.
+// outside every branch (refs/reef/snapshots). Any file can go back to how it was then.
 import type { FileChange, Snapshot } from '../../shared/types/index.ts'
 import { snapshot } from './checkpoint.ts'
 import {
@@ -25,9 +25,9 @@ import { join } from 'node:path'
 const KEEP = 200
 const WHO = {
   GIT_AUTHOR_NAME: 'Reef',
-  GIT_AUTHOR_EMAIL: 'git-desk@localhost',
+  GIT_AUTHOR_EMAIL: 'reef@localhost',
   GIT_COMMITTER_NAME: 'Reef',
-  GIT_COMMITTER_EMAIL: 'git-desk@localhost',
+  GIT_COMMITTER_EMAIL: 'reef@localhost',
 }
 const HASH = /^[0-9a-f]{40}$/
 
@@ -188,7 +188,7 @@ export async function undoStep(repo: RepoRef, hash: string): Promise<void> {
     repo,
     parseDiff(patch).flatMap((f) => (f.oldPath ? [f.path, f.oldPath] : [f.path])),
   )
-  const dir = await mkdtemp(join(tmpdir(), 'git-desk-step-'))
+  const dir = await mkdtemp(join(tmpdir(), 'reef-step-'))
   const file = join(dir, 'step.patch')
   try {
     await writeFile(file, patch)

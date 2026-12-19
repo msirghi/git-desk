@@ -4,8 +4,8 @@
 import type { PullLists, PullRequest, RepoSummary } from '../../shared/types/index.ts'
 import { asBool, asObject, readStored, removeStored, writeStored } from './storage'
 
-const ON = 'git-desk:notify'
-const SEEN = 'git-desk:notify-seen'
+const ON = 'reef:notify'
+const SEEN = 'reef:notify-seen'
 
 interface Seen {
   requested: string[]
@@ -76,7 +76,7 @@ export function notifyPulls(lists: PullLists, toast: (text: string, tone?: 'erro
   }
 }
 
-const REPOS = 'git-desk:notify-repos'
+const REPOS = 'reef:notify-repos'
 type SeenRepos = Record<string, { behind: number; base: number }>
 
 /** New commits on the server since the last look: on your branch's upstream, or on the base

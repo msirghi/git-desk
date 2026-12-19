@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { asBool, asNumber, asStrings, oneOf } from './parse'
 import {
   clearStoredCache,
+  moveLegacyKeys,
   readStored,
   removeStored,
   storedValue,
@@ -142,5 +143,22 @@ describe('parsers', () => {
   it('asStrings drops what is not a string', () => {
     expect(asStrings(['a', 1, null, 'b'])).toEqual(['a', 'b'])
     expect(asStrings({})).toBeUndefined()
+  })
+})
+
+describe('moveLegacyKeys', () => {
+  it('renames keys from before 1.2 to reef:, keeping a newer value that is already there', () => {
+    localStorage.setItem('git-desk:theme', '"dark"')
+    localStorage.setItem('git-desk:tabs', '["a"]')
+    localStorage.setItem('reef:tabs', '["b"]')
+    localStorage.setItem('other', '1')
+
+    moveLegacyKeys(localStorage)
+
+    expect(localStorage.getItem('reef:theme')).toBe('"dark"')
+    expect(localStorage.getItem('reef:tabs')).toBe('["b"]')
+    expect(localStorage.getItem('git-desk:theme')).toBeNull()
+    expect(localStorage.getItem('git-desk:tabs')).toBeNull()
+    expect(localStorage.getItem('other')).toBe('1')
   })
 })

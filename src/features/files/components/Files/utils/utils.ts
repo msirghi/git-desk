@@ -2,7 +2,7 @@ import type { Dir } from '../PathBar'
 import type { Mode, Open } from '../types'
 import { asObject, readStored } from '../../../../../lib/storage'
 
-export const stateKey = (id: string) => `git-desk:files:${id}`
+export const stateKey = (id: string) => `reef:files:${id}`
 export function loadState(id: string): { mode: Mode; open: Open | null; q: string } {
   // the file stays open; the finder, not the text search, is what you come back to
   const saved = readStored<{ open?: Open | null }>(stateKey(id), {}, { area: 'session', parse: asObject })

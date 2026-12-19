@@ -86,7 +86,7 @@ export async function call<T>(path: string, init?: { body: unknown }): Promise<T
     signal,
     method: init ? 'POST' : 'GET',
     credentials: 'same-origin',
-    headers: init ? { 'content-type': 'application/json', 'x-git-desk': '1' } : undefined,
+    headers: init ? { 'content-type': 'application/json', 'x-reef': '1' } : undefined,
     body: init ? JSON.stringify(init.body) : undefined,
   })
   const data: unknown = await res.json().catch(() => ({}))
@@ -106,7 +106,7 @@ export interface ReleaseInfo {
   updateAvailable: boolean
   canUpdate: boolean
   /** How this Reef was installed: npm installs new versions with npm. */
-  channel: 'npm' | 'archive' | 'source'
+  channel: 'npm' | 'source'
 }
 
 export type TodoOp =

@@ -10,11 +10,11 @@ import { asList, asString, oneOf, readStored, useStored, writeStored } from '../
 
 import { useJob } from '../../../scripts'
 
-const MODE_KEY = 'git-desk:copilot-mode'
-const MODEL_KEY = 'git-desk:copilot-model'
+const MODE_KEY = 'reef:copilot-mode'
+const MODEL_KEY = 'reef:copilot-model'
 const COPILOT_MODES: CopilotMode[] = ['safe', 'edit', 'all', 'test']
 
-const storedNotes = (repoId: string): Note[] => readStored<Note[]>(`git-desk:notes:${repoId}`, [], { parse: asList })
+const storedNotes = (repoId: string): Note[] => readStored<Note[]>(`reef:notes:${repoId}`, [], { parse: asList })
 
 /** Tells you when a run ends while the tab is in the background. */
 function useFinishedNotice(repo: RepoSummary, job: Job | null, status: Job['status'] | null) {

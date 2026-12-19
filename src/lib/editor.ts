@@ -13,7 +13,7 @@ export const EDITORS: { id: EditorId; name: string }[] = [
   { id: 'system', name: 'Default app' },
 ]
 
-const KEY = 'git-desk:editor'
+const KEY = 'reef:editor'
 
 export function editor(): EditorId {
   return readStored<EditorId>(KEY, 'webstorm', { parse: oneOf(EDITORS.map((e) => e.id)) })

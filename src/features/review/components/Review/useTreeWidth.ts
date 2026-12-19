@@ -2,8 +2,8 @@ import { useRef, useState } from 'react'
 
 import { asBool, asNumber, readStored, useStored, writeStored } from '../../../../lib/storage'
 
-const WIDTH_KEY = 'git-desk:tree-width'
-const HIDDEN_KEY = 'git-desk:tree-hidden'
+const WIDTH_KEY = 'reef:tree-width'
+const HIDDEN_KEY = 'reef:tree-hidden'
 const MIN = 180
 const MAX = 640
 

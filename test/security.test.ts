@@ -3,7 +3,15 @@
 import assert from 'node:assert/strict'
 import type { IncomingMessage } from 'node:http'
 import { describe, it } from 'node:test'
-import { LINK_MS, loginChecker, loginQuery, proofOf } from '../server/http/login.ts'
+import {
+  LINK_MS,
+  SESSION_MS,
+  loginChecker,
+  loginQuery,
+  proofOf,
+  sessionValue,
+  validSession,
+} from '../server/http/login.ts'
 import { fromThisApp } from '../server/http/server.ts'
 import { checkNewer } from '../server/app/update.ts'
 import { NPX_ENV, browserMcp, permissions } from '../server/copilot/copilot.ts'
@@ -44,6 +52,32 @@ describe('sign-in links', () => {
       s: proofOf(TOKEN, `${q.get('t')}:${q.get('n')}`),
     })
     assert.equal(loginChecker(TOKEN)(forged), false)
+  })
+})
+
+describe('session cookies', () => {
+  it('sign in with the token that made them', () => {
+    assert.equal(validSession(TOKEN, sessionValue(TOKEN)), true)
+    assert.equal(validSession('b'.repeat(48), sessionValue(TOKEN)), false)
+  })
+
+  it('never carry the token', () => {
+    assert.ok(!sessionValue(TOKEN).includes(TOKEN))
+  })
+
+  it('expire, and none comes from the future', () => {
+    const now = Date.now()
+    assert.equal(validSession(TOKEN, sessionValue(TOKEN, now - SESSION_MS - 1), now), false)
+    assert.equal(validSession(TOKEN, sessionValue(TOKEN, now + 5 * 60_000), now), false)
+  })
+
+  it('cannot be changed or made from a sign-in link or the port proof', () => {
+    const now = Date.now()
+    const [t, s] = sessionValue(TOKEN, now - 1000).split('.')
+    assert.equal(validSession(TOKEN, `${now}.${s}`, now), false)
+    assert.equal(validSession(TOKEN, `${t}.${proofOf(TOKEN, t)}`, now), false)
+    assert.equal(validSession(TOKEN, TOKEN), false)
+    assert.equal(validSession(TOKEN, ''), false)
   })
 })
 

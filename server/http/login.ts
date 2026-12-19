@@ -1,7 +1,7 @@
 // Signing a browser in without the token in a URL. The link the terminal prints carries a
 // time, a random nonce and an HMAC of both made with the token: it works once, for a few
 // minutes, so the copy left in the browser's history (or a synced profile) is worthless.
-// The token itself never leaves this machine's files and the cookie.
+// The token itself never leaves this machine's files: the cookie holds a session value (below).
 //
 // The same HMAC, under another label, lets `reef` check that what answers on the port is
 // this Reef before it opens a link there: a program that took the port gets nothing.
@@ -43,6 +43,30 @@ export function loginChecker(token: string) {
     used.set(n, at + LINK_MS)
     return true
   }
+}
+
+// The session cookie. A browser sends localhost's cookies to every port on localhost, so
+// any local server you open in it (another project's dev server, a container) can read
+// this one. It therefore never holds the token: only a time and an HMAC of it, under its
+// own label. Whoever reads it cannot make sign-in links or port proofs, and it stops
+// working once it is SESSION_MS old; each visit to the page gives a fresh one.
+
+/** How long a session cookie stays valid without opening Reef. */
+export const SESSION_MS = 30 * 24 * 3600 * 1000
+
+/** A new session cookie's value: `<time>.<hmac>`. */
+export function sessionValue(token: string, now = Date.now()): string {
+  const t = String(now)
+  return `${t}.${sign(token, 'session', t)}`
+}
+
+/** True for a session cookie made with this token that has not expired. */
+export function validSession(token: string, value: string, now = Date.now()): boolean {
+  const m = /^(\d{1,15})\.([0-9a-f]{64})$/.exec(value)
+  if (!m) return false
+  const at = Number(m[1])
+  if (now - at > SESSION_MS || at - now > 60_000) return false
+  return same(m[2], sign(token, 'session', m[1]))
 }
 
 /** Path that proves which Reef answers on a port, to whoever knows its token. */

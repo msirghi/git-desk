@@ -1,6 +1,7 @@
 // The local HTTP server. Listens on 127.0.0.1 only, and every API call needs:
 //  - a Host of localhost / 127.0.0.1 (stops DNS-rebinding sites),
-//  - the token cookie, set from a one-time link printed in the terminal (login.ts),
+//  - the session cookie, set from a one-time link printed in the terminal (login.ts); it
+//    carries an HMAC with an expiry, never the token: other localhost ports can read it,
 //  - no Sec-Fetch-Site other than same-origin: a page on another localhost port counts as the
 //    same site for cookies, and is refused here, whatever it asks for,
 //  - for writes, the X-Reef header and a JSON body (forces a CORS preflight that we never allow).
@@ -16,7 +17,7 @@ import { scheduleSnapshots } from '../undo/index.ts'
 import { RootError } from '../storage/index.ts'
 import { attachTerminal, redeemTicket } from '../terminal/index.ts'
 import { acceptWebSocket } from '../terminal/index.ts'
-import { PROOF_PATH, loginChecker, proofOf, same } from './login.ts'
+import { PROOF_PATH, SESSION_MS, loginChecker, proofOf, same, sessionValue, validSession } from './login.ts'
 
 // Cookies on localhost are shared by every port: name it per port so two copies
 // (say, a test one and the real one) never sign each other out.
@@ -24,7 +25,7 @@ const cookieName = (port: number) => `reef_${port}`
 /** The cookie of a version from before 1.2 (Reef's old name): still signs in, and opening the page swaps it for the new one. */
 const legacyCookieName = (port: number) => `git_desk_${port}`
 /** How long a browser stays signed in without opening Reef; every visit starts it again. */
-const COOKIE_AGE = 30 * 24 * 3600
+const COOKIE_AGE = SESSION_MS / 1000
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -127,9 +128,20 @@ export function startServer(opts: {
   scheduleFetch()
   scheduleSnapshots()
   const signIn = loginChecker(opts.token)
-  const signedIn = (req: IncomingMessage) =>
+  /**
+   * Versions before 1.3 put the token itself in the cookie (under either name): it still
+   * signs in, and opening the page swaps it for a session cookie (and clears the old name).
+   */
+  const oldCookie = (req: IncomingMessage) =>
     same(cookie(req, cookieName(opts.port)), opts.token) || same(cookie(req, legacyCookieName(opts.port)), opts.token)
-  const sessionCookie = `${cookieName(opts.port)}=${opts.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${COOKIE_AGE}`
+  const signedIn = (req: IncomingMessage) =>
+    validSession(opts.token, cookie(req, cookieName(opts.port))) || oldCookie(req)
+  const sessionCookies = (req?: IncomingMessage) => [
+    `${cookieName(opts.port)}=${sessionValue(opts.token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${COOKIE_AGE}`,
+    ...(req && cookie(req, legacyCookieName(opts.port))
+      ? [`${legacyCookieName(opts.port)}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`]
+      : []),
+  ]
   const server = createServer(async (req, res) => {
     try {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '')
@@ -147,7 +159,12 @@ export function startServer(opts: {
         if (!fromThisApp(req)) throw new HttpError(403, 'Open the link from the terminal')
         if (!signIn(url.searchParams))
           throw new HttpError(403, 'This sign-in link has expired or was used already: run reef again')
-        res.writeHead(302, { ...BASE_HEADERS, 'cache-control': 'no-store', 'set-cookie': sessionCookie, location: '/' })
+        res.writeHead(302, {
+          ...BASE_HEADERS,
+          'cache-control': 'no-store',
+          'set-cookie': sessionCookies(req),
+          location: '/',
+        })
         return res.end()
       }
 
@@ -167,7 +184,8 @@ export function startServer(opts: {
         return res.end(LOCKED_PAGE)
       }
       // the page itself: staying in Reef keeps you signed in
-      if (authed && (url.pathname === '/' || url.pathname === '/index.html')) res.setHeader('set-cookie', sessionCookie)
+      if (authed && (url.pathname === '/' || url.pathname === '/index.html'))
+        res.setHeader('set-cookie', sessionCookies(req))
       return serveStatic(res, opts.staticDir, url.pathname, req.headers.host ?? host)
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })

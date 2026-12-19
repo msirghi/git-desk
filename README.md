@@ -643,8 +643,9 @@ what the page keeps in the browser, the release archive `git-desk.tgz` and the `
 `release/git-desk.tgz` — the server bundled into one `git-desk.mjs` plus the built UI, no dependencies — signs
 it (`git-desk.tgz.sig`), commits, tags `vX.Y.Z`, pushes and publishes a GitHub release with the archive, its
 signature and its checksum. The pushed tag starts [`.github/workflows/npm.yml`](.github/workflows/npm.yml),
-which builds the same folder again from that commit and publishes it to npm as `@msirghi/reef` with
-provenance. Installed copies see it within a day. `pnpm bundle` builds the archive without releasing.
+which builds the same folder again from that commit and stages it on npm as `@msirghi/reef` with
+provenance, through trusted publishing (no npm token anywhere). It goes live once you approve it with
+2FA: `npm stage list`, then `npm stage approve <id>`. Installed copies see it within a day. `pnpm bundle` builds the archive without releasing.
 
 The signing key is made once with `pnpm release:keygen`: an Ed25519 key in `~/.config/reef/release-key.pem`
 (`$REEF_SIGNING_KEY_FILE`), encrypted with a passphrase you choose. Its public half is written into

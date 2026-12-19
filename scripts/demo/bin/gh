@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+// A stand-in for the GitHub CLI in the demo: made-up pull requests of the made-up acme repositories,
+// so the screenshots show GitHub without anyone's real account. Anything else fails, as gh would offline.
+const args = process.argv.slice(2)
+const has = (s) => args.some((a) => a.includes(s))
+const out = (v) => process.stdout.write(typeof v === 'string' ? v : JSON.stringify(v))
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
+const talk = (n, who, h) => ({ totalCount: n, nodes: n ? [{ author: { login: who }, createdAt: ago(h) }] : [] })
+const threads = (open, resolved) => ({
+  nodes: [
+    ...Array.from({ length: open }, (_, i) => ({ isResolved: false, comments: talk(2, 'maya-chen', 2 + i) })),
+    ...Array.from({ length: resolved }, () => ({ isResolved: true, comments: talk(1, 'alex-rivera', 20) })),
+  ],
+})
+const pr = (repo, number, title, o) => ({
+  number,
+  title,
+  url: `https://github.com/acme/${repo}/pull/${number}`,
+  isDraft: o.draft ?? false,
+  createdAt: ago(o.created),
+  updatedAt: ago(o.updated ?? 1),
+  additions: o.add,
+  deletions: o.del,
+  changedFiles: o.files,
+  headRefName: o.head,
+  baseRefName: 'main',
+  headRefOid: '4f1c2a9e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39',
+  mergeable: o.conflict ? 'CONFLICTING' : 'MERGEABLE',
+  reviewDecision: o.review ?? 'REVIEW_REQUIRED',
+  author: { login: o.author },
+  repository: { nameWithOwner: `acme/${repo}` },
+  comments: talk(o.comments ?? 0, o.lastBy ?? o.author, 3),
+  reviewThreads: threads(o.open ?? 0, o.resolved ?? 0),
+  commits: { nodes: [{ commit: { statusCheckRollup: o.checks ? { state: o.checks } : null } }] },
+})
+
+const REVIEW = [
+  pr('acme-api', 318, 'Discount codes endpoint with expiry', { created: 5, add: 214, del: 31, files: 9, head: 'feature/API-90-discounts', author: 'jonas-weber', checks: 'SUCCESS', comments: 2 }),
+  pr('billing-service', 142, 'Round VAT half to even', { created: 26, add: 48, del: 12, files: 3, head: 'fix/BILL-87-rounding', author: 'lena-kowalski', checks: 'PENDING', open: 1 }),
+  pr('design-system', 87, 'Empty state component', { created: 50, add: 380, del: 4, files: 12, head: 'feature/empty-state', author: 'priya-nair', checks: 'SUCCESS', comments: 5, lastBy: 'maya-chen' }),
+  pr('data-pipeline', 64, 'Refunds in the daily sales report', { created: 70, add: 96, del: 40, files: 4, head: 'feature/refunds', author: 'priya-nair', checks: 'FAILURE', conflict: true }),
+]
+const REVIEWED = [
+  pr('auth-gateway', 51, 'Rotate refresh tokens on every use', { created: 96, add: 160, del: 70, files: 6, head: 'feature/rotate-refresh', author: 'sam-okafor', checks: 'SUCCESS', review: 'CHANGES_REQUESTED', open: 2, resolved: 3 }),
+  pr('infra', 203, 'Three replicas for the API in production', { created: 30, add: 12, del: 3, files: 2, head: 'chore/api-replicas', author: 'lena-kowalski', checks: 'SUCCESS', review: 'APPROVED' }),
+]
+const MINE = [
+  pr('acme-web', 412, 'Discount codes in the cart (WEB-142)', { created: 4, add: 156, del: 18, files: 6, head: 'feature/WEB-142-discount-codes', author: 'alex-rivera', checks: 'SUCCESS', review: 'APPROVED', open: 1, resolved: 2, comments: 3, lastBy: 'maya-chen' }),
+  pr('mobile-app', 97, 'Keep the cart when offline', { created: 28, add: 233, del: 41, files: 8, head: 'feature/APP-311-offline-cart', author: 'alex-rivera', checks: 'PENDING', draft: true }),
+  pr('acme-api', 315, 'Rate limit the public routes', { created: 75, add: 64, del: 9, files: 3, head: 'feature/rate-limit', author: 'alex-rivera', checks: 'FAILURE', review: 'CHANGES_REQUESTED', open: 3, comments: 4, lastBy: 'jonas-weber' }),
+]
+
+if (args[0] === '--version') out('gh version 2.83.0 (demo)\n')
+else if (args[0] === 'auth' && args[1] === 'status') out({ hosts: { 'github.com': [{ state: 'success', login: 'alex-rivera', active: true }] } })
+else if (args[0] === 'api' && args[1] === 'user') out('alex-rivera\n')
+else if (args[0] === 'api' && args[1] === 'graphql' && has('review: search'))
+  out({ data: { viewer: { login: 'alex-rivera' }, review: { nodes: REVIEW }, reviewed: { nodes: REVIEWED }, mine: { nodes: MINE } } })
+else if (args[0] === 'pr' && args[1] === 'list' && args.includes('--head')) {
+  const head = args[args.indexOf('--head') + 1]
+  const found = [...REVIEW, ...REVIEWED, ...MINE].filter((p) => p.headRefName === head && process.cwd().endsWith(p.repository.nameWithOwner.split('/')[1]))
+  out(found.slice(0, 1).map((p) => ({ number: p.number, title: p.title, url: p.url, isDraft: p.isDraft, reviewDecision: p.reviewDecision })))
+} else {
+  process.stderr.write(`gh (demo): ${args.slice(0, 3).join(' ')} is not part of the demo\n`)
+  process.exit(1)
+}

@@ -9,6 +9,8 @@ review changes file by file · hand tasks to GitHub Copilot and test the branch 
 
 [![Latest release](https://img.shields.io/github/v/release/msirghi/reef?label=release)](https://github.com/msirghi/reef/releases/latest)
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-3c873a)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![No telemetry](https://img.shields.io/badge/telemetry-none-3c873a)
 
 [Install](#install) · [Features](#features) · [Keyboard](#keyboard) · [Safety](#safety) · [Develop](#develop-and-release)
 
@@ -18,6 +20,13 @@ review changes file by file · hand tasks to GitHub Copilot and test the branch 
 </picture>
 
 </div>
+
+> [!NOTE]
+> **Your code and data stay on your laptop.** Reef is a small local server on `127.0.0.1` that nothing
+> else on the network can reach. It keeps its data in `~/.git-desk` and talks to GitHub and Jira only
+> through your own `git`, `gh` and the Jira site you connect. It has no telemetry, no analytics, no
+> crash reports, no account and no Reef cloud. Updates are signed and checked before they install.
+> Everything it sends anywhere is listed under [What leaves your machine](#what-leaves-your-machine).
 
 ## Why Reef
 
@@ -521,7 +530,45 @@ Lists are repositories, pull requests, commits, branches, stashes, scripts and f
 
 ## Safety
 
-Reef is meant to be safe on a work laptop.
+Reef is meant to be safe on a work laptop. It is open source under the [MIT license](LICENSE), so
+anyone can read exactly what it does.
+
+### What leaves your machine
+
+This is the complete list. Reef has no telemetry, analytics, crash reports, account or server of its
+own.
+
+| Where to                                                | When                                                                                         | How                                                                                  |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Your repositories' remotes                              | When you fetch, pull or push, or on a timer if you turn on background fetch (off by default) | Your own `git`, with your SSH keys and credential helper                             |
+| GitHub (github.com or your company's GitHub Enterprise) | Pull requests, issues, Copilot tasks                                                         | Your own `gh` CLI. Reef never sees or stores a GitHub token                          |
+| Your Jira site (`https://*.atlassian.net`)              | Only if you connect Jira in Settings                                                         | HTTPS with your API token, to that site (or Atlassian's API address for it, for a scoped token) only, never following a redirect |
+| GitHub releases of this repository                      | Once a day, and when you press Check for updates or Update                                   | An anonymous request for the latest version. Nothing about you or your repos is sent |
+| GitHub Copilot                                          | Only when you give Copilot a task                                                            | Your own `copilot` CLI, under your own Copilot license                               |
+| npm registry                                            | Only when you test a branch in a browser                                                     | `npx` downloads the Playwright MCP package, with install scripts off                 |
+
+Your code, diffs, commit messages, to-dos, "Viewed" marks and settings stay in your repositories and in
+`~/.git-desk`. No Reef service receives them, because there isn't one.
+
+### Checking it yourself
+
+For a security review:
+
+- **Nothing listens on the network.** The server binds to `127.0.0.1` only
+  ([`server/http/server.ts`](server/http/server.ts)). `lsof -iTCP -sTCP:LISTEN | grep node` shows
+  `127.0.0.1:4321`, never `*:4321`.
+- **Every HTTP request the server makes is in two files**: the update check in
+  [`server/app/update.ts`](server/app/update.ts) and Jira in [`server/jira/client.ts`](server/jira/client.ts).
+  `grep -rn "fetch(" server` finds them, plus two to `localhost`: the sign-in check and the test
+  run's "is the app up yet". Everything else goes through `git`, `gh`, `copilot` or `npx`, which you
+  already trust and configure.
+- **The page loads no code from the web.** Its Content-Security-Policy allows scripts only from Reef
+  itself, and fonts and icons are bundled. A picture from the web in a README or pull request loads only
+  when you click it.
+- **Releases are signed** with an Ed25519 key that only the maintainer holds. Installed copies refuse
+  anything else (see _Signed updates_ below).
+
+### How it is protected
 
 - **Local only.** Listens on `127.0.0.1` only and accepts only `localhost` / `127.0.0.1` as the Host (blocks
   DNS-rebinding pages).
@@ -554,10 +601,6 @@ Reef is meant to be safe on a work laptop.
   refused even with a matching checksum. `reef update` never goes back to an older release, which is still
   signed. The first install with `curl … | sh` still trusts the `install.sh` it
   downloads; every update after it is checked against the key.
-- **What goes out**: Jira requests with your token, only to the `https://*.atlassian.net` site you entered (or
-  Atlassian's API address for it, for a token with scopes), never following a redirect;
-  the daily update check against this repository's GitHub releases; and whatever your own `git`, `gh` and
-  `copilot` do. No telemetry, no analytics, no account.
 
 ## Develop and release
 
@@ -602,3 +645,7 @@ old one, in a release still signed with the old one.
 
 The clickable design prototype the UI was chosen from (variants A–D) lives on the `prototype/ui-variants`
 branch.
+
+## License
+
+[MIT](LICENSE) © Sirghi Mihail

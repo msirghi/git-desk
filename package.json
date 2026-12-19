@@ -1,6 +1,7 @@
 {
   "name": "git-desk",
   "private": true,
+  "license": "MIT",
   "version": "0.57.0",
   "type": "module",
   "scripts": {

@@ -559,7 +559,8 @@ For a security review:
 
 - **Local only.** Listens on `127.0.0.1` only and accepts only `localhost` / `127.0.0.1` as the Host (blocks
   DNS-rebinding pages).
-- **Signed-in browsers only.** Every API call needs the token cookie (`HttpOnly`, `SameSite=Strict`); writes
+- **Signed-in browsers only.** Every API call needs the session cookie (`HttpOnly`, `SameSite=Strict`). It
+  holds a signed, expiring value, never the token, since other localhost ports can read it; writes
   also need an `X-Reef` header and a JSON body, which no other site can send without a CORS preflight. A
   request whose `Sec-Fetch-Site` is not `same-origin` is refused, so a page on another localhost port (which
   counts as the same site for cookies) gets nothing either. The sign-in link works once, for ten minutes.

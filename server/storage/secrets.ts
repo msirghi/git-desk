@@ -25,6 +25,9 @@ const run: Runner = (cmd, args, input) =>
       const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0
       resolve({ code, stdout: stdout ?? '' })
     })
+    // a program that exits without reading its input (a refusal, an old version) closes the pipe:
+    // its exit code says what happened, the failed write must not throw
+    child.stdin?.on('error', () => {})
     child.stdin?.end(input ?? '')
   })
 

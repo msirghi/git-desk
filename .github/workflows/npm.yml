@@ -2,8 +2,9 @@
 # here, from the tagged commit, never on a laptop, and published with provenance: anyone can
 # check which commit and which run of this workflow it came from (`npm audit signatures`).
 #
-# Auth: npm trusted publishing (OIDC, no token anywhere) once it is set up for the package on
-# npmjs.com. Before that, for the very first version, the NPM_TOKEN secret.
+# Auth: npm trusted publishing (OIDC, no token anywhere), set up on npmjs.com for this workflow
+# and the `npm` environment. It may only stage a version: it goes live once the maintainer
+# approves it with 2FA (`npm stage list`, then `npm stage approve <id>`).
 name: Publish to npm
 
 on:
@@ -22,6 +23,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,8 +55,6 @@ jobs:
           version=$(node -p 'require("./release/git-desk/package.json").version')
           [ "v$version" = "$tag" ] || { echo "package.json says $version, the tag is $tag"; exit 1; }
 
-      - name: Publish
+      - name: Stage for publishing
         working-directory: release/git-desk
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm stage publish --provenance --access public

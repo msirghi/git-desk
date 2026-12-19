@@ -14,7 +14,8 @@ import { join } from 'node:path'
 import { isOurServer, loginQuery, startServer } from './http/index.ts'
 import { addRoot, readConfig, readToken, resetToken, HOME_DIR, writeFileAtomic } from './storage/index.ts'
 import {
-  APP_DIR,
+  APP_ENTRY,
+  CHANNEL,
   PACKAGED,
   UI_DIR,
   VERSION,
@@ -58,7 +59,7 @@ async function stop(): Promise<boolean> {
 
 /** Start the installed app in the background, detached from this terminal. */
 function startInstalled(extra: string[] = []) {
-  const child = spawn(process.execPath, [join(APP_DIR, 'git-desk.mjs'), '--port', String(port), ...extra], {
+  const child = spawn(process.execPath, [APP_ENTRY, '--port', String(port), ...extra], {
     detached: true,
     stdio: 'ignore',
   })
@@ -83,7 +84,8 @@ reef reset-token
 git-desk is the same command under its old name.`)
 } else if (command === 'version') {
   const latest = await latestVersion(true)
-  console.log(`Reef ${VERSION}${latest && newer(latest, VERSION) ? ` — ${latest} is available: reef update` : ''}`)
+  const how = CHANNEL === 'npm' ? ' (installed with npm)' : CHANNEL === 'source' ? ' (source folder)' : ''
+  console.log(`Reef ${VERSION}${how}${latest && newer(latest, VERSION) ? ` — ${latest} is available: reef update` : ''}`)
 } else if (command === 'stop') {
   console.log((await stop()) ? 'Stopped.' : 'Reef is not running.')
 } else if (command === 'reset-token') {
@@ -95,7 +97,7 @@ git-desk is the same command under its old name.`)
 Sign in again: run reef${wasRunning && !restart ? '\n(Reef was stopped: start it again.)' : ''}`)
 } else if (command === 'update') {
   const from = value('--from')
-  console.log(from ? `Installing ${from}…` : 'Downloading the latest release…')
+  console.log(from ? `Installing ${from}…` : CHANNEL === 'npm' ? 'Installing the latest release with npm…' : 'Downloading the latest release…')
   let version: string
   try {
     version = await install(from, { unsigned: flag('--unsigned') })

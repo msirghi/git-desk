@@ -6,12 +6,13 @@
 // unpacked.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ReleaseNote } from '../../shared/types/index.ts'
 import { HOME_DIR, ensureHome, readJson, writeJson } from '../storage/index.ts'
 import { ensureReefCommand } from './launcher.ts'
+import { npmInstall, npmLatest } from './npm.ts'
 import { RELEASE_KEYS, checkSignature } from './releaseKeys.ts'
 
 declare const __GIT_DESK_VERSION__: string | undefined
@@ -39,6 +40,26 @@ export const PACKAGED = existsSync(join(HERE, 'ui', 'index.html'))
 /** Where the built UI is: next to the bundle, or dist/ in the source folder. */
 export const UI_DIR = PACKAGED ? join(HERE, 'ui') : join(SOURCE, 'dist')
 
+const real = (p: string) => {
+  try {
+    return realpathSync(p)
+  } catch {
+    return p
+  }
+}
+
+/**
+ * Installed with npm (`npm install -g @msirghi/reef`) rather than by install.sh into
+ * ~/.git-desk/app: npm then installs new versions, and they come from the person's registry.
+ */
+export const VIA_NPM = PACKAGED && real(HERE) !== real(APP_DIR) && existsSync(join(HERE, 'package.json'))
+
+/** How this copy was installed, as Settings and `reef version` say it. */
+export const CHANNEL: 'npm' | 'archive' | 'source' = VIA_NPM ? 'npm' : PACKAGED ? 'archive' : 'source'
+
+/** The script that starts this Reef again after an update: npm replaces it where it lies. */
+export const APP_ENTRY = VIA_NPM ? join(HERE, 'git-desk.mjs') : join(APP_DIR, 'git-desk.mjs')
+
 export function newer(a: string, b: string): boolean {
   const pa = a.split('.').map(Number)
   const pb = b.split('.').map(Number)
@@ -53,10 +74,19 @@ interface Check {
   latest: string | null
 }
 
-/** Latest released version, asked from GitHub at most once a day (or when forced). */
+/** Latest released version, asked from GitHub (or npm, for an npm install) at most once a day, or when forced. */
 export async function latestVersion(force = false): Promise<string | null> {
   const cached = readJson<Check | null>(CHECK_FILE, null)
   if (!force && cached && Date.now() - cached.checkedAt < DAY) return cached.latest
+  if (VIA_NPM) {
+    try {
+      const latest = await npmLatest()
+      writeJson(CHECK_FILE, { checkedAt: Date.now(), latest })
+      return latest
+    } catch {
+      return cached?.latest ?? null // npm or its registry unreachable: keep what we knew
+    }
+  }
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { accept: 'application/vnd.github+json', 'user-agent': 'git-desk' },
@@ -209,6 +239,15 @@ export function checkedLocal(path: string, unsigned = false, keys: readonly stri
  * `<archive>.sha256` is checked when it lies there too.
  */
 export async function install(source?: string, opts: { unsigned?: boolean } = {}): Promise<string> {
+  if (VIA_NPM) {
+    if (source) throw new Error('This Reef was installed with npm: install an archive with install.sh instead.')
+    const latest = await npmLatest()
+    if (!latest) throw new Error('npm did not say which version of Reef is the latest.')
+    const version = checkNewer(latest)
+    await npmInstall(version)
+    writeJson(CHECK_FILE, { checkedAt: Date.now(), latest: version })
+    return version
+  }
   // Unpack next to the app (same disk), so the final rename is atomic.
   ensureHome()
   const work = mkdtempSync(join(HOME_DIR, 'tmp-'))

@@ -175,7 +175,12 @@ export function Info() {
             ['GitHub CLI (gh)', 'GitHub, as you', 'When you open pull requests, issues, checks or deployments'],
             ['Copilot CLI', 'GitHub Copilot, as you', 'Only when you give Copilot a task'],
             ['Jira', 'Only the *.atlassian.net site you entered', 'Only if you set Jira up'],
-            ['Update check', 'GitHub releases of Reef', 'Once a day, and when you press Check for updates'],
+            [
+              'Update check',
+              'GitHub releases of Reef, or your npm registry when Reef was installed with npm',
+              'Once a day, and when you press Check for updates',
+            ],
+            ['Test in a browser', 'The npm registry, for the Playwright MCP package', 'Only when you test a branch'],
           ]}
         />
       </Section>

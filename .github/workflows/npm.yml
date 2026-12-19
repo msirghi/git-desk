@@ -1,0 +1,60 @@
+# Publishes @msirghi/reef to npm when `pnpm release` pushes a vX.Y.Z tag. The package is built
+# here, from the tagged commit, never on a laptop, and published with provenance: anyone can
+# check which commit and which run of this workflow it came from (`npm audit signatures`).
+#
+# Auth: npm trusted publishing (OIDC, no token anywhere) once it is set up for the package on
+# npmjs.com. Before that, for the very first version, the NPM_TOKEN secret.
+name: Publish to npm
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish, e.g. v1.1.0'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance and trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      # trusted publishing needs npm 11.5.1 or newer
+      - run: npm install --global npm@latest
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm type-check
+      - run: pnpm test
+
+      - name: Build the package
+        run: node scripts/bundle.mjs
+
+      - name: The package is this tag's version
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          version=$(node -p 'require("./release/git-desk/package.json").version')
+          [ "v$version" = "$tag" ] || { echo "package.json says $version, the tag is $tag"; exit 1; }
+
+      - name: Publish
+        working-directory: release/git-desk
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

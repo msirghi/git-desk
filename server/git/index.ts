@@ -18,6 +18,7 @@ export {
 export { writeLocalFile, writeNotesFile } from './notesFile.ts'
 export { inBackground, readOnly } from './readOnly.ts'
 export { checkPath, inTree, treeEntry } from './repoPaths.ts'
+export { backgroundAllowed, trustRepository } from './trust.ts'
 export {
   LEGACY_REF_PREFIXES,
   gitPath,

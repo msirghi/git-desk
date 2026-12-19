@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { devNull } from 'node:os'
 import type { Commit, DiffLine, FileChange, FileStatus, Hunk } from '../../shared/types/index.ts'
 import { noCwdLookup, programPath } from '../platform/index.ts'
+import { guardEnv } from './trust.ts'
 
 export class GitError extends Error {
   exitCode?: number
@@ -20,8 +21,7 @@ export function withGitConfig(env: NodeJS.ProcessEnv, pairs: [string, string][])
   let n = Number(env.GIT_CONFIG_COUNT) || 0
   for (const [key, value] of pairs) {
     out[`GIT_CONFIG_KEY_${n}`] = key
-    out[`GIT_CONFIG_VALUE_${n}`] = value
-    n++
+    out[`GIT_CONFIG_VALUE_${n++}`] = value
   }
   out.GIT_CONFIG_COUNT = String(n)
   return out
@@ -35,11 +35,11 @@ export const GIT_ENV = withGitConfig(
     GIT_OPTIONAL_LOCKS: '0',
     LC_ALL: 'C',
   },
-  // A repository's own .git/config may name a program as its fsmonitor; Reef reads
-  // every repository in the background, so it never starts one.
+  // A repository's own .git/config may name a program as its fsmonitor: Reef never starts one.
   [['core.fsmonitor', 'false']],
 )
-const ENV = GIT_ENV
+/** The environment in `cwd`: a repository you have not acted on gets its programs switched off (trust.ts). */
+const envIn = (cwd: string) => withGitConfig(GIT_ENV, guardEnv(cwd))
 
 /**
  * For what Reef does by itself, in the background (fetch, snapshots): no hooks. A hook
@@ -108,7 +108,7 @@ export function git(
     const child = execFile(
       gitProgram(),
       args,
-      { cwd, env: env ? { ...ENV, ...env } : ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
+      { cwd, env: { ...envIn(cwd), ...env }, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
       (err, stdout, stderr) => (err ? reject(failure(err, stderr, args)) : resolve(stdout)),
     )
     if (input !== undefined) {
@@ -124,7 +124,7 @@ export function gitBytes(cwd: string, args: string[], timeoutMs = 30_000): Promi
     execFile(
       gitProgram(),
       args,
-      { cwd, env: ENV, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' },
+      { cwd, env: envIn(cwd), timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' },
       (err, stdout, stderr) => (err ? reject(failure(err, stderr.toString(), args)) : resolve(stdout)),
     )
   })
@@ -151,7 +151,7 @@ export function gitRun(
     execFile(
       gitProgram(),
       args,
-      { cwd, env: ENV, timeout: opts.timeoutMs ?? 20_000, maxBuffer: opts.maxBuffer ?? 64 * 1024 * 1024 },
+      { cwd, env: envIn(cwd), timeout: opts.timeoutMs ?? 20_000, maxBuffer: opts.maxBuffer ?? 64 * 1024 * 1024 },
       (err, stdout) =>
         resolve({ code: err ? (typeof err.code === 'number' ? err.code : null) : 0, stdout: stdout ?? '' }),
     )
@@ -163,7 +163,7 @@ export function gitSync(cwd: string, args: string[]): string | null {
   try {
     return execFileSync(gitProgram(), args, {
       cwd,
-      env: ENV,
+      env: envIn(cwd),
       encoding: 'utf8',
       timeout: 10_000,
       stdio: ['ignore', 'pipe', 'ignore'],
